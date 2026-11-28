@@ -8,10 +8,25 @@ source language; translations live in Tolgee, project **stashy** on https://tolg
 |---|---|---|
 | plain text | `tr("play_count")` | `tr(R.string.play_count)` |
 | with values | `tr("arg_scenes", count)` | `tr(R.string.arg_scenes, count)` |
-| file | `stashy/Localizable.xcstrings` | `android/app/src/main/res/values*/strings.xml` |
+| file | `stashy/Localizable.xcstrings` (Apple TV: `stashyTV/Localizable.xcstrings`, generated) | `android/app/src/main/res/values*/strings.xml` |
 
 `tr` is defined in `stashy/Localization.swift` and `android/.../stashy/Localization.kt`. Values
 are always passed as text (`%@`, `%1$s`), in the order of the placeholders `{0}`, `{1}` in Tolgee.
+
+## Apple TV catalog
+
+The Apple TV app is English only and ships its own catalog, `stashyTV/Localizable.xcstrings`,
+with English alone and only the keys tvOS code can reach (about 850 of 2,300). Never edit it by
+hand: `tvos_catalog.py` derives it from `stashy/Localizable.xcstrings`, and `sync_en.py` and
+`tolgee.sh pull` run it at their end. Run it yourself after changing tvOS code that uses a key
+(`python3 -I tools/l10n/tvos_catalog.py`; `--check` only verifies, `--verbose` lists the
+`tr(...)` calls whose key is not a literal, which need a look by hand).
+
+tvOS code is `stashyTV/` plus the shared files in the stashyTV target's Sources phase, read with
+their `#if` regions evaluated for tvOS. A key stays when a string literal or an identifier there
+equals it, or an interpolated literal matches it (`"sort_\(field)"`); unsure regions such as
+`#if DEBUG` are kept. The script fails when a `tr("…")` literal in tvOS code is no key of the
+shared catalog: on Apple TV that text would show as its raw key.
 
 ## Key names
 
@@ -60,3 +75,5 @@ how often each platform uses it.
 - `migrate_literals.py` — the one-time move of hard-coded literals onto keys (kept for reference
   and for files that still hold literals; run with `--samples 40` to see what it would change).
 - `tolgee.sh` — push / pull with Tolgee.
+- `sync_en.py` — English from `values/strings.xml` into `stashy/Localizable.xcstrings`.
+- `tvos_catalog.py` — writes the Apple TV catalog (above).

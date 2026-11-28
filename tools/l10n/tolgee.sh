@@ -3,6 +3,7 @@
 #
 #   tools/l10n/tolgee.sh push   English from Android strings.xml -> Tolgee (new keys, changed English)
 #   tools/l10n/tolgee.sh pull   all languages -> stashy/Localizable.xcstrings + android res/values-*/strings.xml
+#                               (then tvos_catalog.py writes stashyTV/Localizable.xcstrings)
 #
 # Needs TOLGEE_API_KEY (a project API key of "stashy"). Never commit it.
 set -euo pipefail
@@ -55,6 +56,8 @@ PY
     "${CLI[@]}" pull --format APPLE_XCSTRINGS --path "$tmp/apple" \
       --file-structure-template "Localizable.{extension}"
     cp "$tmp/apple/Localizable.xcstrings" "$ROOT/stashy/Localizable.xcstrings"
+    # The Apple TV catalog is derived from the shared one (English only, tvOS keys only).
+    python3 -I "$ROOT/tools/l10n/tvos_catalog.py"
     ;;
   *)
     sed -n '2,8p' "$0"; exit 1 ;;
