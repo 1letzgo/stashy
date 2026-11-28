@@ -57,14 +57,18 @@ enum StashyPlusSource: String, Equatable {
     case legacyPaidApp
     /// Stored by older builds that unlocked from tips — treated as locked.
     case legacyTip
-    /// Nur bei lokalem Start aus Xcode. Wird nie gespeichert — siehe
+    #if DEBUG
+    /// Nur in Debug-Builds (lokaler Start aus Xcode). Wird nie gespeichert — siehe
     /// `StashyPlusManager.localUnlockActive`.
     case localDevelopment
+    #endif
 
     var statusTitle: String {
         switch self {
         case .none, .legacyTip: return tr("not_unlocked")
+        #if DEBUG
         case .localDevelopment: return tr("plus_status_local_build")
+        #endif
         case .subscription: return tr("plus_status_active")
         case .lifetime: return tr("plus_status_lifetime")
         case .legacyPaidApp: return tr("plus_status_lifetime")
@@ -75,8 +79,10 @@ enum StashyPlusSource: String, Equatable {
         switch self {
         case .none, .legacyTip:
             return tr("hint_subscribe_or_buy_lifetime_to")
+        #if DEBUG
         case .localDevelopment:
             return tr("hint_unlocked_automatically_because_app_was")
+        #endif
         case .subscription:
             return tr("thanks_for_supporting_stashy")
         case .lifetime:
@@ -193,8 +199,10 @@ final class StashyPlusManager: ObservableObject {
     /// Whether the paywall / plan list should be shown.
     var shouldOfferPurchases: Bool {
         if UserDefaults.standard.bool(forKey: Self.debugForceLockedKey) { return true }
+        #if DEBUG
         // Der Kaufweg muss lokal weiterhin testbar bleiben.
         if source == .localDevelopment { return true }
+        #endif
         if !isUnlocked { return true }
         // Subscribers can still buy Lifetime.
         return source == .subscription
@@ -208,39 +216,28 @@ final class StashyPlusManager: ObservableObject {
 
     // MARK: - Freischaltung beim lokalen Entwickeln
 
-    /// True beim lokalen Entwickeln, sonst nie.
+    /// Exists in Debug builds only: a local run from Xcode is unlocked.
     ///
-    /// Zwei Wege, weil das `stashyTV`-Schema seine **LaunchAction in Release**
-    /// hat (das iOS-Schema in Debug) — ein `#if DEBUG` allein greift auf der
-    /// Apple TV also gar nicht.
-    ///
-    /// Der Debugger-Test trägt den Release-Fall: Xcode hängt sich beim Start
-    /// standardmäßig an, und eine über TestFlight oder den App Store verteilte
-    /// Build lässt sich nicht tracen — dort ist `get-task-allow` false.
+    /// A Release binary has no such path at all — it unlocks only from a
+    /// purchase, the legacy paid-app grant or the stored Lifetime flag. The
+    /// `stashyTV` and `stashyMac` schemes run in Release (optimised playback);
+    /// for an unlocked local run use the shared schemes `stashyTV Debug` /
+    /// `stashyMac Debug` (Run in Debug, Archive still Release).
     ///
     /// Wird nirgends gespeichert, kann also nicht in eine verteilte
     /// Installation mitwandern.
     #if DEBUG
     nonisolated static let localUnlockActive = true
-    #else
-    nonisolated static let localUnlockActive = isDebuggerAttached
     #endif
-
-    /// `P_TRACED` im eigenen Prozess — true, solange ein Debugger angehängt ist.
-    nonisolated private static var isDebuggerAttached: Bool {
-        var info = kinfo_proc()
-        var size = MemoryLayout<kinfo_proc>.stride
-        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
-        guard sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0) == 0 else { return false }
-        return (info.kp_proc.p_flag & P_TRACED) != 0
-    }
 
     /// Thread-safe read for non-`MainActor` call sites.
     nonisolated static var isUnlockedNow: Bool {
         _ = strayLifetimeRepair
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: debugForceLockedKey) { return false }
+        #if DEBUG
         if localUnlockActive { return true }
+        #endif
         let stored = StashyPlusSource(rawValue: defaults.string(forKey: sourceKey) ?? "") ?? .none
         if defaults.bool(forKey: lifetimeKey), stored == .lifetime || stored == .legacyPaidApp {
             return true
@@ -264,9 +261,11 @@ final class StashyPlusManager: ObservableObject {
             self.isUnlocked = false
         } else {
             self.isUnlocked = Self.isUnlockedNow
+            #if DEBUG
             if Self.localUnlockActive, self.source == .none || self.source == .legacyTip {
                 self.source = .localDevelopment
             }
+            #endif
         }
     }
 
@@ -351,11 +350,16 @@ final class StashyPlusManager: ObservableObject {
             : (subActive ? subscriptionProductID : nil)
         self.subscriptionExpiration = subActive ? subscriptionExpiration : nil
         isInTrial = subActive && isTrial && !permanent
-        isUnlocked = permanent || subActive || Self.localUnlockActive
-        if Self.localUnlockActive, newSource == .none {
-            // Anzeige-Quelle; in `defaults` steht weiterhin `newSource`.
-            source = .localDevelopment
+        isUnlocked = permanent || subActive
+        #if DEBUG
+        if Self.localUnlockActive {
+            isUnlocked = true
+            if newSource == .none {
+                // Anzeige-Quelle; in `defaults` steht weiterhin `newSource`.
+                source = .localDevelopment
+            }
         }
+        #endif
         objectWillChange.send()
 
         if isUnlocked, !wasUnlocked {
