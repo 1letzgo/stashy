@@ -275,7 +275,6 @@
   <string name="action_sync_newest_arg">同步最新 %1$s 個</string>
   <string name="action_sync_on">同步開啟</string>
   <string name="action_sync_with_icloud">與 iCloud 同步</string>
-  <string name="action_test">測試</string>
   <string name="action_test_again">再次測試</string>
   <string name="action_test_connection">測試連線</string>
   <string name="action_test_local_address">測試本機位址</string>
@@ -942,8 +941,6 @@
   <string name="error_view_count_update">無法更新觀看次數</string>
   <string name="ethnicity">種族</string>
   <string name="every_arg">每 %1$s</string>
-  <string name="example_performer">範例演員</string>
-  <string name="example_studio">範例工作室</string>
   <string name="excluded">排除</string>
   <string name="excludes">不包含</string>
   <string name="expand">展開</string>
@@ -1018,7 +1015,6 @@
   <string name="gender">性別</string>
   <string name="genders_in_pool">參與的性別</string>
   <string name="general">一般</string>
-  <string name="germany">德國</string>
   <string name="glass">玻璃</string>
   <string name="glass_preview">玻璃預覽</string>
   <string name="goes_with_your_tags_arg">符合你的標籤：%1$s</string>
@@ -1272,7 +1268,6 @@
   <string name="hint_renames_selected_stash_saved_filter">重新命名所選的 Stash 已儲存篩選條件或裝置上的篩選條件。</string>
   <string name="hint_rename_this_preset_or_saved">重新命名此預設組合或已儲存的篩選條件。</string>
   <string name="hint_require_pin_before_app_opens">打開 App 前要求輸入 PIN 碼。</string>
-  <string name="hint_route_arg_source_arg_codec">路徑 %1$s\n來源 %2$s\n編碼 %3$s\n解碼器 %4$s\n階段 %5$s</string>
   <string name="hint_save_current_sort_filter_and">將目前的排序、篩選和即時條件儲存為新的 Stash 已儲存篩選條件。</string>
   <string name="hint_saved_filter_from_your_stash">來自你 Stash 伺服器的已儲存篩選條件，在打開區段時自動套用。</string>
   <string name="hint_saved_server_filter_to_apply">在打開區段時自動套用的伺服器已儲存篩選條件。</string>
@@ -1354,7 +1349,6 @@
   <string name="hint_this_install_is_still_testflight">此安裝仍為 TestFlight／Sandbox 版本。請打開 App Store 版本，然後再點一次「恢復購買項目」。</string>
   <string name="hint_this_is_not_stashy_license">這不是 stashy 授權碼。</string>
   <string name="hint_this_is_not_stashy_settings">這不是 stashy 設定檔。</string>
-  <string name="hint_this_is_sample_studio_description">這是一段範例工作室描述，可能會跨越多行。</string>
   <string name="hint_this_license_key_expired_on">此授權碼已於 %1$s 到期。</string>
   <string name="hint_this_license_key_is_not">此授權碼無效。</string>
   <string name="hint_this_scene_language_is_not">Apple 的 SpeechTranscriber 不支援此短片語言（例如捷克語不在清單中）。</string>
@@ -1375,8 +1369,6 @@
   <string name="hint_turn_subtitles_on_automatically_choose">自動開啟字幕、選擇短片的起始語言，並設定字幕的外觀。</string>
   <string name="hint_type_at_least_two_characters">請至少輸入兩個字元。支援遙控器或聽寫輸入。</string>
   <string name="hint_type_at_least_two_characters_remote">請至少輸入兩個字元。支援遙控器或語音輸入。</string>
-  <string name="hint_unlocked_automatically_because_app_was">因 App 是從 Xcode 啟動，已自動解鎖。在任何發佈版本中都不會啟用。</string>
-  <string name="hint_unlocked_automatically_because_this_is">因此為除錯版本，已自動解鎖。在任何發佈版本中都不會啟用。</string>
   <string name="hint_unlocked_forever_on_this_apple">已在此 Apple ID 上永久解鎖。</string>
   <string name="hint_unlocked_forever_on_this_google">已在此 Google 帳戶上永久解鎖。</string>
   <string name="hint_unlock_stashy_plus_to_use">解鎖 stashy+ 以使用此功能。</string>
@@ -1472,7 +1464,6 @@
   <string name="is_missing">缺少</string>
   <string name="is_null">為空值</string>
   <string name="is_zip">為 ZIP</string>
-  <string name="jane_doe">Jane Doe</string>
   <string name="job_arg">工作 %1$s</string>
   <string name="jobs">工作</string>
   <string name="keep_rating_visible">保持評分可見</string>
@@ -1659,7 +1650,6 @@
   <string name="name_z_2">名稱（Z-A）</string>
   <string name="natural">天然</string>
   <string name="nature">自然</string>
-  <string name="navel">肚臍</string>
   <string name="network_error">網路錯誤</string>
   <string name="network_error_arg">網路錯誤：%1$s</string>
   <string name="network_error_arg_arg">網路錯誤：%1$s（%2$s）</string>
@@ -1835,7 +1825,6 @@
   <string name="plus_status_active">stashy+ 已啟用</string>
   <string name="plus_status_licensed">stashy+ 已授權</string>
   <string name="plus_status_lifetime">stashy+ 終身版</string>
-  <string name="plus_status_local_build">stashy+（本機建置）</string>
   <string name="port">連接埠</string>
   <string name="port_optional">連接埠（選填）</string>
   <string name="portrait">直向</string>

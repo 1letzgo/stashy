@@ -275,7 +275,6 @@
   <string name="action_sync_newest_arg">Synchronizuj najnowsze %1$s</string>
   <string name="action_sync_on">SYNC WŁ.</string>
   <string name="action_sync_with_icloud">Synchronizuj z iCloud</string>
-  <string name="action_test">Testuj</string>
   <string name="action_test_again">Testuj ponownie</string>
   <string name="action_test_connection">Testuj połączenie</string>
   <string name="action_test_local_address">Testuj adres lokalny</string>
@@ -942,8 +941,6 @@
   <string name="error_view_count_update">Aktualizacja liczby wyświetleń nie powiodła się</string>
   <string name="ethnicity">Pochodzenie etniczne</string>
   <string name="every_arg">Co %1$s</string>
-  <string name="example_performer">Przykładowy aktor</string>
-  <string name="example_studio">Przykładowe studio</string>
   <string name="excluded">wykluczone</string>
   <string name="excludes">Wyklucza</string>
   <string name="expand">Rozwiń</string>
@@ -1018,7 +1015,6 @@
   <string name="gender">Płeć</string>
   <string name="genders_in_pool">Płcie w puli</string>
   <string name="general">Ogólne</string>
-  <string name="germany">Niemcy</string>
   <string name="glass">Szkło</string>
   <string name="glass_preview">Podgląd szkła</string>
   <string name="goes_with_your_tags_arg">Pasuje do Twoich tagów: %1$s</string>
@@ -1272,7 +1268,6 @@
   <string name="hint_renames_selected_stash_saved_filter">Zmienia nazwę wybranego zapisanego filtra Stash lub filtra na urządzeniu.</string>
   <string name="hint_rename_this_preset_or_saved">Zmień nazwę tego ustawienia wstępnego lub zapisanego filtra.</string>
   <string name="hint_require_pin_before_app_opens">Wymagaj PIN-u przed otwarciem aplikacji.</string>
-  <string name="hint_route_arg_source_arg_codec">trasa %1$s\nźródło %2$s\nkodek %3$s\ndekoder %4$s\nfaza %5$s</string>
   <string name="hint_save_current_sort_filter_and">Zapisz bieżące sortowanie, filtr i kryteria na żywo jako nowy zapisany filtr Stash.</string>
   <string name="hint_saved_filter_from_your_stash">Zapisany filtr z serwera Stash, stosowany automatycznie po otwarciu sekcji.</string>
   <string name="hint_saved_server_filter_to_apply">Zapisany filtr serwera, stosowany automatycznie po otwarciu sekcji.</string>
@@ -1354,7 +1349,6 @@
   <string name="hint_this_install_is_still_testflight">Ta instalacja to nadal TestFlight/Sandbox. Otwórz wersję z App Store i ponownie stuknij Odtwórz zakupy.</string>
   <string name="hint_this_is_not_stashy_license">To nie jest klucz licencyjny stashy.</string>
   <string name="hint_this_is_not_stashy_settings">To nie jest plik ustawień stashy.</string>
-  <string name="hint_this_is_sample_studio_description">To przykładowy opis studia, który może zajmować kilka wierszy.</string>
   <string name="hint_this_license_key_expired_on">Ten klucz licencyjny wygasł %1$s.</string>
   <string name="hint_this_license_key_is_not">Ten klucz licencyjny jest nieprawidłowy.</string>
   <string name="hint_this_scene_language_is_not">Ten język sceny nie jest obsługiwany przez SpeechTranscriber firmy Apple (np. czeskiego nie ma na liście).</string>
@@ -1375,8 +1369,6 @@
   <string name="hint_turn_subtitles_on_automatically_choose">Włączaj napisy automatycznie, wybierz język, od którego ma zaczynać się scena, i ustaw wygląd napisów.</string>
   <string name="hint_type_at_least_two_characters">Wpisz co najmniej dwa znaki. Obsługiwany pilot lub dyktowanie.</string>
   <string name="hint_type_at_least_two_characters_remote">Wpisz co najmniej dwa znaki. Obsługiwany pilot lub wprowadzanie głosowe.</string>
-  <string name="hint_unlocked_automatically_because_app_was">Odblokowano automatycznie, ponieważ aplikację uruchomiono z Xcode. Nieaktywne w żadnej dystrybuowanej kompilacji.</string>
-  <string name="hint_unlocked_automatically_because_this_is">Odblokowano automatycznie, ponieważ to kompilacja debug. Nieaktywne w żadnej dystrybuowanej kompilacji.</string>
   <string name="hint_unlocked_forever_on_this_apple">Odblokowano na zawsze na tym Apple ID.</string>
   <string name="hint_unlocked_forever_on_this_google">Odblokowano na zawsze na tym koncie Google.</string>
   <string name="hint_unlock_stashy_plus_to_use">Odblokuj stashy+, aby korzystać z tej funkcji.</string>
@@ -1472,7 +1464,6 @@
   <string name="is_missing">Brakuje</string>
   <string name="is_null">Jest puste</string>
   <string name="is_zip">Jest ZIP</string>
-  <string name="jane_doe">Jane Doe</string>
   <string name="job_arg">Zadanie %1$s</string>
   <string name="jobs">Zadania</string>
   <string name="keep_rating_visible">Zachowaj ocenę widoczną</string>
@@ -1659,7 +1650,6 @@
   <string name="name_z_2">Nazwa (Z–A)</string>
   <string name="natural">Naturalne</string>
   <string name="nature">Natura</string>
-  <string name="navel">Pępek</string>
   <string name="network_error">Błąd sieci</string>
   <string name="network_error_arg">Błąd sieci: %1$s</string>
   <string name="network_error_arg_arg">Błąd sieci: %1$s (%2$s)</string>
@@ -1835,7 +1825,6 @@
   <string name="plus_status_active">stashy+ aktywne</string>
   <string name="plus_status_licensed">stashy+ z licencją</string>
   <string name="plus_status_lifetime">stashy+ Lifetime</string>
-  <string name="plus_status_local_build">stashy+ (kompilacja lokalna)</string>
   <string name="port">Port</string>
   <string name="port_optional">Port (opcjonalnie)</string>
   <string name="portrait">Pionowo</string>

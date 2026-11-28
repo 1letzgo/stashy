@@ -45,7 +45,7 @@ struct TVMainTabView: View {
         if let raw = UserDefaults.standard.string(forKey: "stashyDebugTVOpenStudio"), !raw.isEmpty {
             let parts = raw.split(separator: "|", maxSplits: 1).map(String.init)
             let store = TVNavigationStore()
-            store.binding(for: .studios).wrappedValue.append(TVStudioLink(id: parts[0], name: parts.count > 1 ? parts[1] : tr("studio")))
+            store.binding(for: .studios).wrappedValue.append(TVStudioLink(id: parts[0], name: parts.count > 1 ? parts[1] : "Studio"))
             _navigationStore = State(initialValue: store)
             _selectedTab = State(initialValue: .studios)
         }

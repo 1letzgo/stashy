@@ -1316,7 +1316,7 @@ struct EditStudioSheet: View {
         sceneCount: 25,
         performerCount: 5,
         galleryCount: 10,
-        details: tr("hint_this_is_sample_studio_description"),
+        details: "This is a sample studio description that might span multiple lines.",
         imagePath: nil,
         favorite: false,
         rating100: nil,

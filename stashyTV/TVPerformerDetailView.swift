@@ -328,7 +328,7 @@ struct TVPerformerTagChips: View {
             isLoading: false,
             channel: .performer(id: performer.id, name: performer.name),
             headerActions: [
-                TVDetailHeaderAction(id: "favorite", icon: "heart.fill", title: tr("favourite"), perform: {}),
+                TVDetailHeaderAction(id: "favorite", icon: "heart.fill", title: "Favorite", perform: {}),
                 TVDetailHeaderAction(id: "rating", icon: "star.fill", title: TVEntityRating.buttonTitle(80), perform: {})
             ],
             facts: TVPerformerDetailView.headerFacts(for: performer),
@@ -347,6 +347,6 @@ struct TVPerformerTagChips: View {
 
 #Preview("Performer (server)") {
     NavigationStack {
-        TVPerformerDetailView(performerId: "1", performerName: tr("example_performer"))
+        TVPerformerDetailView(performerId: "1", performerName: "Example Performer")
     }
 }

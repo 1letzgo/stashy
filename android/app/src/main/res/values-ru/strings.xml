@@ -275,7 +275,6 @@
   <string name="action_sync_newest_arg">Синхронизировать новейшие %1$s</string>
   <string name="action_sync_on">СИНХР. ВКЛ.</string>
   <string name="action_sync_with_icloud">Синхронизация с iCloud</string>
-  <string name="action_test">Проверить</string>
   <string name="action_test_again">Проверить снова</string>
   <string name="action_test_connection">Проверить подключение</string>
   <string name="action_test_local_address">Проверить локальный адрес</string>
@@ -942,8 +941,6 @@
   <string name="error_view_count_update">Не удалось обновить число просмотров</string>
   <string name="ethnicity">Этническая принадлежность</string>
   <string name="every_arg">Каждые %1$s</string>
-  <string name="example_performer">Пример исполнителя</string>
-  <string name="example_studio">Пример студии</string>
   <string name="excluded">исключено</string>
   <string name="excludes">Исключает</string>
   <string name="expand">Развернуть</string>
@@ -1018,7 +1015,6 @@
   <string name="gender">Пол</string>
   <string name="genders_in_pool">Пол участников</string>
   <string name="general">Основные</string>
-  <string name="germany">Германия</string>
   <string name="glass">Стекло</string>
   <string name="glass_preview">Предпросмотр стекла</string>
   <string name="goes_with_your_tags_arg">Подходит к вашим тегам: %1$s</string>
@@ -1272,7 +1268,6 @@
   <string name="hint_renames_selected_stash_saved_filter">Переименовывает выбранный сохраненный фильтр Stash или фильтр на устройстве.</string>
   <string name="hint_rename_this_preset_or_saved">Переименуйте этот шаблон или сохраненный фильтр.</string>
   <string name="hint_require_pin_before_app_opens">Запрашивать PIN-код перед открытием приложения.</string>
-  <string name="hint_route_arg_source_arg_codec">маршрут %1$s\nисточник %2$s\nкодек %3$s\nдекодер %4$s\nфаза %5$s</string>
   <string name="hint_save_current_sort_filter_and">Сохранить текущую сортировку, фильтр и живые критерии как новый сохраненный фильтр Stash.</string>
   <string name="hint_saved_filter_from_your_stash">Сохраненный фильтр с сервера Stash, который автоматически применяется при открытии раздела.</string>
   <string name="hint_saved_server_filter_to_apply">Сохраненный фильтр сервера, который автоматически применяется при открытии раздела.</string>
@@ -1354,7 +1349,6 @@
   <string name="hint_this_install_is_still_testflight">Эта установка по-прежнему из TestFlight/Sandbox. Откройте версию из App Store и снова нажмите «Восстановить покупки».</string>
   <string name="hint_this_is_not_stashy_license">Это не лицензионный ключ stashy.</string>
   <string name="hint_this_is_not_stashy_settings">Это не файл настроек stashy.</string>
-  <string name="hint_this_is_sample_studio_description">Это пример описания студии, которое может занимать несколько строк.</string>
   <string name="hint_this_license_key_expired_on">Срок действия этого лицензионного ключа истек %1$s.</string>
   <string name="hint_this_license_key_is_not">Этот лицензионный ключ недействителен.</string>
   <string name="hint_this_scene_language_is_not">Язык этой сцены не поддерживается Apple SpeechTranscriber (например, чешского нет в списке).</string>
@@ -1375,8 +1369,6 @@
   <string name="hint_turn_subtitles_on_automatically_choose">Автоматически включайте субтитры, выбирайте язык, с которого начинается сцена, и настраивайте вид субтитров.</string>
   <string name="hint_type_at_least_two_characters">Введите не менее двух символов. Поддерживаются пульт и диктовка.</string>
   <string name="hint_type_at_least_two_characters_remote">Введите не менее двух символов. Поддерживаются пульт и голосовой ввод.</string>
-  <string name="hint_unlocked_automatically_because_app_was">Разблокировано автоматически, так как приложение запущено из Xcode. Не действует в распространяемых сборках.</string>
-  <string name="hint_unlocked_automatically_because_this_is">Разблокировано автоматически, так как это отладочная сборка. Не действует в распространяемых сборках.</string>
   <string name="hint_unlocked_forever_on_this_apple">Разблокировано навсегда для этого Apple ID.</string>
   <string name="hint_unlocked_forever_on_this_google">Разблокировано навсегда для этого аккаунта Google.</string>
   <string name="hint_unlock_stashy_plus_to_use">Разблокируйте stashy+, чтобы использовать эту функцию.</string>
@@ -1472,7 +1464,6 @@
   <string name="is_missing">Отсутствует</string>
   <string name="is_null">Пусто</string>
   <string name="is_zip">ZIP-архив</string>
-  <string name="jane_doe">Jane Doe</string>
   <string name="job_arg">Задача %1$s</string>
   <string name="jobs">Задачи</string>
   <string name="keep_rating_visible">Оставлять оценку видимой</string>
@@ -1659,7 +1650,6 @@
   <string name="name_z_2">Имя (Я–А)</string>
   <string name="natural">Натуральная</string>
   <string name="nature">Природа</string>
-  <string name="navel">Пупок</string>
   <string name="network_error">Ошибка сети</string>
   <string name="network_error_arg">Ошибка сети: %1$s</string>
   <string name="network_error_arg_arg">Ошибка сети: %1$s (%2$s)</string>
@@ -1835,7 +1825,6 @@
   <string name="plus_status_active">stashy+ активен</string>
   <string name="plus_status_licensed">stashy+ с лицензией</string>
   <string name="plus_status_lifetime">stashy+ Навсегда</string>
-  <string name="plus_status_local_build">stashy+ (локальная сборка)</string>
   <string name="port">Порт</string>
   <string name="port_optional">Порт (необязательно)</string>
   <string name="portrait">Книжная</string>

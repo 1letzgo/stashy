@@ -162,6 +162,6 @@ struct TVStudioDetailView: View {
 
 #Preview {
     NavigationStack {
-        TVStudioDetailView(studioId: "1", studioName: tr("example_studio"))
+        TVStudioDetailView(studioId: "1", studioName: "Example Studio")
     }
 }

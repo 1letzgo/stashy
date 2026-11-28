@@ -3,7 +3,8 @@
 #
 #   tools/l10n/tolgee.sh push   English from Android strings.xml -> Tolgee (new keys, changed English)
 #   tools/l10n/tolgee.sh pull   all languages -> stashy/Localizable.xcstrings + android res/values-*/strings.xml
-#                               (then tvos_catalog.py writes stashyTV/Localizable.xcstrings)
+#                               (then sync_en.py drops keys gone from values/strings.xml and
+#                               tvos_catalog.py writes stashyTV/Localizable.xcstrings)
 #
 # Needs TOLGEE_API_KEY (a project API key of "stashy"). Never commit it.
 set -euo pipefail
@@ -44,20 +45,28 @@ case "${1:-}" in
     done
     # Tolgee writes a value with a leading or trailing space unquoted, and aapt drops that space:
     # " This cannot be undone." would glue onto the sentence before it. Quote such values.
+    # A push never deletes keys in Tolgee, so a key removed from values/strings.xml would come back
+    # with every pull: drop translations of keys the English source no longer has.
     python3 -I - "$RES" <<'PY'
 import re, sys
 from pathlib import Path
-for f in Path(sys.argv[1]).glob("values-*/strings.xml"):
+res = Path(sys.argv[1])
+english = set(re.findall(r'<string name="([^"]+)"', (res / "values/strings.xml").read_text(encoding="utf-8")))
+def known(m):
+    return m.group(0) if m.group(1) in english else ""
+for f in res.glob("values-*/strings.xml"):
     s = f.read_text(encoding="utf-8")
-    t = re.sub(r'(<string name="[^"]+">)((?: [^<"]*)|(?:[^<"]* ))(</string>)', r'\1"\2"\3', s)
+    t = re.sub(r'\n[ \t]*<string name="([^"]+)"[^>]*>.*?</string>[ \t]*(?=\n)', known, s, flags=re.S)
+    t = re.sub(r'(<string name="[^"]+">)((?: [^<"]*)|(?:[^<"]* ))(</string>)', r'\1"\2"\3', t)
     if t != s:
         f.write_text(t, encoding="utf-8")
 PY
     "${CLI[@]}" pull --format APPLE_XCSTRINGS --path "$tmp/apple" \
       --file-structure-template "Localizable.{extension}"
     cp "$tmp/apple/Localizable.xcstrings" "$ROOT/stashy/Localizable.xcstrings"
-    # The Apple TV catalog is derived from the shared one (English only, tvOS keys only).
-    python3 -I "$ROOT/tools/l10n/tvos_catalog.py"
+    # English from values/strings.xml, keys it no longer has removed (see above), then the Apple TV
+    # catalog derived from the shared one (English only, tvOS keys only).
+    python3 -I "$ROOT/tools/l10n/sync_en.py"
     ;;
   *)
     sed -n '2,8p' "$0"; exit 1 ;;

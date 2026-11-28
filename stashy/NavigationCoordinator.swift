@@ -87,7 +87,7 @@ class NavigationCoordinator: ObservableObject {
             func count(_ i: Int) -> Int? { parts.count > i ? Int(parts[i]) : nil }
             catalogueSubTab = CatalogsView.CatalogsTab.studios.rawValue
             studioToOpen = Studio(
-                id: parts[0], name: parts.count > 1 ? parts[1] : tr("studio"),
+                id: parts[0], name: parts.count > 1 ? parts[1] : "Studio",
                 sceneCount: count(2) ?? 0, performerCount: count(5), galleryCount: count(3), imageCount: count(4)
             )
         }

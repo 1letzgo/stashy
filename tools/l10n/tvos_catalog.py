@@ -8,18 +8,24 @@ this script derives the tvOS one from it and runs at the end of `sync_en.py` and
 
 What counts as tvOS code: every .swift file under stashyTV/ (a filesystem-synchronized group) plus
 the shared files in the stashyTV target's Sources phase of stashy.xcodeproj/project.pbxproj. Their
-`#if` regions are evaluated for tvOS: `os(tvOS)` is true, any other `os(...)` false, `canImport` of
-a module the target links true, of AppKit false; anything else (DEBUG, targetEnvironment, …) counts
-as possibly true, so its region is kept.
+`#if` regions are evaluated for a tvOS Release build: `os(tvOS)` is true, any other `os(...)` false,
+`DEBUG` false, `canImport` of a module the target links true, of AppKit false; anything else
+(targetEnvironment, …) counts as possibly true, so its region is kept. `#Preview` blocks and
+`PreviewProvider` bodies are developer-only and do not count either.
 
 A key is kept when, in that code (comments ignored):
   * a string literal equals it (`tr("play_count")`, `titleKey: "play_count"`, `Text("play_count")`),
   * a string literal with interpolation matches it (`tr("sort_\\(field)")` keeps every `sort_…` key),
-  * an identifier equals it (`case play_count` read through `tr(rawValue)`).
+  * it names an enum case (`case play_count` read through `tr(rawValue)`).
 When unsure, a key is kept: a key missing at runtime shows the raw key on screen.
 
-Fails (exit 1) when a `tr("…")` literal in tvOS code is not a key of the shared catalog, and lists
-`tr(...)` calls whose argument is not a literal (`--verbose`) so they can be checked by hand.
+Fails (exit 1)
+  * when a `tr("…")` literal in tvOS code is not a key of the shared catalog (it would show as the
+    raw key), and
+  * when any Swift code of the app (stashy/, stashyTV/, stashyMac/, every platform) calls `tr()` inside
+    `#if DEBUG` or a preview: developer-only texts are plain English literals there, so no shipped
+    catalog carries a text that only a debug build can show.
+Lists `tr(...)` calls whose argument is not a literal (`--verbose`) so they can be checked by hand.
 
 Usage: python3 -I tools/l10n/tvos_catalog.py [--check] [--verbose]
   --check   do not write; fail when stashyTV/Localizable.xcstrings is not up to date
@@ -107,7 +113,8 @@ def tv_source_files() -> list[Path]:
 MAYBE = None  # three-valued: True / False / None (unknown)
 
 
-def eval_condition(expr: str) -> bool | None:
+def eval_condition(expr: str, platform: str | None = "tvOS", debug: bool | None = False) -> bool | None:
+    """`platform` None: any platform (every os() unknown). `debug` None: Debug or Release."""
     tokens = re.findall(r"&&|\|\||!|\(|\)|[A-Za-z_][A-Za-z0-9_]*\s*\([^()]*\)|[A-Za-z_][A-Za-z0-9_]*", expr)
     pos = 0
 
@@ -116,8 +123,8 @@ def eval_condition(expr: str) -> bool | None:
         if m:
             fn, arg = m.groups()
             if fn == "os":
-                return arg == "tvOS"
-            if fn == "canImport":
+                return MAYBE if platform is None else arg == platform
+            if fn == "canImport" and platform == "tvOS":
                 arg = arg.split(".")[0]
                 if arg in TV_MODULES:
                     return True
@@ -128,6 +135,8 @@ def eval_condition(expr: str) -> bool | None:
             return True
         if tok == "false":
             return False
+        if tok == "DEBUG":
+            return debug
         return MAYBE
 
     def unary() -> bool | None:
@@ -166,25 +175,40 @@ def eval_condition(expr: str) -> bool | None:
 
 # --------------------------------------------------------------------------- Swift lexer
 
-class Lexer:
-    """Yields ('str', parts, line) / ('ident', name, line) / ('punct', ch, line) for code that tvOS
-    compiles. `parts` is a list of text segments with None for each interpolation."""
+DIRECTIVE = re.compile(r"#(if|elseif|else|endif)\b([^\n]*)")
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+BACKTICK = re.compile(r"`([A-Za-z_][A-Za-z0-9_]*)`")
 
-    def __init__(self, src: str, name: str):
+
+class Lexer:
+    """Yields (kind, value, line, dev_only) for code that `platform` compiles in some configuration:
+    ('str', parts, …) / ('ident', name, …) / ('punct', ch, …). `parts` is a list of text segments
+    with None for each interpolation. `dev_only` is true for code a Release build leaves out
+    (`#if DEBUG`) and for preview code (`#Preview { … }`, `PreviewProvider` bodies)."""
+
+    def __init__(self, src: str, name: str, platform: str | None = "tvOS"):
+        self.platform = platform
         self.s = src
         self.i = 0
         self.n = len(src)
         self.name = name
+        self.newlines = [m.start() for m in re.finditer("\n", src)]
         self.tokens: list[tuple] = []
-        # Stack of #if frames: [region_active, any_branch_definitely_taken, parent_active]
-        self.stack: list[list] = []
+        # Stack of #if frames, each {mode: [region_active, a_branch_definitely_taken]} for the modes
+        # "any" (Debug or Release) and "release" (DEBUG false).
+        self.stack: list[dict] = []
 
     @property
     def active(self) -> bool:
-        return all(f[0] for f in self.stack)
+        return all(f["any"][0] for f in self.stack)
 
-    def line(self, i: int | None = None) -> int:
-        return self.s.count("\n", 0, self.i if i is None else i) + 1
+    @property
+    def release(self) -> bool:
+        return all(f["release"][0] for f in self.stack)
+
+    def line(self) -> int:
+        import bisect
+        return bisect.bisect_right(self.newlines, self.i) + 1
 
     def at_line_start(self) -> bool:
         j = self.i - 1
@@ -193,34 +217,40 @@ class Lexer:
         return j < 0 or self.s[j] == "\n"
 
     def directive(self) -> bool:
-        m = re.match(r"#(if|elseif|else|endif)\b([^\n]*)", self.s[self.i:])
+        m = DIRECTIVE.match(self.s, self.i)
         if not m:
             return False
         kind, rest = m.group(1), re.sub(r"//.*", "", m.group(2)).strip()
+        modes = {"any": None, "release": False}
         if kind == "if":
-            v = eval_condition(rest)
-            self.stack.append([v is not False, v is True])
+            frame = {}
+            for mode, debug in modes.items():
+                v = eval_condition(rest, self.platform, debug)
+                frame[mode] = [v is not False, v is True]
+            self.stack.append(frame)
         elif kind == "elseif":
-            frame = self.stack[-1]
-            v = eval_condition(rest)
-            frame[0] = (not frame[1]) and v is not False
-            frame[1] = frame[1] or v is True
+            for mode, debug in modes.items():
+                f = self.stack[-1][mode]
+                v = eval_condition(rest, self.platform, debug)
+                f[0] = (not f[1]) and v is not False
+                f[1] = f[1] or v is True
         elif kind == "else":
-            frame = self.stack[-1]
-            frame[0] = not frame[1]
-            frame[1] = True
+            for mode in modes:
+                f = self.stack[-1][mode]
+                f[0] = not f[1]
+                f[1] = True
         else:
             self.stack.pop()
-        self.i += m.end()
+        self.i = m.end()
         return True
 
-    def emit(self, *tok):
+    def emit(self, kind, value, line):
         if self.active:
-            self.tokens.append(tok)
+            self.tokens.append((kind, value, line, not self.release))
 
     def run(self) -> list[tuple]:
         self.code(until=None)
-        return self.tokens
+        return mark_previews(self.tokens)
 
     def code(self, until: str | None) -> None:
         """Lex code; returns at the `)` that closes an interpolation when `until` is ')'."""
@@ -242,15 +272,15 @@ class Lexer:
                 self.string(len(m.group(1)))
                 continue
             if c.isalpha() or c == "_":
-                m = re.match(r"[A-Za-z_][A-Za-z0-9_]*", s[self.i:])
+                m = IDENT.match(s, self.i)
                 self.emit("ident", m.group(0), self.line())
-                self.i += m.end()
+                self.i = m.end()
                 continue
             if c == "`":
-                m = re.match(r"`([A-Za-z_][A-Za-z0-9_]*)`", s[self.i:])
+                m = BACKTICK.match(s, self.i)
                 if m:
                     self.emit("ident", m.group(1), self.line())
-                    self.i += m.end()
+                    self.i = m.end()
                     continue
             if until == ")":
                 if c == "(":
@@ -313,6 +343,62 @@ class Lexer:
         parts.append(buf)
 
 
+def mark_previews(tokens: list[tuple]) -> list[tuple]:
+    """Flags the tokens of `#Preview(…) { … }` and of a `PreviewProvider`'s body as dev_only."""
+    def block_end(j: int) -> int:
+        """Index after the brace block starting at the first `{` from j (or j when none)."""
+        while j < len(tokens) and tokens[j][:2] != ("punct", "{"):
+            if tokens[j][:2] == ("punct", "}"):
+                return j
+            j += 1
+        depth = 0
+        while j < len(tokens):
+            if tokens[j][:2] == ("punct", "{"):
+                depth += 1
+            elif tokens[j][:2] == ("punct", "}"):
+                depth -= 1
+                if depth == 0:
+                    return j + 1
+            j += 1
+        return j
+
+    out = list(tokens)
+    for idx, tok in enumerate(tokens):
+        start = None
+        if tok[:2] == ("ident", "Preview") and idx and tokens[idx - 1][:2] == ("punct", "#"):
+            start = idx - 1
+        elif tok[:2] == ("ident", "PreviewProvider"):
+            start = idx
+        if start is None:
+            continue
+        for j in range(start, block_end(idx + 1)):
+            out[j] = out[j][:3] + (True,)
+    return out
+
+
+def is_tr_call(tokens: list[tuple], idx: int) -> bool:
+    if tokens[idx][:2] != ("ident", "tr") or idx + 1 >= len(tokens) or tokens[idx + 1][:2] != ("punct", "("):
+        return False
+    prev = tokens[idx - 1][:2] if idx else None
+    return prev not in (("punct", "."), ("ident", "func"))
+
+
+def all_swift_files() -> list[Path]:
+    return sorted(p for d in ("stashy", "stashyTV", "stashyMac") for p in (ROOT / d).rglob("*.swift"))
+
+
+def dev_only_tr_calls() -> list[str]:
+    """`tr()` calls in `#if DEBUG` or preview code of any platform."""
+    found = []
+    for path in all_swift_files():
+        rel = path.relative_to(ROOT)
+        tokens = Lexer(path.read_text(encoding="utf-8"), str(rel), platform=None).run()
+        for idx, tok in enumerate(tokens):
+            if tok[3] and is_tr_call(tokens, idx):
+                found.append(f"{rel}:{tok[2]}")
+    return found
+
+
 # --------------------------------------------------------------------------- analysis
 
 def main() -> int:
@@ -333,19 +419,21 @@ def main() -> int:
         tokens = lexer.run()
         if lexer.stack:
             sys.exit(f"tvos_catalog: unbalanced #if in {rel}")
+        # Lines that declare enum cases (`case a, b`): their names may be read as keys via rawValue.
+        first_on_line: dict[int, tuple] = {}
+        for tok in tokens:
+            first_on_line.setdefault(tok[2], tok)
+        tokens = [t for t in tokens if not t[3]]  # Release code only
         for idx, tok in enumerate(tokens):
-            kind, value, line = tok
+            kind, value, line, _ = tok
             if kind == "ident":
-                if value in keys:
+                if value in keys and first_on_line[line][:2] == ("ident", "case"):
                     keep.add(value)
-                if value == "tr" and idx + 2 < len(tokens) and tokens[idx + 1][:2] == ("punct", "("):
-                    prev = tokens[idx - 1][:2] if idx else None
-                    if prev in (("punct", "."), ("ident", "func")):
-                        continue
+                if is_tr_call(tokens, idx) and idx + 2 < len(tokens):
                     # The first argument: every plain literal in it (`tr(one ? "a" : "b", n)`) must be a key.
                     literals, depth, j = [], 0, idx + 2
                     while j < len(tokens):
-                        k, v, _ = tokens[j]
+                        k, v = tokens[j][:2]
                         if k == "punct" and v in "([{":
                             depth += 1
                         elif k == "punct" and v in ")]}":
@@ -378,10 +466,20 @@ def main() -> int:
                     patterns.setdefault(f"{rel}:{line} \"{label}\"", set()).update(hits)
                     keep.update(hits)
 
+    failed = False
     if missing:
         print("tvos_catalog: tr() keys in tvOS code that are not in stashy/Localizable.xcstrings:", file=sys.stderr)
         for m in missing:
             print("  " + m, file=sys.stderr)
+        failed = True
+    dev_only = dev_only_tr_calls()
+    if dev_only:
+        print("tvos_catalog: tr() in #if DEBUG or preview code; write a plain English literal there, so no "
+              "shipped catalog holds a text only a debug build shows:", file=sys.stderr)
+        for d in dev_only:
+            print("  " + d, file=sys.stderr)
+        failed = True
+    if failed:
         return 1
 
     out_strings = {}

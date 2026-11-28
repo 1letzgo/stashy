@@ -273,7 +273,6 @@ action_sync_newest,Sync newest,3,2
 action_sync_newest_arg,Sync newest %1$s,3,2
 action_sync_on,SYNC ON,2,0
 action_sync_with_icloud,Sync with iCloud,1,0
-action_test,Test,1,0
 action_test_again,Test again,1,1
 action_test_connection,Test Connection,3,3
 action_test_local_address,Test Local Address,1,0
@@ -812,8 +811,6 @@ error_upload,Upload Failed,1,0
 error_view_count_update,View count update failed,1,0
 ethnicity,Ethnicity,3,6
 every_arg,Every %1$s,1,0
-example_performer,Example Performer,1,0
-example_studio,Example Studio,1,0
 excludes,Excludes,1,1
 expand,Expand,0,2
 extra_large,Extra large,1,1
@@ -886,7 +883,6 @@ game,Game,0,1
 gender,Gender,4,7
 genders_in_pool,Genders in pool,2,1
 general,General,1,1
-germany,Germany,1,0
 glass,Glass,1,1
 glass_preview,Glass preview,1,0
 goes_with_your_tags_arg,Goes with your tags: %1$s,1,1
@@ -1139,11 +1135,6 @@ hint_removes_scenes_images_and_galleries,"Removes scenes, images and galleries w
 hint_rename_this_preset_or_saved,Rename this preset or saved filter.,23,1
 hint_renames_selected_stash_saved_filter,Renames the selected Stash saved filter or on-device filter.,4,1
 hint_require_pin_before_app_opens,Require a PIN before the app opens.,1,1
-hint_route_arg_source_arg_codec,"route %1$s
-source %2$s
-codec %3$s
-decoder %4$s
-phase %5$s",1,0
 hint_save_current_sort_filter_and,"Save the current sort, filter, and live criteria as a new Stash saved filter.",23,1
 hint_saved_filter_from_your_stash,"A saved filter from your Stash server, applied automatically when a section opens.",1,1
 hint_saved_server_filter_to_apply,A saved server filter to apply automatically when a section opens.,1,1
@@ -1224,7 +1215,6 @@ hint_this_image_will_be_permanently,This image will be permanently deleted. This
 hint_this_install_is_still_testflight,This install is still TestFlight/Sandbox. Open the App Store version and tap Restore Purchases again.,1,0
 hint_this_is_not_stashy_license,This is not a stashy license key.,0,1
 hint_this_is_not_stashy_settings,This is not a stashy settings file.,1,2
-hint_this_is_sample_studio_description,This is a sample studio description that might span multiple lines.,1,0
 hint_this_level_already_has_group,This level already has a group. Add the next one inside it.,1,0
 hint_this_level_or_group_must,This level or the group must match,1,1
 hint_this_license_key_expired_on,This license key expired on %1$s.,0,1
@@ -1247,8 +1237,6 @@ hint_turn_subtitles_on_automatically_choose,"Turn subtitles on automatically, ch
 hint_type_at_least_two_characters,Type at least two characters. Remote or dictation supported.,1,0
 hint_type_at_least_two_characters_remote,Type at least two characters. Remote or voice input supported.,0,1
 hint_unlock_stashy_plus_to_use,Unlock stashy+ to use this feature.,2,1
-hint_unlocked_automatically_because_app_was,Unlocked automatically because the app was launched from Xcode. Not active in any distributed build.,1,0
-hint_unlocked_automatically_because_this_is,Unlocked automatically because this is a debug build. Not active in any distributed build.,0,1
 hint_unlocked_forever_on_this_apple,Unlocked forever on this Apple ID.,1,0
 hint_unlocked_forever_on_this_google,Unlocked forever on this Google account.,0,1
 hint_unplayed_scenes_and_scenes_you,"Unplayed scenes and scenes you have not played in this period, weighed the same.",1,1
@@ -1339,7 +1327,6 @@ invalid_url_arg,Invalid URL: %1$s,1,0
 is_missing,Is Missing,7,14
 is_null,Is null,1,1
 is_zip,Is zip,1,2
-jane_doe,Jane Doe,1,0
 job_arg,Job %1$s,1,1
 jobs,Jobs,1,1
 kind,Kind,2,0
@@ -1509,7 +1496,6 @@ name_z,Name (A-Z),9,9
 name_z_2,Name (Z-A),9,9
 natural,Natural,1,1
 nature,Nature,1,0
-navel,Navel,1,0
 network_error,Network Error,1,0
 network_error_arg,Network error: %1$s,3,1
 network_error_arg_arg,Network Error: %1$s (%2$s),1,0

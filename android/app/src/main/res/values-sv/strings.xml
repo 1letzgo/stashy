@@ -275,7 +275,6 @@
   <string name="action_sync_newest_arg">Synka senaste %1$s</string>
   <string name="action_sync_on">SYNK PÅ</string>
   <string name="action_sync_with_icloud">Synka med iCloud</string>
-  <string name="action_test">Testa</string>
   <string name="action_test_again">Testa igen</string>
   <string name="action_test_connection">Testa anslutning</string>
   <string name="action_test_local_address">Testa lokal adress</string>
@@ -942,8 +941,6 @@
   <string name="error_view_count_update">Kunde inte uppdatera antal visningar</string>
   <string name="ethnicity">Etnicitet</string>
   <string name="every_arg">Var %1$s</string>
-  <string name="example_performer">Exempelstjärna</string>
-  <string name="example_studio">Exempelstudio</string>
   <string name="excluded">exkluderade</string>
   <string name="excludes">Exkluderar</string>
   <string name="expand">Expandera</string>
@@ -1018,7 +1015,6 @@
   <string name="gender">Kön</string>
   <string name="genders_in_pool">Kön i urvalet</string>
   <string name="general">Allmänt</string>
-  <string name="germany">Tyskland</string>
   <string name="glass">Glas</string>
   <string name="glass_preview">Förhandsvisning av glas</string>
   <string name="goes_with_your_tags_arg">Passar dina taggar: %1$s</string>
@@ -1272,7 +1268,6 @@
   <string name="hint_renames_selected_stash_saved_filter">Byter namn på valt sparat Stash-filter eller filter på enheten.</string>
   <string name="hint_rename_this_preset_or_saved">Byt namn på förinställningen eller det sparade filtret.</string>
   <string name="hint_require_pin_before_app_opens">Kräv en PIN-kod innan appen öppnas.</string>
-  <string name="hint_route_arg_source_arg_codec">väg %1$s\nkälla %2$s\ncodec %3$s\navkodare %4$s\nfas %5$s</string>
   <string name="hint_save_current_sort_filter_and">Spara aktuell sortering, filter och livevillkor som ett nytt sparat Stash-filter.</string>
   <string name="hint_saved_filter_from_your_stash">Ett sparat filter från din Stash-server som tillämpas automatiskt när en sektion öppnas.</string>
   <string name="hint_saved_server_filter_to_apply">Ett sparat serverfilter som tillämpas automatiskt när en sektion öppnas.</string>
@@ -1354,7 +1349,6 @@
   <string name="hint_this_install_is_still_testflight">Den här installationen är fortfarande TestFlight/Sandbox. Öppna App Store-versionen och tryck på Återställ köp igen.</string>
   <string name="hint_this_is_not_stashy_license">Det här är ingen licensnyckel för stashy.</string>
   <string name="hint_this_is_not_stashy_settings">Det här är ingen inställningsfil för stashy.</string>
-  <string name="hint_this_is_sample_studio_description">Det här är en exempelbeskrivning av en studio som kan sträcka sig över flera rader.</string>
   <string name="hint_this_license_key_expired_on">Licensnyckeln gick ut %1$s.</string>
   <string name="hint_this_license_key_is_not">Licensnyckeln är inte giltig.</string>
   <string name="hint_this_scene_language_is_not">Scenens språk stöds inte av Apples SpeechTranscriber (t.ex. finns inte tjeckiska på listan).</string>
@@ -1375,8 +1369,6 @@
   <string name="hint_turn_subtitles_on_automatically_choose">Slå på undertexter automatiskt, välj språket en scen ska börja med och ställ in hur texterna ser ut.</string>
   <string name="hint_type_at_least_two_characters">Skriv minst två tecken. Fjärrkontroll eller diktering stöds.</string>
   <string name="hint_type_at_least_two_characters_remote">Skriv minst två tecken. Fjärrkontroll eller röstinmatning stöds.</string>
-  <string name="hint_unlocked_automatically_because_app_was">Upplåst automatiskt eftersom appen startades från Xcode. Inte aktivt i någon distribuerad version.</string>
-  <string name="hint_unlocked_automatically_because_this_is">Upplåst automatiskt eftersom detta är en felsökningsversion. Inte aktivt i någon distribuerad version.</string>
   <string name="hint_unlocked_forever_on_this_apple">Upplåst för alltid på detta Apple-ID.</string>
   <string name="hint_unlocked_forever_on_this_google">Upplåst för alltid på det här Google-kontot.</string>
   <string name="hint_unlock_stashy_plus_to_use">Lås upp stashy+ för att använda den här funktionen.</string>
@@ -1472,7 +1464,6 @@
   <string name="is_missing">Saknas</string>
   <string name="is_null">Är null</string>
   <string name="is_zip">Är zip</string>
-  <string name="jane_doe">Jane Doe</string>
   <string name="job_arg">Jobb %1$s</string>
   <string name="jobs">Jobb</string>
   <string name="keep_rating_visible">Behåll betyg synligt</string>
@@ -1659,7 +1650,6 @@
   <string name="name_z_2">Namn (Ö–A)</string>
   <string name="natural">Naturlig</string>
   <string name="nature">Natur</string>
-  <string name="navel">Navel</string>
   <string name="network_error">Nätverksfel</string>
   <string name="network_error_arg">Nätverksfel: %1$s</string>
   <string name="network_error_arg_arg">Nätverksfel: %1$s (%2$s)</string>
@@ -1835,7 +1825,6 @@
   <string name="plus_status_active">stashy+ aktiv</string>
   <string name="plus_status_licensed">stashy+ licensierad</string>
   <string name="plus_status_lifetime">stashy+ Lifetime</string>
-  <string name="plus_status_local_build">stashy+ (lokal build)</string>
   <string name="port">Port</string>
   <string name="port_optional">Port (valfritt)</string>
   <string name="portrait">Stående</string>

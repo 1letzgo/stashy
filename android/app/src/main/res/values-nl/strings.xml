@@ -275,7 +275,6 @@
   <string name="action_sync_newest_arg">Synchroniseer nieuwste %1$s</string>
   <string name="action_sync_on">SYNC AAN</string>
   <string name="action_sync_with_icloud">Synchroniseer met iCloud</string>
-  <string name="action_test">Test</string>
   <string name="action_test_again">Test opnieuw</string>
   <string name="action_test_connection">Test verbinding</string>
   <string name="action_test_local_address">Test lokaal adres</string>
@@ -942,8 +941,6 @@
   <string name="error_view_count_update">Bijwerken van weergaveteller mislukt</string>
   <string name="ethnicity">Etniciteit</string>
   <string name="every_arg">Elke %1$s</string>
-  <string name="example_performer">Voorbeeldperformer</string>
-  <string name="example_studio">Voorbeeldstudio</string>
   <string name="excluded">uitgesloten</string>
   <string name="excludes">Sluit uit</string>
   <string name="expand">Vouw uit</string>
@@ -1018,7 +1015,6 @@
   <string name="gender">Geslacht</string>
   <string name="genders_in_pool">Geslachten in pool</string>
   <string name="general">Algemeen</string>
-  <string name="germany">Duitsland</string>
   <string name="glass">Glas</string>
   <string name="glass_preview">Glasvoorvertoning</string>
   <string name="goes_with_your_tags_arg">Past bij je labels: %1$s</string>
@@ -1272,7 +1268,6 @@
   <string name="hint_renames_selected_stash_saved_filter">Wijzigt de naam van het geselecteerde bewaarde Stash-filter of apparaatfilter.</string>
   <string name="hint_rename_this_preset_or_saved">Wijzig de naam van deze voorinstelling of dit bewaarde filter.</string>
   <string name="hint_require_pin_before_app_opens">Vraag een pincode voordat de app opent.</string>
-  <string name="hint_route_arg_source_arg_codec">route %1$s\nbron %2$s\ncodec %3$s\ndecoder %4$s\nfase %5$s</string>
   <string name="hint_save_current_sort_filter_and">Bewaar de huidige sortering, het filter en de live criteria als nieuw bewaard Stash-filter.</string>
   <string name="hint_saved_filter_from_your_stash">Een bewaard filter van je Stash-server, dat automatisch wordt toegepast als een onderdeel opent.</string>
   <string name="hint_saved_server_filter_to_apply">Een bewaard serverfilter dat automatisch wordt toegepast als een onderdeel opent.</string>
@@ -1354,7 +1349,6 @@
   <string name="hint_this_install_is_still_testflight">Deze installatie is nog TestFlight/Sandbox. Open de App Store-versie en tik opnieuw op \'Herstel aankopen\'.</string>
   <string name="hint_this_is_not_stashy_license">Dit is geen stashy-licentiesleutel.</string>
   <string name="hint_this_is_not_stashy_settings">Dit is geen stashy-instellingenbestand.</string>
-  <string name="hint_this_is_sample_studio_description">Dit is een voorbeeldbeschrijving van een studio die meerdere regels kan beslaan.</string>
   <string name="hint_this_license_key_expired_on">Deze licentiesleutel is verlopen op %1$s.</string>
   <string name="hint_this_license_key_is_not">Deze licentiesleutel is niet geldig.</string>
   <string name="hint_this_scene_language_is_not">Deze scènetaal wordt niet ondersteund door SpeechTranscriber van Apple (Tsjechisch staat bijvoorbeeld niet op de lijst).</string>
@@ -1375,8 +1369,6 @@
   <string name="hint_turn_subtitles_on_automatically_choose">Schakel ondertiteling automatisch in, kies de taal waarmee een scène moet beginnen en stel in hoe de ondertitels eruitzien.</string>
   <string name="hint_type_at_least_two_characters">Typ minstens twee tekens. Afstandsbediening of dicteren wordt ondersteund.</string>
   <string name="hint_type_at_least_two_characters_remote">Typ minstens twee tekens. Afstandsbediening of spraakinvoer wordt ondersteund.</string>
-  <string name="hint_unlocked_automatically_because_app_was">Automatisch ontgrendeld omdat de app vanuit Xcode is gestart. Niet actief in verspreide builds.</string>
-  <string name="hint_unlocked_automatically_because_this_is">Automatisch ontgrendeld omdat dit een debugbuild is. Niet actief in verspreide builds.</string>
   <string name="hint_unlocked_forever_on_this_apple">Voor altijd ontgrendeld op deze Apple ID.</string>
   <string name="hint_unlocked_forever_on_this_google">Voor altijd ontgrendeld op dit Google-account.</string>
   <string name="hint_unlock_stashy_plus_to_use">Ontgrendel stashy+ om deze functie te gebruiken.</string>
@@ -1472,7 +1464,6 @@
   <string name="is_missing">Ontbreekt</string>
   <string name="is_null">Is leeg</string>
   <string name="is_zip">Is zip</string>
-  <string name="jane_doe">Jane Doe</string>
   <string name="job_arg">Taak %1$s</string>
   <string name="jobs">Taken</string>
   <string name="keep_rating_visible">Beoordeling zichtbaar houden</string>
@@ -1659,7 +1650,6 @@
   <string name="name_z_2">Naam (Z-A)</string>
   <string name="natural">Natuurlijk</string>
   <string name="nature">Natuur</string>
-  <string name="navel">Navel</string>
   <string name="network_error">Netwerkfout</string>
   <string name="network_error_arg">Netwerkfout: %1$s</string>
   <string name="network_error_arg_arg">Netwerkfout: %1$s (%2$s)</string>
@@ -1835,7 +1825,6 @@
   <string name="plus_status_active">stashy+ actief</string>
   <string name="plus_status_licensed">stashy+ gelicentieerd</string>
   <string name="plus_status_lifetime">stashy+ Lifetime</string>
-  <string name="plus_status_local_build">stashy+ (lokale build)</string>
   <string name="port">Poort</string>
   <string name="port_optional">Poort (optioneel)</string>
   <string name="portrait">Staand</string>

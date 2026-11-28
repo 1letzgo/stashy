@@ -1506,7 +1506,8 @@ struct AetherSceneSurface: View {
         let decoder = underlying.activeVideoDecoder ?? "—"
         let phase = String(describing: underlying.playbackPhase)
         let source = engine.activeSourceKind.rawValue
-        return tr("hint_route_arg_source_arg_codec", route, source, codec, decoder, phase)
+        // Debug overlay: plain English on purpose, no catalog key (tools/l10n/tvos_catalog.py).
+        return "route \(route)\nsource \(source)\ncodec \(codec)\ndecoder \(decoder)\nphase \(phase)"
     }
     #endif
 

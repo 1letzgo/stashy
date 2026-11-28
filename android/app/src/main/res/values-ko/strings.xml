@@ -275,7 +275,6 @@
   <string name="action_sync_newest_arg">최신 %1$s개 동기화</string>
   <string name="action_sync_on">동기화 켬</string>
   <string name="action_sync_with_icloud">iCloud와 동기화</string>
-  <string name="action_test">테스트</string>
   <string name="action_test_again">다시 테스트</string>
   <string name="action_test_connection">연결 테스트</string>
   <string name="action_test_local_address">로컬 주소 테스트</string>
@@ -942,8 +941,6 @@
   <string name="error_view_count_update">조회수를 업데이트할 수 없음</string>
   <string name="ethnicity">인종</string>
   <string name="every_arg">%1$s마다</string>
-  <string name="example_performer">예시 배우</string>
-  <string name="example_studio">예시 스튜디오</string>
   <string name="excluded">제외</string>
   <string name="excludes">제외</string>
   <string name="expand">펼치기</string>
@@ -1018,7 +1015,6 @@
   <string name="gender">성별</string>
   <string name="genders_in_pool">대상 성별</string>
   <string name="general">일반</string>
-  <string name="germany">독일</string>
   <string name="glass">유리</string>
   <string name="glass_preview">유리 미리보기</string>
   <string name="goes_with_your_tags_arg">내 태그와 어울림: %1$s</string>
@@ -1272,7 +1268,6 @@
   <string name="hint_renames_selected_stash_saved_filter">선택한 Stash 저장된 필터 또는 기기 내 필터의 이름을 변경합니다.</string>
   <string name="hint_rename_this_preset_or_saved">이 프리셋 또는 저장된 필터의 이름을 변경합니다.</string>
   <string name="hint_require_pin_before_app_opens">앱을 열기 전에 PIN을 요구합니다.</string>
-  <string name="hint_route_arg_source_arg_codec">경로 %1$s\n소스 %2$s\n코덱 %3$s\n디코더 %4$s\n단계 %5$s</string>
   <string name="hint_save_current_sort_filter_and">현재 정렬, 필터 및 실시간 조건을 새로운 Stash 저장된 필터로 저장합니다.</string>
   <string name="hint_saved_filter_from_your_stash">Stash 서버의 저장된 필터로, 섹션이 열릴 때 자동으로 적용됩니다.</string>
   <string name="hint_saved_server_filter_to_apply">섹션이 열릴 때 자동으로 적용할 서버의 저장된 필터입니다.</string>
@@ -1354,7 +1349,6 @@
   <string name="hint_this_install_is_still_testflight">이 설치는 아직 TestFlight/Sandbox입니다. App Store 버전을 열고 구입 항목 복원을 다시 탭하세요.</string>
   <string name="hint_this_is_not_stashy_license">stashy 라이선스 키가 아닙니다.</string>
   <string name="hint_this_is_not_stashy_settings">stashy 설정 파일이 아닙니다.</string>
-  <string name="hint_this_is_sample_studio_description">여러 줄에 걸칠 수 있는 예시 스튜디오 설명입니다.</string>
   <string name="hint_this_license_key_expired_on">이 라이선스 키는 %1$s에 만료되었습니다.</string>
   <string name="hint_this_license_key_is_not">이 라이선스 키는 유효하지 않습니다.</string>
   <string name="hint_this_scene_language_is_not">이 영상 언어는 Apple의 SpeechTranscriber에서 지원되지 않습니다(예: 체코어는 목록에 없음).</string>
@@ -1375,8 +1369,6 @@
   <string name="hint_turn_subtitles_on_automatically_choose">자막을 자동으로 켜고, 영상이 시작할 언어를 선택하고, 자막의 모양을 설정합니다.</string>
   <string name="hint_type_at_least_two_characters">두 글자 이상 입력하세요. 리모컨 또는 받아쓰기를 지원합니다.</string>
   <string name="hint_type_at_least_two_characters_remote">두 글자 이상 입력하세요. 리모컨 또는 음성 입력을 지원합니다.</string>
-  <string name="hint_unlocked_automatically_because_app_was">앱이 Xcode에서 실행되어 자동으로 잠금 해제되었습니다. 배포된 빌드에서는 활성화되지 않습니다.</string>
-  <string name="hint_unlocked_automatically_because_this_is">디버그 빌드이므로 자동으로 잠금 해제되었습니다. 배포된 빌드에서는 활성화되지 않습니다.</string>
   <string name="hint_unlocked_forever_on_this_apple">이 Apple ID에서 영구적으로 잠금 해제되었습니다.</string>
   <string name="hint_unlocked_forever_on_this_google">이 Google 계정에서 영구적으로 잠금 해제되었습니다.</string>
   <string name="hint_unlock_stashy_plus_to_use">이 기능을 사용하려면 stashy+를 잠금 해제하세요.</string>
@@ -1472,7 +1464,6 @@
   <string name="is_missing">누락됨</string>
   <string name="is_null">null임</string>
   <string name="is_zip">zip 파일</string>
-  <string name="jane_doe">Jane Doe</string>
   <string name="job_arg">작업 %1$s</string>
   <string name="jobs">작업</string>
   <string name="keep_rating_visible">평점 계속 표시</string>
@@ -1659,7 +1650,6 @@
   <string name="name_z_2">이름(내림차순)</string>
   <string name="natural">자연산</string>
   <string name="nature">자연</string>
-  <string name="navel">배꼽</string>
   <string name="network_error">네트워크 오류</string>
   <string name="network_error_arg">네트워크 오류: %1$s</string>
   <string name="network_error_arg_arg">네트워크 오류: %1$s(%2$s)</string>
@@ -1835,7 +1825,6 @@
   <string name="plus_status_active">stashy+ 사용 중</string>
   <string name="plus_status_licensed">stashy+ 라이선스</string>
   <string name="plus_status_lifetime">stashy+ 평생</string>
-  <string name="plus_status_local_build">stashy+ (로컬 빌드)</string>
   <string name="port">포트</string>
   <string name="port_optional">포트(선택 사항)</string>
   <string name="portrait">세로</string>

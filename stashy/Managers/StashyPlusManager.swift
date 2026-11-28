@@ -67,7 +67,8 @@ enum StashyPlusSource: String, Equatable {
         switch self {
         case .none, .legacyTip: return tr("not_unlocked")
         #if DEBUG
-        case .localDevelopment: return tr("plus_status_local_build")
+        // Debug builds only: plain English, no catalog key, so no shipped catalog carries it.
+        case .localDevelopment: return "stashy+ (Local Build)"
         #endif
         case .subscription: return tr("plus_status_active")
         case .lifetime: return tr("plus_status_lifetime")
@@ -81,7 +82,7 @@ enum StashyPlusSource: String, Equatable {
             return tr("hint_subscribe_or_buy_lifetime_to")
         #if DEBUG
         case .localDevelopment:
-            return tr("hint_unlocked_automatically_because_app_was")
+            return "Unlocked automatically because the app was launched from Xcode. Not active in any distributed build."
         #endif
         case .subscription:
             return tr("thanks_for_supporting_stashy")

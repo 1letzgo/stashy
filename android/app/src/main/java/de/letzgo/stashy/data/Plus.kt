@@ -58,7 +58,9 @@ enum class StashyPlusSource(val raw: String) {
 
     val statusTitle: String get() = when (this) {
         None -> tr(R.string.not_unlocked)
-        LocalDevelopment -> tr(R.string.plus_status_local_build)
+        // Debug builds only (see localUnlockActive): plain English, no string resource, and the
+        // constant BuildConfig.DEBUG lets R8 drop the text from a release build.
+        LocalDevelopment -> if (BuildConfig.DEBUG) "stashy+ (Local Build)" else tr(R.string.not_unlocked)
         License -> tr(R.string.plus_status_licensed)
         Subscription -> tr(R.string.plus_status_active)
         Lifetime -> tr(R.string.plus_status_lifetime)
@@ -66,7 +68,7 @@ enum class StashyPlusSource(val raw: String) {
 
     val statusDetail: String get() = when (this) {
         None -> tr(R.string.hint_subscribe_or_buy_lifetime_to)
-        LocalDevelopment -> tr(R.string.hint_unlocked_automatically_because_this_is)
+        LocalDevelopment -> if (BuildConfig.DEBUG) "Unlocked automatically because this is a debug build. Not active in any distributed build." else tr(R.string.hint_subscribe_or_buy_lifetime_to)
         License -> tr(R.string.unlocked_with_license_key)
         Subscription -> tr(R.string.thanks_for_supporting_stashy)
         Lifetime -> tr(R.string.hint_unlocked_forever_on_this_google)

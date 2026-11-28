@@ -16,17 +16,28 @@ are always passed as text (`%@`, `%1$s`), in the order of the placeholders `{0}`
 ## Apple TV catalog
 
 The Apple TV app is English only and ships its own catalog, `stashyTV/Localizable.xcstrings`,
-with English alone and only the keys tvOS code can reach (about 860 of 2,270). Never edit it by
+with English alone and only the keys tvOS code can reach (about 815 of 2,260). Never edit it by
 hand: `tvos_catalog.py` derives it from `stashy/Localizable.xcstrings`, and `sync_en.py` and
 `tolgee.sh pull` run it at their end. Run it yourself after changing tvOS code that uses a key
 (`python3 -I tools/l10n/tvos_catalog.py`; `--check` only verifies, `--verbose` lists the
 `tr(...)` calls whose key is not a literal, which need a look by hand).
 
-tvOS code is `stashyTV/` plus the shared files in the stashyTV target's Sources phase, read with
-their `#if` regions evaluated for tvOS. A key stays when a string literal or an identifier there
-equals it, or an interpolated literal matches it (`"sort_\(field)"`); unsure regions such as
-`#if DEBUG` are kept. The script fails when a `tr("…")` literal in tvOS code is no key of the
-shared catalog: on Apple TV that text would show as its raw key.
+tvOS code is `stashyTV/` plus the shared files in the stashyTV target's Sources phase, read as a
+tvOS Release build: `#if` regions evaluated for tvOS, `#if DEBUG` and previews (`#Preview`,
+`PreviewProvider`) left out. A key stays when a string literal there equals it, an interpolated
+literal matches it (`"sort_\(field)"`) or an enum case is named like it. The script fails when a
+`tr("…")` literal in tvOS code is no key of the shared catalog (on Apple TV that text would show as
+its raw key).
+
+## Developer-only texts
+
+Code that only a Debug build or a preview runs (`#if DEBUG`, `#Preview`, Android
+`if (BuildConfig.DEBUG)`) uses plain English literals, never a key: every catalog ships in Release,
+and a text only a debug build can show would sit there as a hint of hidden behavior (App Review
+2.5.19). `tvos_catalog.py` fails on a `tr()` in `#if DEBUG` or preview code of any platform.
+
+A key removed from `values/strings.xml` stays in Tolgee (a push never deletes); `tolgee.sh pull`
+drops it again from the pulled files. Delete it in Tolgee too when convenient.
 
 ## Key names
 

@@ -275,7 +275,6 @@
   <string name="action_sync_newest_arg">En yeni %1$s öğeyi eşzamanla</string>
   <string name="action_sync_on">EŞZAMANLAMA AÇIK</string>
   <string name="action_sync_with_icloud">iCloud ile Eşzamanla</string>
-  <string name="action_test">Test Et</string>
   <string name="action_test_again">Yeniden test et</string>
   <string name="action_test_connection">Bağlantıyı Test Et</string>
   <string name="action_test_local_address">Yerel Adresi Test Et</string>
@@ -942,8 +941,6 @@
   <string name="error_view_count_update">İzlenme sayısı güncellenemedi</string>
   <string name="ethnicity">Etnik Köken</string>
   <string name="every_arg">Her %1$s</string>
-  <string name="example_performer">Örnek Oyuncu</string>
-  <string name="example_studio">Örnek Stüdyo</string>
   <string name="excluded">hariç</string>
   <string name="excludes">Hariç tutar</string>
   <string name="expand">Genişlet</string>
@@ -1018,7 +1015,6 @@
   <string name="gender">Cinsiyet</string>
   <string name="genders_in_pool">Havuzdaki cinsiyetler</string>
   <string name="general">Genel</string>
-  <string name="germany">Almanya</string>
   <string name="glass">Cam</string>
   <string name="glass_preview">Cam önizlemesi</string>
   <string name="goes_with_your_tags_arg">Etiketlerine uyuyor: %1$s</string>
@@ -1272,7 +1268,6 @@
   <string name="hint_renames_selected_stash_saved_filter">Seçili Stash kayıtlı filtresini veya aygıttaki filtreyi yeniden adlandırır.</string>
   <string name="hint_rename_this_preset_or_saved">Bu hazır ayarı veya kayıtlı filtreyi yeniden adlandır.</string>
   <string name="hint_require_pin_before_app_opens">Uygulama açılmadan önce PIN iste.</string>
-  <string name="hint_route_arg_source_arg_codec">rota %1$s\nkaynak %2$s\nkodek %3$s\nçözücü %4$s\naşama %5$s</string>
   <string name="hint_save_current_sort_filter_and">Geçerli sıralamayı, filtreyi ve canlı ölçütleri yeni bir Stash kayıtlı filtresi olarak kaydet.</string>
   <string name="hint_saved_filter_from_your_stash">Stash sunucundan, bir bölüm açıldığında otomatik uygulanan kayıtlı bir filtre.</string>
   <string name="hint_saved_server_filter_to_apply">Bir bölüm açıldığında otomatik uygulanacak kayıtlı bir sunucu filtresi.</string>
@@ -1354,7 +1349,6 @@
   <string name="hint_this_install_is_still_testflight">Bu yükleme hâlâ TestFlight/Sandbox. App Store sürümünü aç ve Satın Alınanları Geri Yükle\'ye yeniden dokun.</string>
   <string name="hint_this_is_not_stashy_license">Bu bir stashy lisans anahtarı değil.</string>
   <string name="hint_this_is_not_stashy_settings">Bu bir stashy ayarlar dosyası değil.</string>
-  <string name="hint_this_is_sample_studio_description">Bu, birden çok satıra yayılabilecek örnek bir stüdyo açıklamasıdır.</string>
   <string name="hint_this_license_key_expired_on">Bu lisans anahtarının süresi %1$s tarihinde doldu.</string>
   <string name="hint_this_license_key_is_not">Bu lisans anahtarı geçerli değil.</string>
   <string name="hint_this_scene_language_is_not">Bu sahne dili Apple\'ın SpeechTranscriber\'ı tarafından desteklenmiyor (ör. Çekçe listede yok).</string>
@@ -1375,8 +1369,6 @@
   <string name="hint_turn_subtitles_on_automatically_choose">Altyazıları otomatik aç, bir sahnenin hangi dille başlayacağını seç ve altyazıların görünümünü ayarla.</string>
   <string name="hint_type_at_least_two_characters">En az iki karakter yaz. Kumanda veya dikte desteklenir.</string>
   <string name="hint_type_at_least_two_characters_remote">En az iki karakter yaz. Kumanda veya sesli giriş desteklenir.</string>
-  <string name="hint_unlocked_automatically_because_app_was">Uygulama Xcode\'dan başlatıldığı için kilit otomatik açıldı. Dağıtılan hiçbir derlemede etkin değildir.</string>
-  <string name="hint_unlocked_automatically_because_this_is">Bu bir hata ayıklama derlemesi olduğu için kilit otomatik açıldı. Dağıtılan hiçbir derlemede etkin değildir.</string>
   <string name="hint_unlocked_forever_on_this_apple">Bu Apple Kimliği\'nde kalıcı olarak açıldı.</string>
   <string name="hint_unlocked_forever_on_this_google">Bu Google hesabında kalıcı olarak açıldı.</string>
   <string name="hint_unlock_stashy_plus_to_use">Bu özelliği kullanmak için stashy+\'nın kilidini aç.</string>
@@ -1472,7 +1464,6 @@
   <string name="is_missing">Eksik</string>
   <string name="is_null">Boş</string>
   <string name="is_zip">Zip</string>
-  <string name="jane_doe">Jane Doe</string>
   <string name="job_arg">İş %1$s</string>
   <string name="jobs">İşler</string>
   <string name="keep_rating_visible">Puanı Görünür Tut</string>
@@ -1659,7 +1650,6 @@
   <string name="name_z_2">Ad (Z-A)</string>
   <string name="natural">Doğal</string>
   <string name="nature">Doğa</string>
-  <string name="navel">Göbek</string>
   <string name="network_error">Ağ Hatası</string>
   <string name="network_error_arg">Ağ hatası: %1$s</string>
   <string name="network_error_arg_arg">Ağ Hatası: %1$s (%2$s)</string>
@@ -1835,7 +1825,6 @@
   <string name="plus_status_active">stashy+ etkin</string>
   <string name="plus_status_licensed">stashy+ lisanslı</string>
   <string name="plus_status_lifetime">stashy+ Ömür Boyu</string>
-  <string name="plus_status_local_build">stashy+ (Yerel Derleme)</string>
   <string name="port">Kapı</string>
   <string name="port_optional">Kapı (isteğe bağlı)</string>
   <string name="portrait">Dikey</string>
