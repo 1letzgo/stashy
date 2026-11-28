@@ -10002,9 +10002,11 @@ struct Scene: Codable, Identifiable, Equatable {
         // 0. Check local first — but only for downloaded scenes. A `fileExists`
         //    per card per body evaluation is a disk stat on the main thread while
         //    scrolling; the download index answers the same question from memory.
+        #if !os(tvOS)
         if let localURL = DownloadManager.downloadedSceneIDs.thumbnailURL(sceneID: id) {
             return localURL
         }
+        #endif
 
         // Helper to sign the URL with apikey
         func signed(_ url: URL?) -> URL? {
@@ -10457,9 +10459,11 @@ struct MarkerScene: Codable, Identifiable, Equatable {
         // 0. Check local first — but only for downloaded scenes. A `fileExists`
         //    per card per body evaluation is a disk stat on the main thread while
         //    scrolling; the download index answers the same question from memory.
+        #if !os(tvOS)
         if let localURL = DownloadManager.downloadedSceneIDs.thumbnailURL(sceneID: id) {
             return localURL
         }
+        #endif
         
         guard let config = ServerConfigManager.shared.loadConfig() else { return nil }
         return signedURL(URL(string: imageURLWithWidth("\(config.baseURL)/scene/\(id)/screenshot", 640)))
@@ -10514,10 +10518,12 @@ struct SceneMarker: Codable, Identifiable, Equatable {
     // Computed property for thumbnail URL
     var thumbnailURL: URL? {
         // 0. Check local first
+        #if !os(tvOS)
         if let sceneId = scene?.id,
            let localURL = DownloadManager.downloadedSceneIDs.thumbnailURL(sceneID: sceneId) {
             return localURL
         }
+        #endif
 
         // Use path from API if available
         if let screenshotPath = screenshot, URL(string: screenshotPath) != nil {
@@ -11499,6 +11505,7 @@ struct StashImage: Codable, Identifiable, Equatable {
         return nil
     }
 
+    #if !os(tvOS)
     /// Title stored for a downloaded image: the title, else the file name without extension.
     var downloadTitle: String? {
         DownloadedGalleryImage.fileTitle(
@@ -11507,6 +11514,7 @@ struct StashImage: Codable, Identifiable, Equatable {
             path: visual_files?.first?.path
         )
     }
+    #endif
 
     var isGifFile: Bool {
         if fileExtension?.uppercased() == "GIF" { return true }
@@ -11701,6 +11709,10 @@ struct IdentifiableString: Identifiable {
     let value: String
 }
 
+// Downloads (scenes, galleries, images) exist on iOS and macOS only. Apple TV has none, so
+// `DownloadManager` and its models are not part of the tvOS app; `LocalDownloadStore` answers
+// "not downloaded" there.
+#if !os(tvOS)
 // Model for saved metadata
 struct DownloadedScene: Codable, Identifiable {
     let id: String
@@ -13254,6 +13266,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
         #endif
     }
 }
+#endif
 
 
 // MARK: - Universal Search Async Methods

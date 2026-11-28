@@ -14,15 +14,22 @@ import Foundation
 /// Downloads keep the original container, so the file is `video.<ext>`. The download
 /// metadata is the authoritative answer; the directory scan is the fallback for entries
 /// written before the metadata existed (`video.mp4`) or repaired by hand.
+///
+/// Apple TV has no downloads (`DownloadManager` is iOS / macOS only): there every scene
+/// counts as not downloaded and playback always streams.
 enum LocalDownloadStore {
 
     /// Download tree of the active server (`Documents/Downloads/<serverID>/`): ids repeat across
     /// servers, so each server has its own. Nil off the main thread before `DownloadManager` exists.
     static var downloadsDirectory: URL? {
+        #if os(tvOS)
+        return nil
+        #else
         if let root = DownloadManager.downloadedSceneIDs.root { return root }
         guard Thread.isMainThread else { return nil }
         MainActor.assumeIsolated { _ = DownloadManager.shared }
         return DownloadManager.downloadedSceneIDs.root
+        #endif
     }
 
     /// File URL of a finished download, or nil when the scene is not downloaded.
@@ -53,6 +60,9 @@ enum LocalDownloadStore {
     /// `DownloadManager` is main-actor isolated and this is called from nonisolated
     /// computed properties, so off the main thread the directory scan takes over.
     private static func metadataVideoURL(sceneID: String, root: URL) -> URL? {
+        #if os(tvOS)
+        return nil
+        #else
         guard Thread.isMainThread else { return nil }
         return MainActor.assumeIsolated {
             guard let entry = DownloadManager.shared.downloads.first(where: { $0.id == sceneID }),
@@ -60,5 +70,6 @@ enum LocalDownloadStore {
             let candidate = root.appendingPathComponent(entry.localVideoPath)
             return FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
         }
+        #endif
     }
 }

@@ -16,7 +16,7 @@ are always passed as text (`%@`, `%1$s`), in the order of the placeholders `{0}`
 ## Apple TV catalog
 
 The Apple TV app is English only and ships its own catalog, `stashyTV/Localizable.xcstrings`,
-with English alone and only the keys tvOS code can reach (about 850 of 2,300). Never edit it by
+with English alone and only the keys tvOS code can reach (about 860 of 2,270). Never edit it by
 hand: `tvos_catalog.py` derives it from `stashy/Localizable.xcstrings`, and `sync_en.py` and
 `tolgee.sh pull` run it at their end. Run it yourself after changing tvOS code that uses a key
 (`python3 -I tools/l10n/tvos_catalog.py`; `--check` only verifies, `--verbose` lists the
