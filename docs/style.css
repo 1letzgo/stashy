@@ -714,3 +714,6 @@ h3 { font-size: 1.3rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.
 .home-contact + * { margin-top: 0; }
 
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 6px; background: var(--sky-wash); color: var(--title); overflow-wrap: anywhere; }
+
+.page-head .store-btns { margin-top: 1.5rem; }
+.page-head .rail { margin-top: 2rem; }
