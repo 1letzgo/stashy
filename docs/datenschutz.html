@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Datenschutz – loog · KommSchon</title>
-  <meta name="description" content="Datenschutzerklärung der App loog: keine Nutzerkonten, keine Analyse, keine personenbezogenen Daten.">
-  <meta name="theme-color" content="#545454">
+  <title>Privacy – loog · KommSchon</title>
+  <meta name="description" content="Privacy policy of the loog app: no user accounts, no analytics, no personal data.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/loog.png">
   <link rel="apple-touch-icon" href="icons/loog.png">
   <link rel="stylesheet" href="style.css">
@@ -50,18 +51,19 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html">Start</a></li>
+        <li><a class="nav-home" href="index.html">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html" aria-current="page"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
         <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -71,51 +73,51 @@
     <section class="page-head">
       <div class="wrap">
         <img class="page-icon" src="icons/loog.png" alt="" width="96" height="96">
-        <span class="kicker">loog · Datenschutz</span>
-        <h1>Datenschutzerklärung</h1>
-        <p class="lead">App „loog“ · Stand: 2. September 2026</p>
+        <span class="kicker">loog · Privacy</span>
+        <h1>Privacy Policy</h1>
+        <p class="lead">App “loog” · Last updated: September 2, 2026</p>
       </div>
     </section>
 
     <div class="wrap">
       <div class="prose prose-card reveal">
-        <h2>Verantwortlich</h2>
+        <h2>Controller</h2>
         <p>Daniel Goletz · <a href="mailto:daniel@letzgo.me">daniel@letzgo.me</a></p>
 
-        <h2>Kurz gesagt</h2>
-        <p>loog erhebt keine personenbezogenen Daten. Es gibt keine Registrierung, keine Nutzerkonten, keine Werbung und keine Analyse- oder Tracking-Dienste. Der Anbieter betreibt keine eigenen Server und speichert daher auch nichts über dich.</p>
+        <h2>In short</h2>
+        <p>loog collects no personal data. There is no registration, no user accounts, no ads and no analytics or tracking services. The provider runs no servers of its own and therefore stores nothing about you.</p>
 
-        <h2>Was auf deinem Gerät bleibt</h2>
+        <h2>What stays on your device</h2>
         <ul>
-          <li>Zwischengespeicherte Fähr-, Gezeiten-, Wetter- und Veranstaltungsdaten, damit die App auch ohne Empfang etwas anzeigen kann. Sie werden nach sieben Tagen automatisch gelöscht.</li>
-          <li>Deine gemerkten Gastronomie-Favoriten.</li>
-          <li>Der zuletzt gewählte Tag und Abfahrtshafen.</li>
+          <li>Cached ferry, tide, weather and event data, so the app can show something without reception. It is deleted automatically after seven days.</li>
+          <li>Your saved food and drink favorites.</li>
+          <li>The day and departure harbor you chose last.</li>
         </ul>
-        <p>Diese Daten verlassen dein Gerät nicht und verschwinden, wenn du die App löschst.</p>
+        <p>This data does not leave your device and is gone when you delete the app.</p>
 
-        <h2>Abruf öffentlicher Daten</h2>
-        <p>Für aktuelle Inhalte ruft die App öffentlich zugängliche Schnittstellen ab. Dein Gerät überträgt dabei technisch notwendig seine IP-Adresse an den jeweiligen Anbieter. Was dieser damit tut, liegt außerhalb des Einflusses des App-Anbieters:</p>
+        <h2>Fetching public data</h2>
+        <p>For current content the app calls publicly accessible interfaces. In doing so your device necessarily transmits its IP address to the respective provider. What that provider does with it is beyond the app provider’s control:</p>
         <ul>
-          <li>api.langeoog.de — Fährzeiten (Schiffahrt der Inselgemeinde Langeoog)</li>
-          <li>gezeiten.bsh.de — Gezeitenvorausberechnung (Bundesamt für Seeschifffahrt und Hydrographie)</li>
-          <li>pegelonline.wsv.de — gemessene Wasserstände (Wasserstraßen- und Schifffahrtsverwaltung des Bundes)</li>
-          <li>api.brightsky.dev — Wetterdaten des Deutschen Wetterdienstes</li>
-          <li>luftdaten.umweltbundesamt.de — Luftqualität (Umweltbundesamt)</li>
-          <li>veranstaltung.langeoog.de — Veranstaltungskalender (Tourismus-Service Langeoog)</li>
+          <li>api.langeoog.de — ferry times (Schiffahrt der Inselgemeinde Langeoog)</li>
+          <li>gezeiten.bsh.de — tide predictions (Federal Maritime and Hydrographic Agency, BSH)</li>
+          <li>pegelonline.wsv.de — measured water levels (Federal Waterways and Shipping Administration, WSV)</li>
+          <li>api.brightsky.dev — weather data of Germany’s national weather service (DWD)</li>
+          <li>luftdaten.umweltbundesamt.de — air quality (German Environment Agency, UBA)</li>
+          <li>veranstaltung.langeoog.de — event calendar (Tourismus-Service Langeoog)</li>
         </ul>
-        <p>Die Gastronomie-Liste samt Fotos steckt fest in der App und wird nicht nachgeladen.</p>
+        <p>The food and drink list with its photos is built into the app and is not loaded later.</p>
 
-        <h2>Links zu anderen Seiten</h2>
-        <p>Öffnest du die Website eines Betriebs, die Strandkorb-Reservierung oder eine Veranstaltungsseite, lädt die App sie in einem eingebetteten Browser. Dort gelten die Bestimmungen des jeweiligen Anbieters. Der Karten-Link übergibt Name und Adresse an Apple Karten.</p>
+        <h2>Links to other sites</h2>
+        <p>When you open a business’s website, the beach chair reservation or an event page, the app loads it in an embedded browser. The terms of the respective provider apply there. The map link hands name and address to Apple Maps.</p>
 
-        <h2>Käufe (loog+)</h2>
-        <p>Kauf und Abo laufen ausschließlich über Apple. Der Anbieter erhält weder Zahlungsdaten noch Angaben zu deiner Apple-ID. Ob loog+ freigeschaltet ist, prüft die App direkt bei Apple auf dem Gerät. Dein Abo verwaltest und kündigst du in den Einstellungen deines Apple-Accounts.</p>
+        <h2>Purchases (loog+)</h2>
+        <p>Purchase and subscription run exclusively through Apple. The provider receives neither payment details nor information about your Apple ID. Whether loog+ is unlocked is checked by the app directly with Apple on the device. You manage and cancel your subscription in the settings of your Apple account.</p>
 
-        <h2>Deine Rechte</h2>
-        <p>Da keine personenbezogenen Daten erhoben werden, liegen beim Anbieter keine Daten vor, über die Auskunft erteilt oder die gelöscht werden könnten. Fragen gerne an <a href="mailto:daniel@letzgo.me">daniel@letzgo.me</a>.</p>
+        <h2>Your rights</h2>
+        <p>As no personal data is collected, the provider holds no data that could be disclosed or deleted. Questions are welcome at <a href="mailto:daniel@letzgo.me">daniel@letzgo.me</a>.</p>
 
-        <h2>Änderungen</h2>
-        <p>Ändert sich der Funktionsumfang der App, wird diese Erklärung angepasst. Es gilt die hier veröffentlichte Fassung.</p>
+        <h2>Changes</h2>
+        <p>If the app’s range of functions changes, this policy is adjusted. The version published here applies.</p>
       </div>
     </div>
   </main>
@@ -124,11 +126,12 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
@@ -137,18 +140,18 @@
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
-          <li><a href="datenschutz.html">Datenschutz loog</a></li>
+          <li><a href="datenschutz.html">Privacy loog</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -159,7 +162,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }

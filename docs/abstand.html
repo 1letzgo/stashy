@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>abstand — Audiobookshelf for iOS · KommSchon</title>
+  <title>abstand — Audiobookshelf for iPhone and iPad · KommSchon</title>
   <meta name="description" content="A native, open-source Audiobookshelf client for iOS. Books and podcasts in one app.">
-  <meta name="theme-color" content="#545454">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/abstand.png">
   <link rel="apple-touch-icon" href="icons/abstand.png">
   <link rel="stylesheet" href="style.css">
@@ -50,18 +51,19 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html">Start</a></li>
+        <li><a class="nav-home" href="index.html">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html" aria-current="page"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
         <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -73,14 +75,14 @@
         <div>
           <div class="app-title">
             <div>
-              <span class="kicker">Audiobookshelf client · iOS</span>
+              <span class="kicker">Audiobookshelf client · iPhone &amp; iPad</span>
               <h1>abstand</h1>
             </div>
           </div>
           <p class="app-claim">Audiobooks and podcasts, side by side</p>
-          <p class="lead">Native Audiobookshelf client for iPhone. Open source, no paywall, no “pro” tier.</p>
+          <p class="lead">Native Audiobookshelf client for iPhone and iPad. Open source, no paywall, no “pro” tier.</p>
           <div class="store-btns">
-            <a class="store-btn accent" href="https://testflight.apple.com/join/ebs5RRG9" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Beta via</small>TestFlight</span></a>
+            <a class="store-btn accent" href="https://apps.apple.com/de/app/abstand/id6758288688" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Download on the</small>App Store</span></a>
             <a class="store-btn dark" href="https://github.com/1letzgo/abstand" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
           </div>
           <ul class="badges"><li>Free</li><li>Open source (MIT)</li><li>No tracking</li><li>CarPlay</li></ul>
@@ -95,8 +97,9 @@
 
     <section class="app-intro">
       <div class="wrap">
-        <p class="intro-text reveal">abstand is a native iOS and iPadOS client for your self-hosted <a href="https://www.audiobookshelf.org/">Audiobookshelf</a> server. A hobby build, not a polished product – it runs against our own server and keeps improving whenever there is time.</p>
+        <p class="intro-text reveal">abstand is a native client for your self-hosted <a href="https://www.audiobookshelf.org/">Audiobookshelf</a> server, built for listeners who don’t want to switch libraries. Audiobooks and podcast shows live together: continue listening, browse your catalog and move between long books and episodes without leaving the app.</p>
       </div>
+      <div class="rail" tabindex="0" aria-label="abstand screenshots"><figure class="phone-shot"><img src="screenshots/abstand/01.jpg" alt="abstand home with Continue listening and new episodes" width="600" height="1304" loading="lazy"><figcaption>Home</figcaption></figure><figure class="phone-shot"><img src="screenshots/abstand/02.jpg" alt="abstand audiobook list with two libraries" width="600" height="1304" loading="lazy"><figcaption>Libraries</figcaption></figure><figure class="phone-shot"><img src="screenshots/abstand/03.jpg" alt="abstand showing the transcription of an audiobook" width="600" height="1304" loading="lazy"><figcaption>Transcription</figcaption></figure></div>
     </section>
 
     <section>
@@ -108,23 +111,33 @@
       <div class="features">
         <article class="feature reveal" style="--c: var(--lila)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-book"/></svg>
-          <h3>Two libraries at once</h3>
-          <p>One book library and one podcast library, no juggling separate clients.</p>
+          <h3>All libraries in one place</h3>
+          <p>Book and podcast libraries on one dashboard, no juggling separate clients.</p>
         </article>
         <article class="feature reveal" style="--c: var(--rot)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-headphones"/></svg>
           <h3>Playback</h3>
           <p>Chapters, sleep timer, playback speed.</p>
         </article>
+        <article class="feature reveal" style="--c: var(--blau)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-download"/></svg>
+          <h3>Auto-download</h3>
+          <p>Audiobooks and podcast episodes saved for travel, commutes and spotty connections, with progress synced back to the server.</p>
+        </article>
         <article class="feature reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-car"/></svg>
           <h3>CarPlay</h3>
           <p>Keep listening in the car, straight from the dashboard.</p>
         </article>
-        <article class="feature reveal" style="--c: var(--blau)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-download"/></svg>
-          <h3>Downloads</h3>
-          <p>Offline listening with progress sync back to the server.</p>
+        <article class="feature reveal" style="--c: var(--gruen)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-star"/></svg>
+          <h3>Achievements</h3>
+          <p>Track your listening habits and level up with achievements for real time spent with your library.</p>
+        </article>
+        <article class="feature reveal" style="--c: var(--rot)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-chat"/></svg>
+          <h3>Transcription</h3>
+          <p>Read along with the transcription of a long audiobook.</p>
         </article>
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-book"/></svg>
@@ -144,11 +157,11 @@
       <div class="cta reveal">
         <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div>
-          <h2>Status: beta</h2>
-          <p>Beta via TestFlight, or build it yourself from source. Requirements: an Audiobookshelf server you can reach.</p><p>If you run Audiobookshelf with separate book and podcast libraries, feedback is welcome – especially what is missing compared to the web app.</p>
+          <h2>Get abstand</h2>
+          <p>Free on the App Store for iPhone and iPad, or build it yourself from source. Requirements: iOS 26.2 and an Audiobookshelf server you can reach.</p><p>If you run Audiobookshelf with separate book and podcast libraries, feedback is welcome – especially what is missing compared to the web app.</p>
         </div>
         <div class="store-btns store-btns-col">
-          <a class="store-btn light" href="https://testflight.apple.com/join/ebs5RRG9" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Beta via</small>TestFlight</span></a>
+          <a class="store-btn light" href="https://apps.apple.com/de/app/abstand/id6758288688" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Download on the</small>App Store</span></a>
           <a class="store-btn white" href="https://github.com/1letzgo/abstand" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
         </div>
       </div>
@@ -159,11 +172,12 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
@@ -172,18 +186,18 @@
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
-          <li><a href="datenschutz.html">Datenschutz loog</a></li>
+          <li><a href="datenschutz.html">Privacy loog</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -194,7 +208,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }

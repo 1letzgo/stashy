@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KommSchon – kleine Apps, ohne Tracking</title>
-  <meta name="description" content="KommSchon baut native Apps: stashy, abstand, tasmoty, loog und stede. Keine Werbung, kein Tracking.">
-  <meta name="theme-color" content="#545454">
+  <title>KommSchon — small apps, no tracking</title>
+  <meta name="description" content="KommSchon builds small native apps without ads or tracking, close to your own server, your home network and your town.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/kommschon.svg">
   <link rel="apple-touch-icon" href="icons/kommschon.svg">
   <link rel="stylesheet" href="style.css">
@@ -50,18 +51,19 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html" aria-current="page">Start</a></li>
+        <li><a class="nav-home" href="index.html" aria-current="page">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
         <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -70,81 +72,67 @@
   <main>
     <section class="home-hero">
       <div class="wrap">
-        <p class="home-eyebrow">KommSchon · App-Werkstatt</p>
-        <h1 class="home-title">Fünf Apps.<br><span>Null Tracking.</span></h1>
-        <p class="home-lead">Native Apps für iPhone und Android, die direkt mit deinem Server, deinem Heimnetz oder deiner Gemeinde sprechen – ohne Werbung, ohne Analyse, ohne Umweg.</p>
-        <nav class="dock" aria-label="Apps">
-          <a href="stashy.html" style="--i:0"><img src="icons/stashy.png" alt="" width="96" height="96"><span>stashy</span></a>
-          <a href="abstand.html" style="--i:1"><img src="icons/abstand.png" alt="" width="96" height="96"><span>abstand</span></a>
-          <a href="tasmoty.html" style="--i:2"><img src="icons/tasmoty.png" alt="" width="96" height="96"><span>tasmoty</span></a>
-          <a href="loog.html" style="--i:3"><img src="icons/loog.png" alt="" width="96" height="96"><span>loog</span></a>
-          <a href="stede.html" style="--i:4"><img src="icons/stede.png" alt="" width="96" height="96"><span>stede</span></a>
-        </nav>
-      </div>
-    </section>
-
-    <section class="home-index" id="apps">
-      <div class="wrap">
-        <div class="idx-head reveal"><span>Index</span><span>5 Apps</span></div>
-        <ol class="idx">
-        <li class="reveal"><a class="idx-row" href="stashy.html">
-          <span class="idx-nr">01</span>
-          <img class="idx-ico" src="icons/stashy.png" alt="" width="72" height="72">
-          <span class="idx-main"><strong>stashy</strong><em>Stash-Client fürs iPhone</em></span>
-          <span class="idx-text">Dein Stash-Server auf dem iPhone: Szenen, Performer, Feeds, Filter, Wiedergabe und Downloads – schnell und direkt.</span>
-          <span class="idx-meta">App Store</span>
-          <span class="idx-go" aria-hidden="true">↗</span>
-        </a></li>
-        <li class="reveal"><a class="idx-row" href="abstand.html">
-          <span class="idx-nr">02</span>
-          <img class="idx-ico" src="icons/abstand.png" alt="" width="72" height="72">
-          <span class="idx-main"><strong>abstand</strong><em>Audiobookshelf-Client fürs iPhone</em></span>
-          <span class="idx-text">Hörbücher und Podcasts aus deinem Audiobookshelf nebeneinander. Mit CarPlay, Downloads und Ebooks.</span>
-          <span class="idx-meta">TestFlight · Open Source</span>
-          <span class="idx-go" aria-hidden="true">↗</span>
-        </a></li>
-        <li class="reveal"><a class="idx-row" href="tasmoty.html">
-          <span class="idx-nr">03</span>
-          <img class="idx-ico" src="icons/tasmoty.png" alt="" width="72" height="72">
-          <span class="idx-main"><strong>tasmoty</strong><em>Heimnetz-Scanner mit Schaltern</em></span>
-          <span class="idx-text">Scannt dein WLAN, erkennt Geräte und schaltet, was sich schalten lässt – Tasmota, Shelly, WLED, Hue.</span>
-          <span class="idx-meta">App Store</span>
-          <span class="idx-go" aria-hidden="true">↗</span>
-        </a></li>
-        <li class="reveal"><a class="idx-row" href="loog.html">
-          <span class="idx-nr">04</span>
-          <img class="idx-ico" src="icons/loog.png" alt="" width="72" height="72">
-          <span class="idx-main"><strong>loog</strong><em>Inselguide für Langeoog</em></span>
-          <span class="idx-text">Fähre, Gezeiten, Wetter, Gastro und Termine für Langeoog – auf einem Bildschirm, in Inselzeit.</span>
-          <span class="idx-meta">TestFlight · Open Source</span>
-          <span class="idx-go" aria-hidden="true">↗</span>
-        </a></li>
-        <li class="reveal"><a class="idx-row" href="stede.html">
-          <span class="idx-nr">05</span>
-          <img class="idx-ico" src="icons/stede.png" alt="" width="72" height="72">
-          <span class="idx-main"><strong>stede</strong><em>Die Ortsapp fürs Ammerland</em></span>
-          <span class="idx-text">Bahn, Bus, Müllabfuhr, Termine und Gastro – plus Gruppen, Umfragen und Aufgaben für Vereine.</span>
-          <span class="idx-meta">Beta · iOS &amp; Android</span>
-          <span class="idx-go" aria-hidden="true">↗</span>
-        </a></li>
-        </ol>
+        <p class="home-eyebrow">KommSchon · app workshop</p>
+        <h1 class="home-title">Small apps.<br><span>Zero tracking.</span></h1>
+        <p class="home-lead">Native apps that talk straight to your server, your home network or your town – no ads, no analytics, no detour.</p>
       </div>
     </section>
 
     <section class="home-principles">
       <div class="wrap">
-        <h2 class="reveal">Nativ. Privat. Lokal.</h2>
+        <h2 class="reveal">Native. Private. Local.</h2>
         <div class="cols">
-          <div class="reveal"><h3>Nativ</h3><p>SwiftUI auf dem iPhone, echte Apps statt Web-Hüllen. Schnell, flüssig und so, wie sich das System anfühlen soll.</p></div>
-          <div class="reveal"><h3>Privat</h3><p>Keine Analyse-Werkzeuge, keine Werbe-SDKs, kein Tracking. Die Apps reden direkt mit deinem Server, deinem Netz oder öffentlichen Quellen.</p></div>
-          <div class="reveal"><h3>Lokal</h3><p>Self-hosted Server, das eigene Heimnetz, die eigene Gemeinde: gebaut für das, was direkt vor deiner Tür liegt.</p></div>
+          <div class="reveal"><h3>Native</h3><p>Built with each platform’s own tools: real apps instead of web wrappers. Fast, fluid and the way the system is meant to feel.</p></div>
+          <div class="reveal"><h3>Private</h3><p>No analytics tools, no ad SDKs, no tracking. What you watch, hear, write or say is yours and not our business.</p></div>
+          <div class="reveal"><h3>Local</h3><p>A self-hosted server, your own home network, your own town: built for what lies right outside your door.</p></div>
         </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="kicker">How we build</span>
+          <h2>A few rules we keep</h2>
+        </div>
+      <div class="features">
+        <article class="feature reveal" style="--c: var(--rot)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-server"/></svg>
+          <h3>Straight to the source</h3>
+          <p>An app talks to your own server, your network or a public source. Where one needs a server of ours, its privacy policy says exactly what that server sees.</p>
+        </article>
+        <article class="feature reveal" style="--c: var(--lila)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-shield"/></svg>
+          <h3>On your device first</h3>
+          <p>What can run on the device runs there. Nothing is uploaded just because it would be easier for us.</p>
+        </article>
+        <article class="feature reveal" style="--c: var(--gruen)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-star"/></svg>
+          <h3>Free at the core</h3>
+          <p>The core of an app is free. Where there is something to buy, it is a clear extra, once or as a subscription, and never ads.</p>
+        </article>
+        <article class="feature reveal" style="--c: var(--gelb)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-code"/></svg>
+          <h3>Open where it can be</h3>
+          <p>The source of several apps is on GitHub. Read it, build it yourself or tell us what is wrong.</p>
+        </article>
+        <article class="feature reveal" style="--c: var(--blau)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-app"/></svg>
+          <h3>Small on purpose</h3>
+          <p>We build what we use ourselves. An app does one thing well and leaves the rest alone.</p>
+        </article>
+        <article class="feature reveal" style="--c: var(--rot)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-chat"/></svg>
+          <h3>Made with the people who use it</h3>
+          <p>Ideas and bug reports come by mail and on Discord, and many of them are in the next version.</p>
+        </article>
+      </div>
       </div>
     </section>
 
     <section class="home-contact">
       <div class="wrap reveal">
-        <p class="home-eyebrow">Fragen, Ideen, Fehler? Komm schon, schreib uns.</p>
+        <p class="home-eyebrow">Questions, ideas, bugs? Come on, write to us.</p>
         <a class="mail-big" href="mailto:stashy@letzgo.me">stashy@letzgo.me</a>
         <p class="home-links"><a href="https://discord.gg/DMxEFaVzUM">Discord</a><a href="https://github.com/1letzgo">GitHub</a></p>
       </div>
@@ -155,11 +143,12 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
@@ -168,18 +157,18 @@
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
-          <li><a href="datenschutz.html">Datenschutz loog</a></li>
+          <li><a href="datenschutz.html">Privacy loog</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -190,7 +179,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }

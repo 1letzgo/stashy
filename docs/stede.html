@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>stede – Die Ortsapp fürs Ammerland · KommSchon</title>
-  <meta name="description" content="Bahn, Bus, Termine, Müllabfuhr, Wetter und Gastro fürs Ammerland – und Gruppen für Vereine. iOS und Android.">
-  <meta name="theme-color" content="#545454">
+  <title>stede — the local app for the Ammerland · KommSchon</title>
+  <meta name="description" content="Trains, buses, events, waste collection, weather and places to eat for the Ammerland – and groups for clubs. iOS and Android.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/stede.png">
   <link rel="apple-touch-icon" href="icons/stede.png">
   <link rel="stylesheet" href="style.css">
@@ -50,18 +51,19 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html">Start</a></li>
+        <li><a class="nav-home" href="index.html">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
         <li><a href="stede.html" aria-current="page"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -73,18 +75,18 @@
         <div>
           <div class="app-title">
             <div>
-              <span class="kicker">Ortsapp · iOS &amp; Android</span>
+              <span class="kicker">Local app · iOS &amp; Android</span>
               <h1>stede</h1>
             </div>
           </div>
-          <p class="app-claim">Die lokale App fürs Ammerland</p>
-          <p class="lead">Bahn, Bus, Termine, Müllabfuhr, Wetter und Gastro – und das ideale Werkzeug, um deinen Verein oder deine Gruppe zu organisieren. Für Westerstede, Bad Zwischenahn, Edewecht, Rastede, Wiefelstede und Apen.</p>
+          <p class="app-claim">The local app for the Ammerland</p>
+          <p class="lead">Trains, buses, events, waste collection, weather and places to eat – and the right tool to organize your club or group. For Westerstede, Bad Zwischenahn, Edewecht, Rastede, Wiefelstede and Apen. The app itself is in German.</p>
           <div class="store-btns">
-            <a class="store-btn dark" href="https://testflight.apple.com/join/PDSV4WZ9" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>iOS-Beta über</small>TestFlight</span></a>
-            <a class="store-btn accent" href="https://buntes.am/app/stede.apk"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Android-Beta als</small>APK laden</span></a>
+            <a class="store-btn dark" href="https://testflight.apple.com/join/PDSV4WZ9" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>iOS beta via</small>TestFlight</span></a>
+            <a class="store-btn accent" href="https://buntes.am/app/stede.apk"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Android beta as</small>APK download</span></a>
           </div>
-          <p class="beta-note"><strong>Hinweis: Beide Versionen sind noch Testversionen (Beta) und können Fehler enthalten.</strong></p>
-          <ul class="badges"><li>Kostenlos</li><li>Keine Werbung</li><li>Kein Tracking</li><li>Keine In-App-Käufe</li></ul>
+          <p class="beta-note"><strong>Note: both versions are still test versions (beta) and may contain bugs.</strong></p>
+          <ul class="badges"><li>Free</li><li>No ads</li><li>No tracking</li><li>No in-app purchases</li></ul>
         </div>
         <div class="hero-mark" aria-hidden="true">
           <span class="blob b1"></span>
@@ -96,52 +98,52 @@
 
     <section class="app-intro">
       <div class="wrap">
-        <p class="intro-text reveal">stede bündelt, was man im Alltag in seiner Gemeinde nachschaut, in einer einzigen App: Wann fährt der nächste Zug, wann kommt der Bus, wann wird die Tonne geleert, was ist heute los – und wo kann man essen gehen. Dazu kommen Gruppen für Vereine, Nachbarschaften und Initiativen: mit eigenem Kalender, Zusagen und Helfersuche, Umfragen und Terminfindung sowie Projekten und Aufgaben – alles, was sonst über Messenger-Gruppen, Listen und Tabellen verstreut ist, an einem Ort. Alle Zeiten gelten in deutscher Zeit, egal wie das Telefon eingestellt ist.</p>
+        <p class="intro-text reveal">stede brings what you look up in your town from day to day into a single app: when the next train leaves, when the bus comes, when the bin is emptied, what is on today – and where to go for a meal. On top come groups for clubs, neighborhoods and initiatives: with their own calendar, RSVPs and calls for helpers, polls and date finding, and projects and tasks – everything otherwise scattered across messenger groups, lists and spreadsheets, in one place. All times are German time, however the phone is set.</p>
       </div>
-      <div class="rail" tabindex="0" aria-label="Screenshots der App"><figure class="phone-shot"><img src="screenshots/stede/01-start.jpg" alt="Startseite mit Wetter, Bahn, Bus, Abfuhr und Stadt-Kacheln" loading="lazy"><figcaption>Start</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/02-kalender.jpg" alt="Kalender mit den Veranstaltungen der Stadt" loading="lazy"><figcaption>Kalender</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/03-gastro.jpg" alt="Gastro mit Karte und Filtern" loading="lazy"><figcaption>Gastro</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/04-bus.jpg" alt="Busabfahrten am ZOB" loading="lazy"><figcaption>Bus</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/05-wetter.jpg" alt="Wetter mit stündlichem Verlauf" loading="lazy"><figcaption>Wetter</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/06-abfuhr.jpg" alt="Abfuhrkalender für eine Straße" loading="lazy"><figcaption>Abfuhr</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/07-entdecken.jpg" alt="Sehenswürdigkeiten, Freizeit und Ausflüge auf der Karte" loading="lazy"><figcaption>Entdecken</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/08-gruppen.jpg" alt="Gruppen aus der Gemeinde" loading="lazy"><figcaption>Gruppen</figcaption></figure></div>
+      <div class="rail" tabindex="0" aria-label="stede screenshots"><figure class="phone-shot"><img src="screenshots/stede/01-start.jpg" alt="Start page with weather, trains, buses, waste collection and town tiles" loading="lazy"><figcaption>Start</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/02-kalender.jpg" alt="Calendar with the town's events" loading="lazy"><figcaption>Calendar</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/03-gastro.jpg" alt="Places to eat with map and filters" loading="lazy"><figcaption>Food &amp; drink</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/04-bus.jpg" alt="Bus departures at the central bus station" loading="lazy"><figcaption>Bus</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/05-wetter.jpg" alt="Weather hour by hour" loading="lazy"><figcaption>Weather</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/06-abfuhr.jpg" alt="Waste collection calendar for a street" loading="lazy"><figcaption>Waste</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/07-entdecken.jpg" alt="Sights, leisure and trips on the map" loading="lazy"><figcaption>Discover</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/08-gruppen.jpg" alt="Groups from the town" loading="lazy"><figcaption>Groups</figcaption></figure></div>
     </section>
 
     <section>
       <div class="wrap">
         <div class="section-head reveal">
-          <span class="kicker">Für den Alltag</span>
-          <h2>Alles, was man in der Gemeinde nachschaut</h2>
+          <span class="kicker">For every day</span>
+          <h2>Everything you look up in your town</h2>
         </div>
       <div class="features">
         <article class="feature reveal" style="--c: var(--rot)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-pin"/></svg>
-          <h3>Deine Gemeinde</h3>
-          <p>Beim ersten Start wählst du deine Gemeinde im Ammerland: Westerstede, Bad Zwischenahn, Edewecht, Rastede, Wiefelstede oder Apen. Bahnhof, Bushaltestellen, Abfuhrstraßen, Orte, Karte und Veranstaltungen passen sich an. Wechseln geht jederzeit unter Einstellungen → Gemeinde.</p>
+          <h3>Your town</h3>
+          <p>On first launch you choose your town in the Ammerland: Westerstede, Bad Zwischenahn, Edewecht, Rastede, Wiefelstede or Apen. Station, bus stops, collection streets, places, map and events follow. You can switch at any time under Settings → Town.</p>
         </article>
         <article class="feature reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-grid"/></svg>
-          <h3>Startseite</h3>
-          <p>Die Startseite zeigt auf einen Blick das Wetter, die nächsten Abfahrten von Bahn und Bus, den nächsten Abfuhrtermin deiner Straße und die Bereiche der Stadt. Reihenfolge der Abschnitte, Reihenfolge der Kacheln und welche Kacheln überhaupt erscheinen, stellst du unter Einstellungen → Startseite anpassen selbst ein.</p>
+          <h3>Start page</h3>
+          <p>The start page shows at a glance the weather, the next train and bus departures, the next collection date for your street and the sections of the town. The order of the sections, the order of the tiles and which tiles appear at all are yours to set under Settings → Customize start page.</p>
         </article>
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-train"/></svg>
-          <h3>Unterwegs: Bahn und Bus</h3>
-          <ul><li><strong>Bahn:</strong> die nächsten Abfahrten an den Bahnhöfen im Ammerland (Westerstede-Ocholt, Bad Zwischenahn, Augustfehn, Rastede), getrennt nach Richtung – mit Gleis, Verspätung und Hinweisen wie Zugausfällen. Die gewählte Richtung merkt sich die App.</li><li><strong>Bus:</strong> der Tagesfahrplan jeder Haltestelle deiner Gemeinde – alle Haltestellen aus dem VBN-Fahrplan, vom ZOB bis in die Ortsteile. Heute blendet bereits abgefahrene Busse aus, mit der Tagesleiste blätterst du in die nächsten Tage. Echtzeit, wo der Verkehrsverbund sie liefert.</li></ul>
+          <h3>On the way: trains and buses</h3>
+          <ul><li><strong>Trains:</strong> the next departures at the stations in the Ammerland (Westerstede-Ocholt, Bad Zwischenahn, Augustfehn, Rastede), by direction – with platform, delay and notices such as cancellations. The app remembers the direction you chose.</li><li><strong>Buses:</strong> the day’s timetable for every stop in your town – all stops from the VBN timetable, from the central bus station to the villages. Today hides buses that have already left, and the day bar takes you to the next days. Real time where the transport association provides it.</li></ul>
         </article>
         <article class="feature reveal" style="--c: var(--lila)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-bin"/></svg>
-          <h3>Zuhause: Müllabfuhr</h3>
-          <p>Straße wählen – und stede zeigt alle Termine für Restabfall, Bioabfall, Papier, Gelben Sack, Ast- und Strauchwerk und Problemstoffe, Monat für Monat. Der nächste Termin steht direkt auf der Startseite („in 3 Tagen“). Straßen mit mehreren Abfuhrbezirken fragen den Abschnitt gleich mit ab.</p>
+          <h3>At home: waste collection</h3>
+          <p>Choose your street – and stede shows every date for residual waste, organic waste, paper, the yellow bag, branches and shrubs, and hazardous waste, month by month. The next date is right on the start page (“in 3 days”). Streets with several collection districts ask for the section as well.</p>
         </article>
         <article class="feature reveal" style="--c: var(--blau)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-cal"/></svg>
-          <h3>Kalender</h3>
-          <ul><li>Die Veranstaltungen der Gemeinde als durchgehende Liste ab heute – mit Uhrzeit, Ort, Rubrik und Beschreibung. Weiter unten lädt die App automatisch die folgenden Wochen nach, „Frühere Termine“ holt vergangene zurück.</li><li>Öffentliche Termine von Gruppen erscheinen mit im Kalender, dazu die internen Termine der Gruppen, in denen du Mitglied bist.</li><li>Filter: Alle, Öffentlich, Gruppen, Meine.</li></ul>
+          <h3>Calendar</h3>
+          <ul><li>The town’s events as one continuous list from today – with time, place, category and description. Further down the app loads the following weeks by itself, and “Earlier events” brings back past ones.</li><li>Public events of groups appear in the calendar too, along with the internal events of the groups you are a member of.</li><li>Filters: All, Public, Groups, Mine.</li></ul>
         </article>
         <article class="feature reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-weather"/></svg>
-          <h3>Wetter</h3>
-          <p>Aktuelle Temperatur, Regen, Höchst- und Tiefstwerte, der stündliche Verlauf, die Temperaturkurve des Tages und weitere Details für deine Gemeinde – mit Daten des Deutschen Wetterdienstes. Auch hier blätterst du in die nächsten Tage.</p>
+          <h3>Weather</h3>
+          <p>Current temperature, rain, highs and lows, the hourly course, the day’s temperature curve and further details for your town – with data from Germany’s national weather service (DWD). Here too you can page through the next days.</p>
         </article>
         <article class="feature feature-wide reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-map"/></svg>
-          <h3>Stadt: Orte mit Karte</h3>
-          <ul><li><strong>Entdecken:</strong> Sehenswürdigkeiten, Freizeit und Sport sowie Ausflugsziele in der Umgebung.</li><li><strong>Gastro:</strong> Restaurants, Cafés, Eiscafés, Imbisse und Bars. Die Pille „Lieferdienst“ zeigt alle, die nach Hause liefern.</li><li><strong>Einkaufen:</strong> Supermärkte, Bäckereien, Drogerie, Hofläden, Blumen, Fahrradläden und mehr.</li><li><strong>Spielplätze</strong> (in Westerstede mit der Bewertung des Kinderrats), <strong>Gesundheit</strong> (Ärzte, Apotheken, Kliniken, Notrufnummern) und die Vergünstigungen der <strong>Ehrenamtskarte</strong>.</li><li>Jeder Eintrag mit Adresse, Öffnungszeiten, Telefon und Website; jede Art in eigener Farbe, filterbar per Pille, merkbar per Stern.</li><li>Die Stadtkarte ist in der App enthalten und funktioniert auch ohne Netz.</li></ul>
+          <h3>Town: places with a map</h3>
+          <ul><li><strong>Discover:</strong> sights, leisure and sport, and places to visit nearby.</li><li><strong>Food &amp; drink:</strong> restaurants, cafés, ice cream parlors, snack bars and bars. The “Delivery” pill shows all that deliver to your home.</li><li><strong>Shopping:</strong> supermarkets, bakeries, drugstores, farm shops, flowers, bike shops and more.</li><li><strong>Playgrounds</strong> (in Westerstede with the rating of the children’s council), <strong>Health</strong> (doctors, pharmacies, clinics, emergency numbers) and the discounts of the <strong>volunteer card</strong> (Ehrenamtskarte).</li><li>Every entry with address, opening hours, phone and website; every kind in its own color, filtered by pill, saved with a star.</li><li>The town map is included in the app and works without a network too.</li></ul>
         </article>
       </div>
       </div>
@@ -150,36 +152,36 @@
     <section class="band-dark">
       <div class="wrap">
         <div class="section-head reveal">
-          <span class="kicker">Für Gruppen</span>
-          <h2>Dein Verein in einer App</h2>
-          <p>Vereine, Chöre, Feuerwehren, Nachbarschaften und Initiativen bekommen in stede einen eigenen Bereich – mit allem, was man zum Organisieren braucht, und ohne dass jemand eine weitere App lernen muss. Eine neue Gruppe gibt die Gemeinde frei, danach verwaltet sie sich selbst. Jede Gruppe hat die Reiter Termine, Umfragen, Aufgaben, Mitglieder und Einstellungen; Umfragen und Aufgaben lassen sich je nach Bedarf ein- oder ausschalten.</p>
+          <span class="kicker">For groups</span>
+          <h2>Your club in one app</h2>
+          <p>Clubs, choirs, fire brigades, neighborhoods and initiatives get a space of their own in stede – with everything needed to organize, and without anyone having to learn yet another app. A new group is approved by the town and runs itself from then on. Every group has the tabs Events, Polls, Tasks, Members and Settings; polls and tasks can be switched on or off as needed.</p>
         </div>
-        <div class="group-shots reveal"><figure class="phone-shot"><img src="screenshots/stede/09-gruppe-termine.jpg" alt="Gruppentermine mit Helfersuche und Zusagen" loading="lazy"><figcaption>Termine &amp; Helfer</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/10-gruppe-umfragen.jpg" alt="Umfrage und Terminfindung mit Namen der Abstimmenden" loading="lazy"><figcaption>Umfragen</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/11-gruppe-projekte.jpg" alt="Projekte mit Fortschrittsbalken" loading="lazy"><figcaption>Projekte</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/12-gruppe-aufgaben.jpg" alt="Aufgaben eines Projekts mit Status, Fälligkeit und Zuständigen" loading="lazy"><figcaption>Aufgaben</figcaption></figure></div>
+        <div class="group-shots reveal"><figure class="phone-shot"><img src="screenshots/stede/09-gruppe-termine.jpg" alt="Group events with calls for helpers and RSVPs" loading="lazy"><figcaption>Events &amp; helpers</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/10-gruppe-umfragen.jpg" alt="Poll and date finding with the voters' names" loading="lazy"><figcaption>Polls</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/11-gruppe-projekte.jpg" alt="Projects with progress bars" loading="lazy"><figcaption>Projects</figcaption></figure><figure class="phone-shot"><img src="screenshots/stede/12-gruppe-aufgaben.jpg" alt="Tasks of a project with status, due date and assignees" loading="lazy"><figcaption>Tasks</figcaption></figure></div>
       <div class="features features-dark">
         <article class="feature feature-wide reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-tasks"/></svg>
-          <h3>Projekte und Aufgaben</h3>
-          <p>Für alles, was mehr ist als ein Termin – das Sommerfest, der Arbeitseinsatz, die Jahreshauptversammlung – gibt es Projekte mit Aufgaben:</p><ul><li><strong>Projekte</strong> legt die Leitung an. Jede Projektkarte zeigt den Fortschritt als Balken („5 von 12 erledigt · 3 in Arbeit · 4 offen“) und wie viele Aufgaben davon dir gehören. Abgeschlossene Projekte werden archiviert statt gelöscht.</li><li><strong>Aufgaben</strong> legt jedes Mitglied an – mit Beschreibung, Fälligkeitsdatum und Status <em>Offen</em>, <em>In Arbeit</em> oder <em>Erledigt</em>. Überfällige Aufgaben sind rot markiert, Erledigtes wird durchgestrichen.</li><li><strong>Zuständigkeiten:</strong> Wer Zeit hat, tippt auf „Übernehmen“. Leitung und Ersteller können eine Aufgabe auch mehreren Personen zuweisen. Die Zuständigen stehen mit Bild und Namen an der Aufgabe.</li><li><strong>Abhaken per Tipp</strong> auf den Kreis, Status wechseln, abgeben oder bearbeiten über das Menü – jeder darf, was zu seiner Rolle passt.</li><li><strong>Kommentare</strong> an jeder Aufgabe für Rückfragen und Absprachen, direkt dort, wo sie hingehören.</li><li><strong>Meine Aufgaben:</strong> eine Übersicht über alle offenen Aufgaben, die dir in all deinen Gruppen zugewiesen sind – nach Gruppen sortiert, ein Tipp führt direkt ins Projekt.</li></ul>
+          <h3>Projects and tasks</h3>
+          <p>For everything that is more than one event – the summer party, the work day, the annual general meeting – there are projects with tasks:</p><ul><li><strong>Projects</strong> are created by the leaders. Every project card shows the progress as a bar (“5 of 12 done · 3 in progress · 4 open”) and how many of the tasks are yours. Finished projects are archived, not deleted.</li><li><strong>Tasks</strong> can be created by every member – with description, due date and the status <em>Open</em>, <em>In progress</em> or <em>Done</em>. Overdue tasks are marked red, done ones are struck through.</li><li><strong>Assignees:</strong> whoever has time taps “Take over”. Leaders and the creator can also assign a task to several people. The assignees stand at the task with picture and name.</li><li><strong>Tick off with a tap</strong> on the circle; change the status, hand a task back or edit it from the menu – everyone may do what fits their role.</li><li><strong>Comments</strong> on every task for questions and arrangements, right where they belong.</li><li><strong>My tasks:</strong> an overview of all open tasks assigned to you across all your groups – sorted by group, one tap leads straight into the project.</li></ul>
         </article>
         <article class="feature reveal" style="--c: var(--rot)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-cal"/></svg>
-          <h3>Termine und Helfer</h3>
-          <ul><li>Termine mit Foto (eigenes Bild oder eines der Standardbilder der Gruppe), Ort und Beschreibung – intern nur für Mitglieder oder öffentlich im Kalender der Gemeinde.</li><li>Zusagen per Tipp: <em>Ich komme</em>, <em>Vielleicht</em>, <em>Absage</em> – die Leitung sieht, wer kommt.</li><li>Helfersuche: angeben, wie viele Helfer gebraucht werden, Mitglieder melden sich mit einem Tipp.</li><li>Kommentare pro Termin, Teilen per Nachricht, Termine absagen – alles direkt über das Menü an der Terminkarte.</li></ul>
+          <h3>Events and helpers</h3>
+          <ul><li>Events with a photo (your own picture or one of the group’s standard pictures), place and description – internal for members only, or public in the town’s calendar.</li><li>RSVP with a tap: <em>Going</em>, <em>Maybe</em>, <em>Can’t come</em> – the leaders see who is coming.</li><li>Calls for helpers: say how many helpers are needed, members sign up with one tap.</li><li>Comments per event, sharing by message, canceling events – all from the menu on the event card.</li></ul>
         </article>
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-poll"/></svg>
-          <h3>Umfragen und Terminfindung</h3>
-          <ul><li>Abstimmen mit einer oder mehreren Antworten, optional mit Enddatum; die Leitung kann eine Umfrage jederzeit schließen.</li><li>Terminfindung: mehrere Terminvorschläge zur Auswahl, alle sehen sofort, welcher Tag am besten passt.</li><li>Ergebnisse immer mit Namen – kein Rätselraten, wer noch fehlt. Kommentare auf Wunsch.</li></ul>
+          <h3>Polls and date finding</h3>
+          <ul><li>Vote with one or several answers, optionally with an end date; the leaders can close a poll at any time.</li><li>Date finding: several proposed dates to choose from, and everyone sees at once which day fits best.</li><li>Results always with names – no guessing who is still missing. Comments if wanted.</li></ul>
         </article>
         <article class="feature reveal" style="--c: var(--lila)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-people"/></svg>
-          <h3>Mitglieder und Rollen</h3>
-          <ul><li>Rollen <em>Leitung</em>, <em>Admin</em> und <em>Mitglied</em>. Leitung und Admins verwalten Termine, Projekte, Umfragen und Mitglieder.</li><li>Beitritt offen oder auf Anfrage: Wer beitreten möchte, kann sich kurz vorstellen, die Leitung bestätigt oder lehnt ab. Offene Anfragen zeigt ein gefülltes Siegel oben in der Leiste.</li><li>Einladen per Code – praktisch für den Aushang im Vereinsheim oder die Rundmail.</li><li>Gruppenlogo und Beschreibung; Gruppen für das ganze Ammerland erscheinen als <em>Kreisweit</em> in allen sechs Gemeinden, einzelne öffentliche Termine lassen sich auf bestimmte Gemeinden beschränken.</li></ul>
+          <h3>Members and roles</h3>
+          <ul><li>The roles <em>Leader</em>, <em>Admin</em> and <em>Member</em>. Leaders and admins manage events, projects, polls and members.</li><li>Joining is open or on request: whoever wants to join can introduce themselves briefly, and the leaders accept or decline. A filled seal at the top of the bar shows open requests.</li><li>Invite by code – handy for the notice in the clubhouse or the group mail.</li><li>Group logo and description; groups for the whole Ammerland appear as <em>District-wide</em> in all six towns, and single public events can be limited to certain towns.</li></ul>
         </article>
         <article class="feature reveal" style="--c: var(--blau)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-bell"/></svg>
-          <h3>Immer auf dem Laufenden</h3>
-          <ul><li><strong>Benachrichtigungen</strong> (iOS) bei neuen Terminen und Umfragen in deinen Gruppen, für die Leitung auch bei Beitrittsanfragen – je Anlass abschaltbar, jede Gruppe lässt sich stummschalten.</li><li><strong>Kalender-Abo:</strong> deine Termine und die deiner Gruppen erscheinen im Kalender des Telefons und aktualisieren sich von selbst.</li></ul><p class="f-note">Für die Gruppen brauchst du ein Konto. Die Anmeldung läuft per E-Mail-Link, ohne Passwort. Das Konto lässt sich in der App jederzeit vollständig löschen. Alles andere in stede funktioniert ohne Konto.</p>
+          <h3>Always up to date</h3>
+          <ul><li><strong>Notifications</strong> (iOS) for new events and polls in your groups, for leaders also for requests to join – each kind can be switched off, every group can be muted.</li><li><strong>Calendar subscription:</strong> your events and those of your groups appear in the phone’s calendar and update by themselves.</li></ul><p class="f-note">Groups need an account. You sign in with a link sent by email, without a password. The account can be deleted completely in the app at any time. Everything else in stede works without an account.</p>
         </article>
       </div>
       </div>
@@ -189,13 +191,13 @@
       <div class="wrap features">
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-shield"/></svg>
-          <h3>Datenschutz</h3>
-          <p>Keine Werbung, kein Tracking, keine Analyse-Werkzeuge, keine In-App-Käufe. Ohne Konto speichert stede nichts über dich. Mit Konto liegen nur Anzeigename, optional ein Profilbild, deine Mitgliedschaften, was du in Gruppen selbst schreibst und – wenn du Benachrichtigungen erlaubst – eine Gerätekennung für den Versand auf einem Server in der EU.</p>
+          <h3>Privacy</h3>
+          <p>No ads, no tracking, no analytics tools, no in-app purchases. Without an account stede stores nothing about you. With an account, only your display name, optionally a profile picture, your memberships, what you write in groups yourself and – if you allow notifications – a device identifier for sending them are kept on a server in the EU.</p>
         </article>
         <article class="feature reveal" style="--c: var(--lila)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-info"/></svg>
-          <h3>Quellen</h3>
-          <p>Fahrplandaten von DB IRIS (über dbf.finalrewind.org) und dem VBN-Fahrplaner, Abfuhrtermine von appfuhr.de, Veranstaltungen von den Websites der Gemeinden und des Ammerland-Tourismus, Wetter von Bright Sky / Deutscher Wetterdienst, Orte und Karte aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Alle Angaben ohne Gewähr. stede ist ein privates Projekt und keine offizielle App einer Gemeinde.</p>
+          <h3>Sources</h3>
+          <p>Timetable data from DB IRIS (via dbf.finalrewind.org) and the VBN journey planner, collection dates from appfuhr.de, events from the websites of the towns and of Ammerland tourism, weather from Bright Sky / Deutscher Wetterdienst, places and map from OpenStreetMap (© OpenStreetMap contributors). All information without guarantee. stede is a private project and not an official app of any town.</p>
         </article>
       </div>
     </section>
@@ -204,13 +206,13 @@
       <div class="cta reveal">
         <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div>
-          <h2>Jetzt ausprobieren</h2>
-          <p>iOS in der TestFlight-Beta: <a href="https://testflight.apple.com/join/PDSV4WZ9">testflight.apple.com/join/PDSV4WZ9</a> öffnen, die TestFlight-App installieren und stede hinzufügen. Android als Beta-APK zum direkten Download: <a href="https://buntes.am/app/stede.apk">buntes.am/app/stede.apk</a> (beim ersten Mal muss Android die Installation aus dieser Quelle erlauben). Kostenlos.</p>
+          <h2>Try it now</h2>
+          <p>iOS in the TestFlight beta: open <a href="https://testflight.apple.com/join/PDSV4WZ9">testflight.apple.com/join/PDSV4WZ9</a>, install the TestFlight app and add stede. Android as a beta APK for direct download: <a href="https://buntes.am/app/stede.apk">buntes.am/app/stede.apk</a> (the first time, Android has to allow installing from this source). Free.</p>
         </div>
         <div class="store-btns store-btns-col">
-          <a class="store-btn light" href="https://testflight.apple.com/join/PDSV4WZ9" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>iOS-Beta über</small>TestFlight</span></a>
-          <a class="store-btn accent" href="https://buntes.am/app/stede.apk"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Android-Beta als</small>APK laden</span></a>
-          <p class="beta-note"><strong>Hinweis: Beide Versionen sind noch Testversionen (Beta) und können Fehler enthalten.</strong></p>
+          <a class="store-btn light" href="https://testflight.apple.com/join/PDSV4WZ9" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>iOS beta via</small>TestFlight</span></a>
+          <a class="store-btn accent" href="https://buntes.am/app/stede.apk"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Android beta as</small>APK download</span></a>
+          <p class="beta-note"><strong>Note: both versions are still test versions (beta) and may contain bugs.</strong></p>
         </div>
       </div>
     </div>
@@ -220,11 +222,12 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
@@ -233,18 +236,18 @@
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
-          <li><a href="datenschutz.html">Datenschutz loog</a></li>
+          <li><a href="datenschutz.html">Privacy loog</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -255,7 +258,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }
