@@ -74,9 +74,21 @@
   <main>
     <section class="home-hero">
       <div class="wrap">
-        <p class="home-eyebrow">KommSchon · app workshop</p>
-        <h1 class="home-title">Small apps.<br><span>Zero tracking.</span></h1>
-        <p class="home-lead">Native apps that talk straight to your server, your home network or your town – no ads, no analytics, no detour.</p>
+        <div class="home-hero-text" id="hero-text">
+          <p class="home-eyebrow">KommSchon · app workshop</p>
+          <h1 class="home-title">Small apps.<br><span>Zero tracking.</span></h1>
+          <p class="home-lead">Native apps that talk straight to your server, your home network or your town – no ads, no analytics, no detour.</p>
+        </div>
+        <nav class="orbit" id="orbit" aria-label="Apps">
+          <a class="orbit-item" href="porridge.html" style="--i:0"><img src="icons/porridge.png" alt="" width="96" height="96"><span>porridge</span></a>
+          <a class="orbit-item" href="stashy.html" style="--i:1"><img src="icons/stashy.png" alt="" width="96" height="96"><span>stashy</span></a>
+          <a class="orbit-item" href="abstand.html" style="--i:2"><img src="icons/abstand.png" alt="" width="96" height="96"><span>abstand</span></a>
+          <a class="orbit-item" href="tasmoty.html" style="--i:3"><img src="icons/tasmoty.png" alt="" width="96" height="96"><span>tasmoty</span></a>
+          <a class="orbit-item" href="loog.html" style="--i:4"><img src="icons/loog.png" alt="" width="96" height="96"><span>loog</span></a>
+          <a class="orbit-item" href="spoog.html" style="--i:5"><img src="icons/spoog.png" alt="" width="96" height="96"><span>spoog</span></a>
+          <a class="orbit-item" href="wooge.html" style="--i:6"><img src="icons/wooge.png" alt="" width="96" height="96"><span>wooge</span></a>
+          <a class="orbit-item" href="stede.html" style="--i:7"><img src="icons/stede.png" alt="" width="96" height="96"><span>stede</span></a>
+        </nav>
       </div>
     </section>
 
@@ -188,6 +200,88 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }
     });
+
+    // App icons travel on a rounded rectangle around the headline. Where the
+    // window is too narrow for its sides, they run off screen: one row passes
+    // above the headline and one below it.
+    (function () {
+      var orbit = document.getElementById('orbit');
+      var text = document.getElementById('hero-text');
+      if (!orbit || !text) return;
+      var hero = orbit.closest('.home-hero');
+      var nodes = [].slice.call(orbit.children);
+      var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var W = 0, H = 0, R = 0, P = 0, cx = 0, cy = 0, icon = 0;
+      var offset = 0, last = 0, paused = false, visible = true, frame = 0;
+
+      function measure() {
+        var h = hero.getBoundingClientRect(), b = text.getBoundingClientRect();
+        icon = nodes[0].offsetWidth;
+        cx = b.left - h.left + b.width / 2;
+        cy = b.top - h.top + b.height / 2;
+        W = b.width / 2 + icon / 2 + 28;
+        if (W > h.width / 2 - icon / 2 - 6) W = h.width / 2 + icon;
+        H = b.height / 2 + icon / 2 + 22;
+        R = Math.min(H, W, 130);
+        P = 4 * (W - R) + 4 * (H - R) + 2 * Math.PI * R;
+      }
+
+      function point(s) {
+        var top = 2 * (W - R), side = 2 * (H - R), arc = Math.PI * R / 2, a;
+        if (s < top) return [-W + R + s, -H];
+        s -= top;
+        if (s < arc) { a = -Math.PI / 2 + s / R; return [W - R + R * Math.cos(a), -H + R + R * Math.sin(a)]; }
+        s -= arc;
+        if (s < side) return [W, -H + R + s];
+        s -= side;
+        if (s < arc) { a = s / R; return [W - R + R * Math.cos(a), H - R + R * Math.sin(a)]; }
+        s -= arc;
+        if (s < top) return [W - R - s, H];
+        s -= top;
+        if (s < arc) { a = Math.PI / 2 + s / R; return [-W + R + R * Math.cos(a), H - R + R * Math.sin(a)]; }
+        s -= arc;
+        if (s < side) return [-W, H - R - s];
+        s -= side;
+        a = Math.PI + s / R;
+        return [-W + R + R * Math.cos(a), -H + R + R * Math.sin(a)];
+      }
+
+      function place(now) {
+        for (var i = 0; i < nodes.length; i++) {
+          var s = ((offset + i * P / nodes.length) % P + P) % P;
+          var p = point(s);
+          var tilt = Math.sin(now / 1400 + i * 1.7) * 5;
+          nodes[i].style.transform = 'translate3d(' + (cx + p[0] - icon / 2).toFixed(1) + 'px,' + (cy + p[1] - icon / 2).toFixed(1) + 'px,0) rotate(' + tilt.toFixed(2) + 'deg)';
+        }
+      }
+
+      function tick(now) {
+        frame = 0;
+        var dt = Math.min(now - last, 60); last = now;
+        if (!paused) offset += dt * 0.03;
+        place(now);
+        run();
+      }
+      function run() {
+        if (!frame && visible && !still.matches && !document.hidden) { last = performance.now(); frame = requestAnimationFrame(tick); }
+      }
+      function layout() { measure(); place(0); run(); }
+
+      orbit.classList.add('is-live');
+      layout();
+      orbit.addEventListener('pointerenter', function () { paused = true; });
+      orbit.addEventListener('pointerleave', function () { paused = false; });
+      orbit.addEventListener('focusin', function () { paused = true; });
+      orbit.addEventListener('focusout', function () { paused = false; });
+      window.addEventListener('resize', layout);
+      window.addEventListener('load', layout);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+      document.addEventListener('visibilitychange', run);
+      if (still.addEventListener) still.addEventListener('change', layout);
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (e) { visible = e[0].isIntersecting; run(); }).observe(hero);
+      }
+    })();
 
     var items = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {

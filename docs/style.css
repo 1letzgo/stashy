@@ -548,7 +548,45 @@ h3 { font-size: 1.3rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.
 }
 
 /* ---------- Startseite ---------- */
-.home-hero { padding: clamp(4rem, 12vw, 8rem) 0 clamp(3rem, 8vw, 5rem); text-align: center; }
+.home-hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(7.5rem, 15vw, 10.5rem) 0 clamp(7.5rem, 15vw, 10.5rem);
+    text-align: center;
+    background: radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--sky) 14%, transparent), transparent 70%);
+}
+.home-hero .wrap { position: static; }
+.home-hero-text { display: inline-block; max-width: 100%; }
+
+/* App-Icons, die um die Headline wandern (Position kommt aus dem Skript in index.html) */
+.orbit { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 2.5rem; }
+.orbit-item { --size: clamp(46px, 6.4vw, 78px); position: relative; display: block; width: var(--size); height: var(--size); text-decoration: none; }
+.orbit-item img { width: 100%; height: 100%; border-radius: 23%; box-shadow: var(--shadow-icon); transition: transform 0.2s; }
+.orbit-item span {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 0.5rem);
+    translate: -50% 0;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+}
+.orbit-item:hover img, .orbit-item:focus-visible img { transform: scale(1.14); }
+.orbit-item:hover span, .orbit-item:focus-visible span { opacity: 1; }
+.orbit-item:hover, .orbit-item:focus-visible { z-index: 2; }
+
+.orbit.is-live { display: block; margin: 0; }
+.orbit.is-live .orbit-item { position: absolute; left: 0; top: 0; will-change: transform; }
+.js .orbit-item img { animation: orbit-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1.3) both; animation-delay: calc(var(--i) * 80ms + 200ms); }
+@keyframes orbit-in { from { opacity: 0; transform: scale(0.3); } }
+@media (prefers-reduced-motion: reduce) { .js .orbit-item img { animation: none; } }
 
 .home-eyebrow {
     font-size: 0.85rem;
