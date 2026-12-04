@@ -7193,12 +7193,6 @@ class StashDBViewModel: ObservableObject {
     
     // MARK: - Library Actions
 
-    /// `configuration` reads the identify option `performerGenders`, which Stash only knows
-    /// from 0.31; older servers would reject the whole query over it.
-    static var configurationQueryName: String {
-        StashServerCapabilities.supports031 ? "configuration" : "configurationLegacy"
-    }
-
     static func identifyOptionsDict(_ opts: StashIdentifyOptions) -> [String: Any] {
         var dict: [String: Any] = [:]
         if let fieldOptions = opts.fieldOptions {
@@ -7313,7 +7307,7 @@ class StashDBViewModel: ObservableObject {
     /// Completion: `(success, message, jobId)` — `jobId` can be polled via ``waitForJob``.
     func triggerIdentify(sceneIDs: [String]? = nil, completion: @escaping (Bool, String, String?) -> Void) {
         // Step 1: fetch configured stash-box endpoints from server
-        let configQuery = GraphQLQueries.loadQuery(named: Self.configurationQueryName)
+        let configQuery = GraphQLQueries.loadQuery(named: StashServerCapabilities.configurationQueryName)
         let configBody: [String: Any] = ["query": configQuery]
         guard let configData = try? JSONSerialization.data(withJSONObject: configBody),
               let configString = String(data: configData, encoding: .utf8) else {

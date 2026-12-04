@@ -580,8 +580,11 @@ enum IdentifySelectionStore {
     enum LoadError: Error { case unreachable }
 
     /// `.success(nil)` when the server has no stash-box; `.failure` when it could not be asked.
+    /// On the main actor like its callers (the Identify page): the setup holds plain
+    /// `[String: Any]` options and never leaves it.
+    @MainActor
     static func fetchSetup() async -> Result<IdentifyServerSetup?, LoadError> {
-        let query = GraphQLQueries.loadQuery(named: StashDBViewModel.configurationQueryName)
+        let query = GraphQLQueries.loadQuery(named: StashServerCapabilities.configurationQueryName)
         guard let data = try? await GraphQLClient.shared.executeRaw(query: query, variables: [:]),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let configuration = (json["data"] as? [String: Any])?["configuration"] as? [String: Any]

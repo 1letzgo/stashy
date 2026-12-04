@@ -809,6 +809,12 @@ enum StashServerCapabilities {
         return parts.lexicographicallyPrecedes([0, 31]) == false
     }
 
+    /// `configuration` reads the identify option `performerGenders`, which Stash only knows
+    /// from 0.31; older servers would reject the whole query over it.
+    static var configurationQueryName: String {
+        supports031 ? "configuration" : "configurationLegacy"
+    }
+
     /// Stash 0.32: `production_date`, recursive studio counts, tag count `depth`, new sorts.
     static var supports032: Bool {
         guard let id = ServerConfigManager.shared.activeConfig?.id else { return false }
