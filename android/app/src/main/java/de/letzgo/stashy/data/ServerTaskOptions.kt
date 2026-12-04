@@ -88,10 +88,12 @@ enum class ServerTaskKind(val raw: String, val mutation: String, @StringRes priv
 
     val options: List<ServerTaskOption> get() = groups.flatMap { it.options }
 
-    /** Used when the server has nothing saved: the web UI's first choice (Scan: none). */
+    /** Used when the server has nothing saved for the task: the web UI's own first choice
+     *  (`getDefaultScanOptions`, `getDefaultGenerateOptions` and the Auto Tag state in Stash's
+     *  `LibraryTasks.tsx`). */
     val fallbackSelection: Map<String, Boolean>
         get() = when (this) {
-            Scan -> emptyMap()
+            Scan -> mapOf("scanGenerateCovers" to true)
             Generate -> mapOf("covers" to true, "sprites" to true, "phashes" to true, "previews" to true, "markers" to true)
             AutoTag -> mapOf("performers" to true, "studios" to true, "tags" to true)
         }
@@ -168,21 +170,17 @@ object ServerTaskOptionsStore {
         val fromDefaults = config["defaults"].obj
         return ServerTaskKind.entries.associateWith { kind ->
             val keys = kind.options.map { it.key }.toSet()
-            fun flags(raw: JsonElement?): Map<String, Boolean> = raw.obj?.filterKeys { it in keys }?.mapNotNull { (k, v) ->
+            // Null when the server holds nothing for the task (Stash answers null until saved).
+            fun flags(raw: JsonElement?): Map<String, Boolean>? = raw.obj?.filterKeys { it in keys }?.mapNotNull { (k, v) ->
                 when (kind) {
                     // Auto Tag stores id lists: `["*"]` for all, empty or missing for none.
                     ServerTaskKind.AutoTag -> k to ((v as? JsonArray)?.isNotEmpty() == true)
                     else -> (v as? JsonPrimitive)?.booleanOrNull?.let { k to it }
                 }
-            }?.toMap().orEmpty()
-            val ui = flags(fromUI?.get(kind.raw))
-            val saved = ui.ifEmpty { flags(fromDefaults?.get(kind.raw)) }
-            // Nothing ticked on the server = never chosen there (Scan keeps a plain scan).
-            if (kind == ServerTaskKind.Scan || kind.canStart(saved)) saved else kind.fallbackSelection
+            }?.toMap()
+            // Stash's web UI (`LibraryTasks.tsx`): what it last used, else the system defaults,
+            // each taken as saved (all off included); only with neither its own first choice.
+            flags(fromUI?.get(kind.raw)) ?: flags(fromDefaults?.get(kind.raw)) ?: kind.fallbackSelection
         }
     }
-
-    /** Remembered selection, else the server's defaults, else the fallback. */
-    suspend fun resolvedSelection(kind: ServerTaskKind): Map<String, Boolean> =
-        saved(kind) ?: fetchServerDefaults()?.get(kind) ?: kind.fallbackSelection
 }
