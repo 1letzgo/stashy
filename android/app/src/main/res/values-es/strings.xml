@@ -776,7 +776,6 @@
   <string name="empty_server_configured">No hay ningún servidor configurado</string>
   <string name="empty_shared_scenes_galleries_or_images">No hay escenas, galerías ni imágenes compartidas</string>
   <string name="empty_starters">Sin candidatos iniciales</string>
-  <string name="empty_stash_box_endpoints_configured_on">No hay endpoints de Stash-Box configurados en este servidor.</string>
   <string name="empty_stashy_plus_products_available">No hay productos de stashy+ disponibles.</string>
   <string name="empty_stats">Sin estadísticas</string>
   <string name="empty_stream">Sin transmisión</string>

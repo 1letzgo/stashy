@@ -7220,7 +7220,8 @@ class StashDBViewModel: ObservableObject {
     }
 
     /// What Identify runs with: the server's saved sources and options (Settings › Tasks ›
-    /// Identify on the web UI), else every stash-box with stashy's fallback options.
+    /// Identify on the web UI), else Stash's own dialog defaults (first stash-box plus the
+    /// built-in Auto Tag scraper, `IdentifyServerSetup.fallback`).
     struct IdentifyPlan {
         struct Source {
             let name: String
@@ -7232,8 +7233,6 @@ class StashDBViewModel: ObservableObject {
         let options: StashIdentifyOptions
         /// False when the server has no saved Identify setup and the fallback runs.
         let usesServerDefaults: Bool
-        /// Every configured stash-box, for the started message.
-        let boxNames: [String]
         let sourcesInput: [[String: Any]]
         let optionsInput: [String: Any]
     }
@@ -7247,7 +7246,8 @@ class StashDBViewModel: ObservableObject {
         ],
         setCoverImage: true,
         setOrganized: false,
-        includeMalePerformers: false,
+        // Unset = every performer gender, as in Stash's dialog.
+        includeMalePerformers: nil,
         performerGenders: nil,
         skipMultipleMatches: true,
         skipMultipleMatchTag: nil,
@@ -7255,10 +7255,15 @@ class StashDBViewModel: ObservableObject {
         skipSingleNamePerformerTag: nil
     )
 
-    /// nil when the server has no stash-box configured.
-    static func identifyPlan(from config: StashConfigurationResult?) -> IdentifyPlan? {
+    /// Display name of a scraper source; Stash names its built-in one "Auto Tag".
+    private static func identifyScraperName(_ id: String) -> String {
+        id == StashIdentifyAutoTag.scraperID ? StashIdentifyAutoTag.name : id
+    }
+
+    /// Never empty: without a saved setup Stash's built-in Auto Tag scraper runs, also on a
+    /// server without stash-box.
+    static func identifyPlan(from config: StashConfigurationResult?) -> IdentifyPlan {
         let boxes = config?.general?.stashBoxes ?? []
-        guard !boxes.isEmpty else { return nil }
         let boxName: (String) -> String = { endpoint in
             boxes.first { $0.endpoint == endpoint }.flatMap { $0.name } ?? endpoint
         }
@@ -7275,7 +7280,7 @@ class StashDBViewModel: ObservableObject {
                     name = boxName(endpoint)
                 } else if let scraperId = src.source?.scraper_id {
                     ref = ["scraper_id": scraperId]
-                    name = scraperId
+                    name = identifyScraperName(scraperId)
                 } else {
                     continue
                 }
@@ -7286,18 +7291,25 @@ class StashDBViewModel: ObservableObject {
                 sourcesInput.append(entry)
                 sources.append(.init(name: name, endpoint: ref["stash_box_endpoint"] as? String ?? "", hasOwnOptions: src.options != nil))
             }
-        } else {
-            for box in boxes {
+        }
+        if sourcesInput.isEmpty {
+            // Stash's defaults: the first stash-box, then Auto Tag with its own options.
+            if let box = boxes.first {
                 sourcesInput.append(["source": ["stash_box_endpoint": box.endpoint]])
                 sources.append(.init(name: box.name ?? box.endpoint, endpoint: box.endpoint, hasOwnOptions: false))
             }
+            let autoTag = StashIdentifyAutoTag.scraperID
+            sourcesInput.append([
+                "source": ["scraper_id": autoTag],
+                "options": StashIdentifyAutoTag.defaultSourceOptions,
+            ])
+            sources.append(.init(name: identifyScraperName(autoTag), endpoint: "", hasOwnOptions: true))
         }
         let options = identifyDefaults?.options ?? fallbackIdentifyOptions
         return IdentifyPlan(
             sources: sources,
             options: options,
             usesServerDefaults: identifyDefaults?.options != nil || !(identifyDefaults?.sources ?? []).isEmpty,
-            boxNames: boxes.map { $0.name ?? $0.endpoint },
             sourcesInput: sourcesInput,
             optionsInput: identifyOptionsDict(options)
         )
@@ -7318,13 +7330,14 @@ class StashDBViewModel: ObservableObject {
         performGraphQLQuery(query: configString) { (response: StashConfigurationResponse?) in
             // Step 2: sources and options — server defaults if present, otherwise all boxes
             // with the fallback options.
-            guard let plan = Self.identifyPlan(from: response?.data?.configuration) else {
-                completion(false, tr("empty_stash_box_endpoints_configured_on"), nil)
+            guard let configuration = response?.data?.configuration else {
+                completion(false, tr("error_start_identify_please_check_your"), nil)
                 return
             }
+            let plan = Self.identifyPlan(from: configuration)
             let sources = plan.sourcesInput
             let options = plan.optionsInput
-            let boxes = plan.boxNames
+            let boxes = plan.sources.map(\.name)
 
             var input: [String: Any] = ["sources": sources, "options": options]
             if let sceneIDs, !sceneIDs.isEmpty {
@@ -9418,6 +9431,18 @@ struct StashIdentifyDefaults: Codable {
 struct StashIdentifySource: Codable {
     let source: StashIdentifySourceRef?
     let options: StashIdentifyOptions?
+}
+/// Stash's built-in scraper (`pkg/scraper/autotag.go`: id `builtin_autotag`, name "Auto Tag",
+/// scrapes scenes by fragment). Every server registers it, so Identify runs without a
+/// stash-box. Outside the view model so the iOS settings model can read it off the main actor.
+enum StashIdentifyAutoTag {
+    static let scraperID = "builtin_autotag"
+    static let name = "Auto Tag"
+    /// The options Stash's Identify dialog gives Auto Tag when nothing is saved
+    /// ("don't set organised by default", `IdentifyDialog.tsx`).
+    static var defaultSourceOptions: [String: Any] {
+        ["setOrganized": false, "skipMultipleMatches": true, "skipSingleNamePerformers": true]
+    }
 }
 struct StashIdentifySourceRef: Codable {
     let stash_box_endpoint: String?

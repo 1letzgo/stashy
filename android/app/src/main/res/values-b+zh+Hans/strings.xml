@@ -776,7 +776,6 @@
   <string name="empty_server_configured">未配置服务器</string>
   <string name="empty_shared_scenes_galleries_or_images">没有共同的短片、图库或图片</string>
   <string name="empty_starters">无起始者</string>
-  <string name="empty_stash_box_endpoints_configured_on">此服务器未配置 Stash-Box 端点。</string>
   <string name="empty_stashy_plus_products_available">没有可用的 stashy+ 产品。</string>
   <string name="empty_stats">无统计数据</string>
   <string name="empty_stream">无视频流</string>

@@ -776,7 +776,6 @@
   <string name="empty_server_configured">구성된 서버 없음</string>
   <string name="empty_shared_scenes_galleries_or_images">공통된 영상, 갤러리 또는 이미지 없음</string>
   <string name="empty_starters">참가자 없음</string>
-  <string name="empty_stash_box_endpoints_configured_on">이 서버에 구성된 Stash-Box 엔드포인트가 없습니다.</string>
   <string name="empty_stashy_plus_products_available">사용 가능한 stashy+ 상품이 없습니다.</string>
   <string name="empty_stats">통계 없음</string>
   <string name="empty_stream">스트림 없음</string>

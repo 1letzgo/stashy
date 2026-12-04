@@ -776,7 +776,6 @@
   <string name="empty_server_configured">サーバーが設定されていません</string>
   <string name="empty_shared_scenes_galleries_or_images">共通のシーン、ギャラリー、画像はありません</string>
   <string name="empty_starters">参加者なし</string>
-  <string name="empty_stash_box_endpoints_configured_on">このサーバーにはStash-Boxエンドポイントが設定されていません。</string>
   <string name="empty_stashy_plus_products_available">利用可能なstashy+製品はありません。</string>
   <string name="empty_stats">統計なし</string>
   <string name="empty_stream">ストリームなし</string>

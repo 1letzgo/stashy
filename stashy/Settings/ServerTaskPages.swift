@@ -311,7 +311,7 @@ struct ServerIdentifyTaskView: View {
     private enum LoadState {
         case loading
         case failed
-        case noStashBox
+        case noSources
         case loaded(IdentifyServerSetup)
     }
 
@@ -345,9 +345,9 @@ struct ServerIdentifyTaskView: View {
                         .foregroundColor(.secondary)
                         .stashyGroupedSettingsRow()
                 }
-            case .noStashBox:
+            case .noSources:
                 Section {
-                    Label(tr("empty_stash_box_endpoints_configured_on"), systemImage: "info.circle")
+                    Label(tr("empty_identify_sources"), systemImage: "info.circle")
                         .foregroundColor(.secondary)
                         .stashyGroupedSettingsRow()
                 }
@@ -502,7 +502,7 @@ struct ServerIdentifyTaskView: View {
 
     @ViewBuilder
     private func genderSection(_ selection: IdentifySelection) -> some View {
-        let genders = StashGenderOption.allCases
+        let genders = IdentifySelection.genderOrder
         let ticked = selection.performerGenders ?? IdentifySelection.allGenders
         Section {
             stashyScrollingSectionHeader(tr("performer_genders"))
@@ -566,7 +566,7 @@ struct ServerIdentifyTaskView: View {
         case .failure:
             state = .failed
         case .success(nil):
-            state = .noStashBox
+            state = .noSources
         case .success(let setup?):
             if let saved = IdentifySelectionStore.saved() {
                 selection = setup.aligned(saved)

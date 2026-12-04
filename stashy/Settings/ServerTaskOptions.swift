@@ -338,11 +338,14 @@ struct IdentifySelection: Codable, Equatable {
 
     var hasSourceOn: Bool { sources.contains(where: \.on) }
 
-    static let allGenders = StashGenderOption.allCases.map(\.rawValue)
+    /// The order of Stash's web UI (`genderList` in `src/utils/gender.ts`).
+    static let genderOrder: [StashGenderOption] = [.female, .male, .transgenderFemale, .transgenderMale, .intersex, .nonBinary]
+    static let allGenders = genderOrder.map(\.rawValue)
 }
 
 /// The server's side of Identify: every source it can run (stash-boxes and fragment
-/// scrapers), its saved setup (or stashy's fallback) and what goes through unedited.
+/// scrapers, among them Stash's built-in Auto Tag), its saved setup (or Stash's own
+/// defaults) and what goes through unedited.
 struct IdentifyServerSetup {
     struct Source: Identifiable {
         let id: String
@@ -430,11 +433,15 @@ struct IdentifyServerSetup {
 
     // MARK: Building from the server's answer
 
-    /// stashy's setup when the server has none saved: every stash-box, title overwritten,
-    /// studio / performers / tags merged and created, male performers left out.
+    /// Stash's own Identify dialog when the server has nothing saved (`getDefaultOptions` and
+    /// the "default to first stash-box instance only, add auto-tag as well" branch of
+    /// `IdentifyDialog.tsx`): the first stash-box and Auto Tag, title overwritten, studio /
+    /// performers / tags merged and created, cover set, not organized, both skips on, every
+    /// performer gender (before 0.31: male performers included).
     static func fallback(sources: [Source]) -> IdentifySelection {
-        IdentifySelection(
-            sources: sources.map { .init(id: $0.id, on: $0.isStashBox) },
+        let firstBox = sources.first(where: \.isStashBox)?.id
+        return IdentifySelection(
+            sources: sources.map { .init(id: $0.id, on: $0.id == firstBox || $0.scraperId == StashIdentifyAutoTag.scraperID) },
             fields: [
                 "title": .init(strategy: .overwrite, createMissing: false),
                 "studio": .init(strategy: .merge, createMissing: true),
@@ -445,16 +452,15 @@ struct IdentifyServerSetup {
             setOrganized: false,
             skipMultipleMatches: true,
             skipSingleNamePerformers: true,
-            performerGenders: IdentifySelection.allGenders.filter { $0 != StashGenderOption.male.rawValue },
-            includeMalePerformers: false
+            performerGenders: nil,
+            includeMalePerformers: true
         )
     }
 
     /// `configuration` JSON (`defaults.identify`, `general.stashBoxes`) plus the scene
-    /// scrapers (nil when they could not be listed). nil without a stash-box.
+    /// scrapers (nil when they could not be listed). nil when there is no source at all.
     static func make(configuration: [String: Any], scrapers: [[String: Any]]?) -> IdentifyServerSetup? {
         let boxes = ((configuration["general"] as? [String: Any])?["stashBoxes"] as? [[String: Any]]) ?? []
-        guard !boxes.isEmpty else { return nil }
         let identify = (configuration["defaults"] as? [String: Any])?["identify"] as? [String: Any]
         let savedSources = (identify?["sources"] as? [[String: Any]]) ?? []
 
@@ -487,7 +493,15 @@ struct IdentifyServerSetup {
             }
         }
         let orderedIDs = Set(ordered.map(\.id))
-        let all = ordered + available.filter { !orderedIDs.contains($0.id) }
+        var all = ordered + available.filter { !orderedIDs.contains($0.id) }
+        guard !all.isEmpty else { return nil }
+
+        // Without saved sources Auto Tag starts with the options Stash's dialog gives it.
+        if ordered.isEmpty, let index = all.firstIndex(where: { $0.scraperId == StashIdentifyAutoTag.scraperID }) {
+            let autoTag = all[index]
+            all[index] = Source(id: autoTag.id, name: autoTag.name, stashBoxEndpoint: nil,
+                                scraperId: autoTag.scraperId, ownOptions: StashIdentifyAutoTag.defaultSourceOptions)
+        }
 
         let savedOptions = identify?["options"] as? [String: Any]
         let usesServerSetup = !ordered.isEmpty || savedOptions != nil
@@ -495,7 +509,8 @@ struct IdentifyServerSetup {
         if usesServerSetup {
             defaults = savedOptions.map(selection(from:)) ?? fallback(sources: all)
             defaults.sources = all.map { .init(id: $0.id, on: orderedIDs.contains($0.id)) }
-            // Options saved without sources: Stash would have nothing to run; start like the fallback.
+            // Options saved without sources (or only sources the server no longer has):
+            // Stash's dialog would start empty; stashy starts with Stash's default sources.
             if ordered.isEmpty { defaults.sources = fallback(sources: all).sources }
         } else {
             defaults = fallback(sources: all)

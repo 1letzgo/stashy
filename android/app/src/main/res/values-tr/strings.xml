@@ -776,7 +776,6 @@
   <string name="empty_server_configured">Yapılandırılmış sunucu yok</string>
   <string name="empty_shared_scenes_galleries_or_images">Ortak sahne, galeri veya resim yok</string>
   <string name="empty_starters">Başlangıç oyuncusu yok</string>
-  <string name="empty_stash_box_endpoints_configured_on">Bu sunucuda yapılandırılmış Stash-Box uç noktası yok.</string>
   <string name="empty_stashy_plus_products_available">Kullanılabilir stashy+ ürünü yok.</string>
   <string name="empty_stats">İstatistik yok</string>
   <string name="empty_stream">Akış Yok</string>

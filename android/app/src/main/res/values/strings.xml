@@ -669,7 +669,6 @@
     <string name="empty_server_configured">No server configured</string>
     <string name="empty_shared_scenes_galleries_or_images">No shared scenes, galleries or images</string>
     <string name="empty_starters">No starters</string>
-    <string name="empty_stash_box_endpoints_configured_on">No Stash-Box endpoints configured on this server.</string>
     <string name="empty_stashy_plus_products_available">No stashy+ products available.</string>
     <string name="empty_stats">No stats</string>
     <string name="empty_stream">No Stream</string>
@@ -2312,5 +2311,6 @@
     <string name="hint_identify_skip_tags_from_server">Skipped scenes are tagged with the tags set in the server\'s setup.</string>
     <string name="hint_identify_genders">Only performers with a ticked gender are added. With every gender ticked, performers without a gender are added too.</string>
     <string name="hint_identify_prefilled_from_server">Starts from the setup saved on the server. Your changes are kept for this server on this device and sent with the job; the server\'s saved setup stays as it is.</string>
-    <string name="hint_identify_prefilled_fallback">The server has no Identify setup saved, so this starts with every stash-box and stashy\'s default options. Your changes are kept for this server on this device.</string>
+    <string name="hint_identify_prefilled_fallback">The server has no Identify setup saved, so this starts with Stash\'s own defaults: the first stash-box and Auto Tag. Your changes are kept for this server on this device.</string>
+    <string name="empty_identify_sources">This server offers no source for Identify.</string>
 </resources>
