@@ -881,40 +881,6 @@ struct ToolsServerView: View {
     @State private var jobs: [StashQueuedJob] = []
     @State private var jobsLoaded = false
     @State private var stoppingJobIds: Set<String> = []
-    @State private var showAutoTagConfirmation = false
-    @State private var showCleanConfirmation = false
-    @State private var showCleanGeneratedConfirmation = false
-
-    /// One Generate option on its own, in the order of the web UI's Generate dialog.
-    struct GenerateOption: Identifiable {
-        let id: String
-        let label: String
-        let icon: String
-        let start: (StashDBViewModel, @escaping (Bool, String) -> Void) -> Void
-    }
-
-    private var generateOptions: [GenerateOption] {
-        var options: [GenerateOption] = [
-            .init(id: "covers", label: tr("covers"), icon: "photo.fill") { $0.triggerGenerate(covers: true, completion: $1) },
-            .init(id: "previews", label: tr("video_previews"), icon: "play.rectangle.fill") { $0.triggerGenerate(previews: true, completion: $1) },
-            // Stash only renders these inside the video preview task (see triggerGenerate).
-            .init(id: "imagePreviews", label: tr("animated_image_previews"), icon: "photo.on.rectangle.angled") { $0.triggerGenerate(imagePreviews: true, completion: $1) },
-            .init(id: "sprites", label: tr("scrubber_sprites"), icon: "square.grid.3x3.fill") { $0.triggerGenerate(sprites: true, completion: $1) },
-            .init(id: "markers", label: tr("marker_previews"), icon: "mappin.and.ellipse") { $0.triggerGenerate(markers: true, completion: $1) },
-            .init(id: "markerImagePreviews", label: tr("marker_animated_image_previews"), icon: "mappin.and.ellipse.circle.fill") { $0.triggerGenerate(markerImagePreviews: true, completion: $1) },
-            .init(id: "markerScreenshots", label: tr("marker_screenshots"), icon: "camera.fill") { $0.triggerGenerate(markerScreenshots: true, completion: $1) },
-            .init(id: "transcodes", label: tr("transcodes"), icon: "film.stack") { $0.triggerGenerate(transcodes: true, completion: $1) },
-            .init(id: "phashes", label: tr("video_perceptual_hashes"), icon: "number.square.fill") { $0.triggerGenerate(phashes: true, completion: $1) },
-            .init(id: "heatmaps", label: tr("interactive_heatmaps_and_speeds"), icon: "waveform.path.ecg") { $0.triggerGenerate(interactiveHeatmapsSpeeds: true, completion: $1) },
-            .init(id: "clipPreviews", label: tr("image_clip_previews"), icon: "play.rectangle.on.rectangle.fill") { $0.triggerGenerate(clipPreviews: true, completion: $1) },
-            .init(id: "imageThumbnails", label: tr("image_thumbnails"), icon: "photo.on.rectangle") { $0.triggerGenerate(imageThumbnails: true, completion: $1) },
-        ]
-        // Image phashes arrived with Stash 0.31; older servers reject the whole job.
-        if StashServerCapabilities.supports031 {
-            options.append(.init(id: "imagePhashes", label: tr("image_perceptual_hashes"), icon: "number.circle.fill") { $0.triggerGenerate(imagePhashes: true, completion: $1) })
-        }
-        return options
-    }
 
     private let tagRepository = TagRepository()
     private let cleanupRepository = LibraryCleanupRepository()
@@ -986,51 +952,17 @@ struct ToolsServerView: View {
                         jobsBlock
                     }
 
-                    // Same tasks and order as the Tasks page of the Stash web UI.
+                    // Scan, Generate, Auto Tag and Identify each have a page that starts one
+                    // job with the chosen options; Maintenance holds the cleanup tasks.
                     Section {
-                        stashyScrollingSectionHeader(tr("library"))
-                        taskRow(label: tr("action_scan"), icon: "arrow.triangle.2.circlepath", taskId: "scan", index: 0, count: 3) {
-                            viewModel.triggerLibraryScan { _, message in
-                                showResult(title: tr("action_scan"), message: message)
+                        stashyScrollingSectionHeader(tr("tasks"))
+                        ForEach(Array(ServerTaskEntry.allCases.enumerated()), id: \.element.id) { index, entry in
+                            NavigationLink {
+                                ServerTaskDestination(entry: entry, viewModel: viewModel)
+                            } label: {
+                                ServerTaskEntryRow(entry: entry)
                             }
-                        }
-                        taskRow(label: tr("action_identify"), icon: "person.crop.square.filled.and.at.rectangle", taskId: "identify", index: 1, count: 3) {
-                            viewModel.triggerIdentify { _, message, _ in
-                                showResult(title: tr("action_identify"), message: message)
-                            }
-                        }
-                        taskRow(label: tr("auto_tag"), icon: "tag", taskId: "autotag", index: 2, count: 3, starts: false) {
-                            showAutoTagConfirmation = true
-                        }
-                    }
-
-                    Section {
-                        stashyScrollingSectionHeader(tr("action_generate"))
-                        taskRow(label: tr("action_generate"), icon: "wand.and.stars", taskId: "gen_defaults", index: 0, count: generateOptions.count + 1) {
-                            runServerTask(tr("action_generate"), taskId: "gen_defaults", queued: true) { await viewModel.triggerGenerateWithServerDefaults() }
-                        }
-                        ForEach(Array(generateOptions.enumerated()), id: \.element.id) { index, option in
-                            taskRow(label: option.label, icon: option.icon, taskId: "gen_\(option.id)", index: index + 1, count: generateOptions.count + 1) {
-                                option.start(viewModel) { _, message in
-                                    showResult(title: option.label, message: message)
-                                }
-                            }
-                        }
-                    }
-
-                    Section {
-                        stashyScrollingSectionHeader(tr("maintenance"))
-                        taskRow(label: tr("clean"), icon: "trash.slash", taskId: "clean", index: 0, count: 4, starts: false) {
-                            showCleanConfirmation = true
-                        }
-                        taskRow(label: tr("clean_generated_files"), icon: "folder.badge.minus", taskId: "clean_generated", index: 1, count: 4, starts: false) {
-                            showCleanGeneratedConfirmation = true
-                        }
-                        taskRow(label: tr("optimize_database"), icon: "cylinder.split.1x2", taskId: "optimise", index: 2, count: 4) {
-                            runServerTask(tr("optimize_database"), taskId: "optimise", queued: true) { await viewModel.triggerOptimiseDatabase() }
-                        }
-                        taskRow(label: tr("backup_database"), icon: "externaldrive.badge.timemachine", taskId: "backup", index: 3, count: 4) {
-                            runServerTask(tr("backup_database"), taskId: "backup", queued: false, note: tr("hint_backup_is_in_servers_backup")) { await viewModel.triggerBackupDatabase() }
+                            .stashyGroupedBlockRow(index: index, count: ServerTaskEntry.allCases.count)
                         }
                     }
 
@@ -1082,35 +1014,6 @@ struct ToolsServerView: View {
             Button(tr("ok"), role: .cancel) { }
         } message: {
             Text(alertMessage)
-        }
-        .alert(tr("confirm_auto_tag_whole_library"), isPresented: $showAutoTagConfirmation) {
-            Button(tr("auto_tag")) {
-                runServerTask(tr("auto_tag"), taskId: "autotag", queued: true) { await viewModel.triggerAutoTag() }
-            }
-            Button(tr("action_cancel"), role: .cancel) { }
-        } message: {
-            Text(tr("hint_matches_performer_studio_and_tag"))
-        }
-        .alert(tr("confirm_clean_library"), isPresented: $showCleanConfirmation) {
-            Button(tr("dry_run")) {
-                runServerTask(tr("clean_dry_run"), taskId: "clean", queued: true, note: tr("hint_server_log_lists_what_would")) {
-                    await viewModel.triggerClean(dryRun: true)
-                }
-            }
-            Button(tr("clean"), role: .destructive) {
-                runServerTask(tr("clean"), taskId: "clean", queued: true) { await viewModel.triggerClean(dryRun: false) }
-            }
-            Button(tr("action_cancel"), role: .cancel) { }
-        } message: {
-            Text(tr("hint_removes_scenes_images_and_galleries"))
-        }
-        .alert(tr("confirm_clean_generated_files"), isPresented: $showCleanGeneratedConfirmation) {
-            Button(tr("clean"), role: .destructive) {
-                runServerTask(tr("clean_generated_files"), taskId: "clean_generated", queued: true) { await viewModel.triggerCleanGenerated() }
-            }
-            Button(tr("action_cancel"), role: .cancel) { }
-        } message: {
-            Text(tr("hint_deletes_covers_previews_sprites_transcodes"))
         }
         .alert(cleanupKind.confirmTitle, isPresented: $showCleanupConfirmation) {
             Button(tr("action_delete_arg", cleanupCandidates.count), role: .destructive) { deleteUnused() }
@@ -1256,29 +1159,6 @@ struct ToolsServerView: View {
             let ok = await viewModel.stopJob(id: job.id)
             if !ok { stoppingJobIds.remove(job.id) }
             await refreshJobs()
-        }
-    }
-
-    /// Starts a task through `run` and reports what the server answered.
-    private func runServerTask(
-        _ title: String,
-        taskId: String,
-        queued: Bool,
-        note: String? = nil,
-        run: @escaping () async -> StashDBViewModel.ServerTaskResult
-    ) {
-        runningTask = taskId
-        Task {
-            let result = await run()
-            await refreshJobs()
-            let message: String
-            if result.ok {
-                message = [queued ? tr("hint_added_to_servers_job_queue") : tr("action_done"), note]
-                    .compactMap { $0 }.joined(separator: " ")
-            } else {
-                message = result.error ?? tr("hint_server_did_not_start_task")
-            }
-            showResult(title: title, message: message)
         }
     }
 

@@ -7193,66 +7193,7 @@ class StashDBViewModel: ObservableObject {
     
     // MARK: - Library Actions
     
-    /// Felder von `ScanMetadataInput`, die aus den Server-Defaults übernommen werden.
-    private static let scanOptionKeys: Set<String> = [
-        "rescan", "scanGenerateCovers", "scanGeneratePreviews", "scanGenerateImagePreviews",
-        "scanGenerateSprites", "scanGeneratePhashes", "scanGenerateImagePhashes",
-        "scanGenerateThumbnails", "scanGenerateClipPreviews"
-    ]
-
-    /// Scan-Optionen, wie sie der Server unter Settings › Library › Scan gespeichert
-    /// hat. Neuere Stash-Versionen legen sie in `configuration.ui.taskDefaults.scan`
-    /// ab, ältere in `configuration.defaults.scan`. Ohne sie würde
-    /// `metadataScan(input: {})` mit den Stash-Defaults laufen und alles ignorieren,
-    /// was der Nutzer dort ein- oder ausgeschaltet hat.
-    private func fetchServerScanOptions() async -> [String: Bool] {
-        let query = GraphQLQueries.loadQuery(named: "configurationScanDefaults")
-        guard let data = try? await GraphQLClient.shared.executeRaw(query: query, variables: [:]),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let configuration = (json["data"] as? [String: Any])?["configuration"] as? [String: Any]
-        else { return [:] }
-
-        func bools(_ dict: Any?) -> [String: Bool] {
-            guard let dict = dict as? [String: Any] else { return [:] }
-            var out: [String: Bool] = [:]
-            for (key, value) in dict where Self.scanOptionKeys.contains(key) {
-                if let flag = value as? Bool { out[key] = flag }
-            }
-            return out
-        }
-
-        let ui = configuration["ui"] as? [String: Any]
-        let fromUI = bools((ui?["taskDefaults"] as? [String: Any])?["scan"])
-        if !fromUI.isEmpty { return fromUI }
-        return bools((configuration["defaults"] as? [String: Any])?["scan"])
-    }
-
-    /// Startet den Library-Scan mit den Scan-Optionen des Servers (Settings › Library
-    /// › Scan). Sind keine gespeichert, läuft der Scan mit `{}` wie bisher.
-    func triggerLibraryScan(completion: @escaping (Bool, String) -> Void) {
-        Task { @MainActor in
-            let options = await fetchServerScanOptions()
-            let scanQuery = GraphQLQueries.loadQuery(named: "metadataScan")
-            let body: [String: Any] = ["query": scanQuery, "variables": ["input": options]]
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
-                completion(false, tr("error_build_scan_request"))
-                return
-            }
-
-            self.performGraphQLQuery(query: bodyString) { (response: GenericMutationResponse?) in
-                if let jobId = response?.data?["metadataScan"], !jobId.isEmpty {
-                    let enabled = options.values.filter { $0 }.count
-                    let suffix = options.isEmpty ? "" : " (" + tr("arg_server_options_applied", enabled) + ")"
-                    completion(true, tr("library_scan_started_successfully") + suffix)
-                } else {
-                    completion(false, tr("error_start_library_scan_please_check"))
-                }
-            }
-        }
-    }
-
-    private static func identifyOptionsDict(_ opts: StashIdentifyOptions) -> [String: Any] {
+    static func identifyOptionsDict(_ opts: StashIdentifyOptions) -> [String: Any] {
         var dict: [String: Any] = [:]
         if let fieldOptions = opts.fieldOptions {
             dict["fieldOptions"] = fieldOptions.map { f -> [String: Any] in
@@ -7276,6 +7217,91 @@ class StashDBViewModel: ObservableObject {
         return dict
     }
 
+    /// What Identify runs with: the server's saved sources and options (Settings › Tasks ›
+    /// Identify on the web UI), else every stash-box with stashy's fallback options.
+    struct IdentifyPlan {
+        struct Source {
+            let name: String
+            let endpoint: String
+            /// The source carries options of its own, which win over `options`.
+            let hasOwnOptions: Bool
+        }
+        let sources: [Source]
+        let options: StashIdentifyOptions
+        /// False when the server has no saved Identify setup and the fallback runs.
+        let usesServerDefaults: Bool
+        /// Every configured stash-box, for the started message.
+        let boxNames: [String]
+        let sourcesInput: [[String: Any]]
+        let optionsInput: [String: Any]
+    }
+
+    private static let fallbackIdentifyOptions = StashIdentifyOptions(
+        fieldOptions: [
+            StashIdentifyFieldOption(field: "title", strategy: "OVERWRITE", createMissing: nil),
+            StashIdentifyFieldOption(field: "studio", strategy: "MERGE", createMissing: true),
+            StashIdentifyFieldOption(field: "performers", strategy: "MERGE", createMissing: true),
+            StashIdentifyFieldOption(field: "tags", strategy: "MERGE", createMissing: true),
+        ],
+        setCoverImage: true,
+        setOrganized: false,
+        includeMalePerformers: false,
+        performerGenders: nil,
+        skipMultipleMatches: true,
+        skipMultipleMatchTag: nil,
+        skipSingleNamePerformers: true,
+        skipSingleNamePerformerTag: nil
+    )
+
+    /// nil when the server has no stash-box configured.
+    static func identifyPlan(from config: StashConfigurationResult?) -> IdentifyPlan? {
+        let boxes = config?.general?.stashBoxes ?? []
+        guard !boxes.isEmpty else { return nil }
+        let boxName: (String) -> String = { endpoint in
+            boxes.first { $0.endpoint == endpoint }.flatMap { $0.name } ?? endpoint
+        }
+        let identifyDefaults = config?.defaults?.identify
+        var sources: [IdentifyPlan.Source] = []
+        var sourcesInput: [[String: Any]] = []
+        if let defaultSources = identifyDefaults?.sources, !defaultSources.isEmpty {
+            for src in defaultSources {
+                guard let endpoint = src.source?.stash_box_endpoint else { continue }
+                var entry: [String: Any] = ["source": ["stash_box_endpoint": endpoint]]
+                if let opts = src.options {
+                    entry["options"] = identifyOptionsDict(opts)
+                }
+                sourcesInput.append(entry)
+                sources.append(.init(name: boxName(endpoint), endpoint: endpoint, hasOwnOptions: src.options != nil))
+            }
+        } else {
+            for box in boxes {
+                sourcesInput.append(["source": ["stash_box_endpoint": box.endpoint]])
+                sources.append(.init(name: box.name ?? box.endpoint, endpoint: box.endpoint, hasOwnOptions: false))
+            }
+        }
+        let options = identifyDefaults?.options ?? fallbackIdentifyOptions
+        return IdentifyPlan(
+            sources: sources,
+            options: options,
+            usesServerDefaults: identifyDefaults?.options != nil || !(identifyDefaults?.sources ?? []).isEmpty,
+            boxNames: boxes.map { $0.name ?? $0.endpoint },
+            sourcesInput: sourcesInput,
+            optionsInput: identifyOptionsDict(options)
+        )
+    }
+
+    /// The Identify setup of the active server, for showing before it runs.
+    /// `.failure` when the server could not be asked; `.success(nil)` without stash-boxes.
+    func fetchIdentifyPlan() async -> Result<IdentifyPlan?, Error> {
+        let query = GraphQLQueries.loadQuery(named: "configuration")
+        do {
+            let response: StashConfigurationResponse = try await GraphQLClient.shared.execute(query: query, variables: [:])
+            return .success(Self.identifyPlan(from: response.data?.configuration))
+        } catch {
+            return .failure(error)
+        }
+    }
+
     /// Starts Identify with server defaults. Pass `sceneIDs` to scope to those scenes; omit for library-wide.
     /// Completion: `(success, message, jobId)` — `jobId` can be polled via ``waitForJob``.
     func triggerIdentify(sceneIDs: [String]? = nil, completion: @escaping (Bool, String, String?) -> Void) {
@@ -7289,48 +7315,15 @@ class StashDBViewModel: ObservableObject {
         }
 
         performGraphQLQuery(query: configString) { (response: StashConfigurationResponse?) in
-            let config = response?.data?.configuration
-            let boxes = config?.general?.stashBoxes ?? []
-            if boxes.isEmpty {
+            // Step 2: sources and options — server defaults if present, otherwise all boxes
+            // with the fallback options.
+            guard let plan = Self.identifyPlan(from: response?.data?.configuration) else {
                 completion(false, tr("empty_stash_box_endpoints_configured_on"), nil)
                 return
             }
-
-            // Step 2: build sources — use server defaults if present, otherwise all boxes with no per-source options
-            let identifyDefaults = config?.defaults?.identify
-            let sources: [[String: Any]]
-            if let defaultSources = identifyDefaults?.sources, !defaultSources.isEmpty {
-                sources = defaultSources.compactMap { src -> [String: Any]? in
-                    guard let endpoint = src.source?.stash_box_endpoint else { return nil }
-                    var entry: [String: Any] = ["source": ["stash_box_endpoint": endpoint]]
-                    if let opts = src.options {
-                        entry["options"] = Self.identifyOptionsDict(opts)
-                    }
-                    return entry
-                }
-            } else {
-                sources = boxes.map { ["source": ["stash_box_endpoint": $0.endpoint]] }
-            }
-
-            // Step 3: build global options — use server defaults if present, otherwise sensible fallback
-            let options: [String: Any]
-            if let defaultOptions = identifyDefaults?.options {
-                options = Self.identifyOptionsDict(defaultOptions)
-            } else {
-                options = [
-                    "fieldOptions": [
-                        ["field": "title", "strategy": "OVERWRITE"],
-                        ["field": "studio", "strategy": "MERGE", "createMissing": true],
-                        ["field": "performers", "strategy": "MERGE", "createMissing": true],
-                        ["field": "tags", "strategy": "MERGE", "createMissing": true]
-                    ],
-                    "setCoverImage": true,
-                    "setOrganized": false,
-                    "includeMalePerformers": false,
-                    "skipMultipleMatches": true,
-                    "skipSingleNamePerformers": true
-                ]
-            }
+            let sources = plan.sourcesInput
+            let options = plan.optionsInput
+            let boxes = plan.boxNames
 
             var input: [String: Any] = ["sources": sources, "options": options]
             if let sceneIDs, !sceneIDs.isEmpty {
@@ -7349,7 +7342,7 @@ class StashDBViewModel: ObservableObject {
 
             self.performGraphQLQuery(query: bodyString) { (response: GenericMutationResponse?) in
                 if let jobId = response?.data?["metadataIdentify"], !jobId.isEmpty {
-                    let names = boxes.map { $0.name ?? $0.endpoint }.joined(separator: ", ")
+                    let names = boxes.joined(separator: ", ")
                     if let sceneIDs, sceneIDs.count == 1 {
                         completion(true, tr("hint_identify_started_for_this_scene", names), jobId)
                     } else if let sceneIDs, !sceneIDs.isEmpty {
@@ -7359,7 +7352,7 @@ class StashDBViewModel: ObservableObject {
                     }
                 } else if response != nil {
                     // Older servers may omit / null the job id; treat as started without tracking.
-                    let names = boxes.map { $0.name ?? $0.endpoint }.joined(separator: ", ")
+                    let names = boxes.joined(separator: ", ")
                     completion(true, tr("action_identify_started_using_arg", names), nil)
                 } else {
                     completion(false, tr("error_start_identify_please_check_your"), nil)
@@ -7468,45 +7461,6 @@ class StashDBViewModel: ObservableObject {
         }
     }
 
-    func triggerGenerate(
-        covers: Bool = false,
-        previews: Bool = false,
-        imagePreviews: Bool = false,
-        sprites: Bool = false,
-        markers: Bool = false,
-        markerImagePreviews: Bool = false,
-        markerScreenshots: Bool = false,
-        transcodes: Bool = false,
-        phashes: Bool = false,
-        interactiveHeatmapsSpeeds: Bool = false,
-        clipPreviews: Bool = false,
-        imageThumbnails: Bool = false,
-        imagePhashes: Bool = false,
-        sceneIDs: [String]? = nil,
-        markerIDs: [String]? = nil,
-        completion: @escaping (Bool, String) -> Void
-    ) {
-        triggerGenerateReturningJobId(
-            covers: covers,
-            previews: previews,
-            imagePreviews: imagePreviews,
-            sprites: sprites,
-            markers: markers,
-            markerImagePreviews: markerImagePreviews,
-            markerScreenshots: markerScreenshots,
-            transcodes: transcodes,
-            phashes: phashes,
-            interactiveHeatmapsSpeeds: interactiveHeatmapsSpeeds,
-            clipPreviews: clipPreviews,
-            imageThumbnails: imageThumbnails,
-            imagePhashes: imagePhashes,
-            sceneIDs: sceneIDs,
-            markerIDs: markerIDs
-        ) { success, message, _ in
-            completion(success, message)
-        }
-    }
-
     /// Starts a scoped generate job. Completion: `(success, message, jobId)`.
     func triggerGenerateReturningJobId(
         covers: Bool = false,
@@ -7600,58 +7554,6 @@ class StashDBViewModel: ObservableObject {
             AppLog.error("❌ \(queryName) failed: \(error.localizedDescription)")
             return ServerTaskResult(ok: false, value: nil, error: error.localizedDescription)
         }
-    }
-
-    /// What the web UI's Tasks page starts `task` ("autoTag" / "generate") with:
-    /// `ui.taskDefaults.<task>`, else `configuration.defaults.<task>`. Empty when neither is set.
-    private func fetchServerTaskDefaults(_ task: String) async -> [String: Any] {
-        let query = GraphQLQueries.loadQuery(named: "configurationTaskDefaults")
-        guard let data = try? await GraphQLClient.shared.executeRaw(query: query, variables: [:]),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let configuration = (json["data"] as? [String: Any])?["configuration"] as? [String: Any]
-        else { return [:] }
-        let ui = configuration["ui"] as? [String: Any]
-        if let fromUI = (ui?["taskDefaults"] as? [String: Any])?[task] as? [String: Any], !fromUI.isEmpty {
-            return fromUI
-        }
-        return ((configuration["defaults"] as? [String: Any])?[task] as? [String: Any]) ?? [:]
-    }
-
-    private static let generateFlagKeys: Set<String> = [
-        "covers", "sprites", "previews", "imagePreviews", "markers", "markerImagePreviews",
-        "markerScreenshots", "transcodes", "forceTranscodes", "phashes", "interactiveHeatmapsSpeeds",
-        "imageThumbnails", "clipPreviews", "imagePhashes", "overwrite"
-    ]
-
-    /// Generate with the server's saved choices, like the web UI's Generate button. Without
-    /// saved choices it uses the web UI's own defaults (covers, sprites, phashes, previews, markers).
-    func triggerGenerateWithServerDefaults() async -> ServerTaskResult {
-        let defaults = await fetchServerTaskDefaults("generate")
-        var input: [String: Any] = [:]
-        for (key, value) in defaults where Self.generateFlagKeys.contains(key) {
-            if let flag = value as? Bool, flag { input[key] = true }
-        }
-        // Newer than the oldest supported server: dropped rather than failing the whole job.
-        if !StashServerCapabilities.supports031 { input["imagePhashes"] = nil }
-        if input.isEmpty {
-            input = ["covers": true, "sprites": true, "phashes": true, "previews": true, "markers": true]
-        }
-        if input["imagePreviews"] != nil { input["previews"] = true }
-        return await runServerTask("metadataGenerate", field: "metadataGenerate", input: input)
-    }
-
-    /// Auto Tag over the whole library with the server's saved choices; all performers,
-    /// studios and tags when none are saved (the web UI's default).
-    func triggerAutoTag() async -> ServerTaskResult {
-        let defaults = await fetchServerTaskDefaults("autoTag")
-        var input: [String: Any] = [:]
-        for key in ["performers", "studios", "tags"] {
-            if let ids = defaults[key] as? [String], !ids.isEmpty { input[key] = ids }
-        }
-        if input.isEmpty {
-            input = ["performers": ["*"], "studios": ["*"], "tags": ["*"]]
-        }
-        return await runServerTask("metadataAutoTag", field: "metadataAutoTag", input: input)
     }
 
     /// Removes database entries whose files are gone. `dryRun` only logs what it would remove.
