@@ -1,9 +1,20 @@
-# Task defaults the Stash web UI's Tasks page starts Auto Tag and Generate with:
+# Task defaults the Stash web UI's Tasks page starts Scan, Auto Tag and Generate with:
 # `ui.taskDefaults.<task>` (what the web UI last used), else `defaults.<task>`.
+# Only fields every supported server knows; newer options (image phashes) come through `ui`.
 query ConfigurationTaskDefaults {
   configuration {
     ui
     defaults {
+      scan {
+        rescan
+        scanGenerateCovers
+        scanGeneratePreviews
+        scanGenerateImagePreviews
+        scanGenerateSprites
+        scanGeneratePhashes
+        scanGenerateThumbnails
+        scanGenerateClipPreviews
+      }
       autoTag {
         performers
         studios

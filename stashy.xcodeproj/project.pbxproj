@@ -22,6 +22,10 @@
 		F0A50000000000000000000C /* HomeForgottenFavoritesRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A50000000000000000000A /* HomeForgottenFavoritesRowView.swift */; };
 		F0A60000000000000000000B /* ForgottenFavoritesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A60000000000000000000A /* ForgottenFavoritesSettingsView.swift */; };
 		F0A60000000000000000000C /* ForgottenFavoritesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A60000000000000000000A /* ForgottenFavoritesSettingsView.swift */; };
+		5E7A5C0000000000000000B1 /* ServerTaskOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7A5C0000000000000000A1 /* ServerTaskOptions.swift */; };
+		5E7A5C0000000000000000C1 /* ServerTaskOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7A5C0000000000000000A1 /* ServerTaskOptions.swift */; };
+		5E7A5C0000000000000000B2 /* ServerTaskPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7A5C0000000000000000A2 /* ServerTaskPages.swift */; };
+		5E7A5C0000000000000000C2 /* ServerTaskPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7A5C0000000000000000A2 /* ServerTaskPages.swift */; };
 		F0A10000000000000000000B /* SceneRecommendationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A10000000000000000000A /* SceneRecommendationEngine.swift */; };
 		F0A10000000000000000000C /* SceneRecommendationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A10000000000000000000A /* SceneRecommendationEngine.swift */; };
 		02B19A59AAFE4A16B45A861F /* DownloadsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF22BB172F16743C007C2090 /* DownloadsView.swift */; };
@@ -413,6 +417,8 @@
 		L10N0000000000000000A001 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		L10N0000000000000000A002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		F0A60000000000000000000A /* ForgottenFavoritesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForgottenFavoritesSettingsView.swift; sourceTree = "<group>"; };
+		5E7A5C0000000000000000A1 /* ServerTaskOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerTaskOptions.swift; sourceTree = "<group>"; };
+		5E7A5C0000000000000000A2 /* ServerTaskPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerTaskPages.swift; sourceTree = "<group>"; };
 		F0A30000000000000000000A /* RecommendationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendationSettingsView.swift; sourceTree = "<group>"; };
 		F0A50000000000000000000A /* HomeForgottenFavoritesRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeForgottenFavoritesRowView.swift; sourceTree = "<group>"; };
 		F0A20000000000000000000A /* HomeRecommendationsRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeRecommendationsRowView.swift; sourceTree = "<group>"; };
@@ -838,6 +844,8 @@
 				AITAG00062F70A00000000006 /* AITagsSettingsView.swift */,
 				F0A30000000000000000000A /* RecommendationSettingsView.swift */,
 				F0A60000000000000000000A /* ForgottenFavoritesSettingsView.swift */,
+				5E7A5C0000000000000000A1 /* ServerTaskOptions.swift */,
+				5E7A5C0000000000000000A2 /* ServerTaskPages.swift */,
 				DF22BB332F1831C7007C2090 /* AppearanceSettingsView.swift */,
 				A1ED4C0112345678901234AB /* EditModeSettingsView.swift */,
 				5CDL00022F80A00000000002 /* SceneDetailLayoutSettingsView.swift */,
@@ -1054,6 +1062,8 @@
 				L10N0000000000000000B001 /* Localization.swift in Sources */,
 				F0A30000000000000000000B /* RecommendationSettingsView.swift in Sources */,
 				F0A60000000000000000000B /* ForgottenFavoritesSettingsView.swift in Sources */,
+				5E7A5C0000000000000000B1 /* ServerTaskOptions.swift in Sources */,
+				5E7A5C0000000000000000B2 /* ServerTaskPages.swift in Sources */,
 				F0A20000000000000000000B /* HomeRecommendationsRowView.swift in Sources */,
 				F0A50000000000000000000B /* HomeForgottenFavoritesRowView.swift in Sources */,
 				F0A10000000000000000000B /* SceneRecommendationEngine.swift in Sources */,
@@ -1284,6 +1294,8 @@
 				L10N0000000000000000B003 /* Localization.swift in Sources */,
 				F0A30000000000000000000C /* RecommendationSettingsView.swift in Sources */,
 				F0A60000000000000000000C /* ForgottenFavoritesSettingsView.swift in Sources */,
+				5E7A5C0000000000000000C1 /* ServerTaskOptions.swift in Sources */,
+				5E7A5C0000000000000000C2 /* ServerTaskPages.swift in Sources */,
 				F0A20000000000000000000C /* HomeRecommendationsRowView.swift in Sources */,
 				F0A50000000000000000000C /* HomeForgottenFavoritesRowView.swift in Sources */,
 				F0A10000000000000000000C /* SceneRecommendationEngine.swift in Sources */,

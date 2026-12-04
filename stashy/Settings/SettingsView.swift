@@ -887,14 +887,19 @@ struct SettingsView: View {
 
     // MARK: - Actions
 
+    /// The scan button of the active server: the same selection the Scan page shows (what was
+    /// last chosen there, else the server's scan defaults), as one job.
     private func startLibraryScan() {
         isScanningLibrary = true
-        viewModel.triggerLibraryScan { success, message in
-            DispatchQueue.main.async {
-                isScanningLibrary = false
-                scanAlertMessage = message
-                showScanAlert = true
-            }
+        Task {
+            let selection = await ServerTaskOptionsStore.resolvedSelection(.scan)
+            let kind = ServerTaskKind.scan
+            let result = await viewModel.runServerTask(kind.mutation, field: kind.mutation, input: kind.input(for: selection))
+            isScanningLibrary = false
+            scanAlertMessage = result.ok
+                ? tr("library_scan_started_successfully")
+                : (result.error ?? tr("error_start_library_scan_please_check"))
+            showScanAlert = true
         }
     }
 }

@@ -162,6 +162,8 @@ enum SettingsTransfer {
         "scene_watchlist_",
         // Per-device history (CLAUDE.md: hidden "on the device"), up to 500 entries.
         "last_played_hidden_",
+        // Server task options last chosen on this device (`ServerTaskOptionsStore`), per server.
+        "server_task_options_",
     ]
 
     static func isSyncable(_ key: String) -> Bool {

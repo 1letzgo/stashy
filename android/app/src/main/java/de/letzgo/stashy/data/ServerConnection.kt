@@ -108,6 +108,17 @@ object ServerCapabilities {
     var supports032 by androidx.compose.runtime.mutableStateOf(false)
         private set
 
+    /** Stash 0.31: image phashes in Generate and Scan (iOS `supports031`). */
+    var supports031 by androidx.compose.runtime.mutableStateOf(false)
+        private set
+
+    fun isAtLeast031(version: String?): Boolean {
+        val parts = version?.trim()?.trimStart('v', 'V')?.takeWhile { it.isDigit() || it == '.' }
+            ?.split('.')?.mapNotNull { it.toIntOrNull() }.orEmpty()
+        if (parts.size < 2) return false
+        return parts[0] > 0 || parts[1] >= 31
+    }
+
     fun isAtLeast032(version: String?): Boolean {
         val parts = version?.trim()?.trimStart('v', 'V')?.takeWhile { it.isDigit() || it == '.' }
             ?.split('.')?.mapNotNull { it.toIntOrNull() }.orEmpty()
@@ -120,11 +131,13 @@ object ServerCapabilities {
         StudioCountsStore.clear()
         TagSubtreeCountsStore.clear()
         supports032 = config != null && isAtLeast032(Prefs.string(VERSION_KEY_PREFIX + config.id))
+        supports031 = config != null && isAtLeast031(Prefs.string(VERSION_KEY_PREFIX + config.id))
         if (config == null) return
         val outcome = ServerConnection.probe(config.baseURL, config.apiKey, config.customHeaders)
         if (outcome is ServerConnection.Outcome.Stash && ServerConfigManager.activeConfig?.id == config.id) {
             Prefs.setString(VERSION_KEY_PREFIX + config.id, outcome.version)
             supports032 = isAtLeast032(outcome.version)
+            supports031 = isAtLeast031(outcome.version)
         }
     }
 }

@@ -1,0 +1,440 @@
+package de.letzgo.stashy.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import de.letzgo.stashy.R
+import de.letzgo.stashy.data.ServerConfigManager
+import de.letzgo.stashy.data.ServerTaskKind
+import de.letzgo.stashy.data.ServerTaskOptionsStore
+import de.letzgo.stashy.data.ServerTasksRepository
+import de.letzgo.stashy.tr
+import de.letzgo.stashy.ui.NativeListItem
+import de.letzgo.stashy.ui.NativeType
+import de.letzgo.stashy.ui.Nav
+import de.letzgo.stashy.ui.SF
+import de.letzgo.stashy.ui.SFS
+import de.letzgo.stashy.ui.Screen
+import de.letzgo.stashy.ui.StashyColors
+import de.letzgo.stashy.ui.Theme
+import de.letzgo.stashy.ui.bottomBarContentPadding
+import de.letzgo.stashy.ui.nativeAccent
+import de.letzgo.stashy.ui.textAccent
+import de.letzgo.stashy.ui.tools.showToast
+import kotlinx.coroutines.launch
+
+// iOS: `ServerTaskPages.swift` — the task entries of Settings › Server and one page per task.
+// Scan, Generate and Auto Tag show their options grouped with a line of explanation and start ONE
+// job with everything ticked; Identify shows the server's saved setup and runs it; Maintenance
+// holds Clean, Clean generated files, Optimize and Backup.
+
+/** iOS `ServerTaskEntry`. */
+enum class ServerTaskEntry(private val titleRes: Int, private val hintRes: Int) {
+    Scan(R.string.action_scan, R.string.hint_task_scan),
+    Generate(R.string.action_generate, R.string.hint_task_generate),
+    AutoTag(R.string.auto_tag, R.string.hint_task_auto_tag),
+    Identify(R.string.action_identify, R.string.hint_task_identify),
+    Maintenance(R.string.maintenance, R.string.hint_task_maintenance);
+
+    val title: String get() = tr(titleRes)
+    val hint: String get() = tr(hintRes)
+    val icon: ImageVector
+        get() = when (this) {
+            Scan -> SFS.arrowTriangle2Circle
+            Generate -> SF.wand
+            AutoTag -> SF.tag
+            Identify -> SFS.personCropSquare
+            Maintenance -> SF.gear
+        }
+
+    fun open() = Nav.push(
+        when (this) {
+            Scan -> ServerTaskOptionsScreen(ServerTaskKind.Scan)
+            Generate -> ServerTaskOptionsScreen(ServerTaskKind.Generate)
+            AutoTag -> ServerTaskOptionsScreen(ServerTaskKind.AutoTag)
+            Identify -> ServerIdentifyTaskScreen()
+            Maintenance -> ServerMaintenanceScreen()
+        }
+    )
+}
+
+/** Icons of the options, by input field (the model stays free of UI types). */
+private fun optionIcon(key: String): ImageVector = when (key) {
+    "covers", "scanGenerateCovers" -> SFS.photoFill
+    "previews", "scanGeneratePreviews" -> SFS.playRectangleFill
+    "imagePreviews", "scanGenerateImagePreviews" -> SF.photoOnRectangleAngled
+    "sprites", "scanGenerateSprites" -> SFS.squareGrid3x3
+    "phashes", "scanGeneratePhashes" -> SFS.numberSquareFill
+    "transcodes" -> SFS.filmStack
+    "interactiveHeatmapsSpeeds" -> SFS.waveformEcg
+    "markers" -> SFS.mappinEllipse
+    "markerImagePreviews" -> SFS.mappinCircleFill
+    "markerScreenshots" -> SFS.cameraFill
+    "imageThumbnails", "scanGenerateThumbnails" -> SFS.photoOnRectangle
+    "clipPreviews", "scanGenerateClipPreviews" -> SFS.playRectOnRectFill
+    "imagePhashes", "scanGenerateImagePhashes" -> SFS.numberCircleFill
+    "overwrite" -> SFS.arrowTriangle2Circle
+    "rescan" -> SF.arrowClockwise
+    "performers" -> SF.person2
+    "studios" -> SF.building2
+    "tags" -> SF.tag
+    else -> SFS.circle
+}
+
+/** Page body: the list above, the one Start button at the bottom (above the tab bar). */
+@Composable
+private fun TaskPageBody(topPadding: Dp, startBar: @Composable () -> Unit, content: LazyListScope.() -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 12.dp, bottom = 8.dp),
+            content = content,
+        )
+        startBar()
+    }
+}
+
+/** iOS `ServerTaskStartBar`. */
+@Composable
+private fun StartBar(canStart: Boolean, isStarting: Boolean, note: String?, onStart: () -> Unit) {
+    val p = Theme.palette
+    Box(Modifier.fillMaxWidth().background(p.background), contentAlignment = Alignment.Center) {
+        Column(
+            // A readable width on tablets and foldables.
+            Modifier.widthIn(max = 560.dp).fillMaxWidth()
+                .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = bottomBarContentPadding()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (note != null) Text(note, style = NativeType.bodySmall, color = p.secondaryText, textAlign = TextAlign.Center)
+            PrimaryButton(tr(R.string.action_start), enabled = canStart && !isStarting, busy = isStarting, onClick = onStart)
+        }
+    }
+}
+
+/** iOS `ServerTaskOptionsView` — Scan, Generate and Auto Tag. */
+class ServerTaskOptionsScreen(private val kind: ServerTaskKind) : Screen {
+    override val key = "server-task-${kind.raw}"
+
+    @Composable override fun Content() = SettingsDetailScaffold(kind.title) { top ->
+        val scope = rememberCoroutineScope()
+        val serverId = ServerConfigManager.activeConfig?.id
+        var selection by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+        var serverDefaults by remember { mutableStateOf<Map<String, Boolean>?>(null) }
+        var hasSaved by remember { mutableStateOf(false) }
+        var loaded by remember { mutableStateOf(false) }
+        var starting by remember { mutableStateOf(false) }
+        var confirmAutoTag by remember { mutableStateOf(false) }
+        var error by remember { mutableStateOf<String?>(null) }
+        var reloadToken by remember { mutableStateOf(0) }
+
+        LaunchedEffect(serverId, reloadToken) {
+            loaded = false
+            val saved = ServerTaskOptionsStore.saved(kind)
+            hasSaved = saved != null
+            if (saved != null) { selection = saved; loaded = true }
+            val defaults = ServerTaskOptionsStore.fetchServerDefaults()?.get(kind)
+            serverDefaults = defaults
+            if (saved == null) selection = defaults ?: kind.fallbackSelection
+            loaded = true
+        }
+
+        val canStart = loaded && kind.canStart(selection)
+        fun start() {
+            if (!canStart || starting) return
+            starting = true
+            scope.launch {
+                val result = ServerTasksRepository.start(kind, selection)
+                starting = false
+                if (result.ok) {
+                    showToast(tr(R.string.hint_added_to_servers_job_queue))
+                    // Back to the overview, where the job now shows in the list.
+                    Nav.pop()
+                } else error = result.error ?: tr(R.string.hint_server_did_not_start_task)
+            }
+        }
+
+        TaskPageBody(top, startBar = {
+            StartBar(canStart, starting, if (loaded && !canStart) tr(R.string.hint_turn_on_one_option_to_start) else null) {
+                if (kind == ServerTaskKind.AutoTag) confirmAutoTag = true else start()
+            }
+        }) {
+            kind.groups.forEach { group ->
+                settingsSection(header = tr(group.titleRes), footer = group.footerRes?.let { tr(it) }, key = group.id) {
+                    group.options.forEachIndexed { i, option ->
+                        SettingsToggleRow(
+                            tr(option.titleRes), selection[option.key] == true,
+                            icon = optionIcon(option.key), subtitle = tr(option.hintRes), enabled = loaded,
+                        ) { isOn ->
+                            selection = kind.toggled(selection, option.key, isOn)
+                            ServerTaskOptionsStore.save(kind, selection)
+                            hasSaved = true
+                        }
+                        if (i < group.options.lastIndex) SettingsDivider()
+                    }
+                }
+            }
+            settingsSection(footer = tr(R.string.hint_task_options_remembered), key = "reset") {
+                NativeListItem(
+                    tr(R.string.action_reset_to_server_defaults), icon = SF.counterclockwise, enabled = hasSaved,
+                    headlineColor = if (hasSaved) Theme.palette.text else Theme.palette.secondaryText,
+                    onClick = {
+                        ServerTaskOptionsStore.clear(kind)
+                        hasSaved = false
+                        val defaults = serverDefaults
+                        // Not asked yet or the server was away: ask again.
+                        if (defaults != null) selection = defaults else reloadToken++
+                    },
+                )
+            }
+        }
+
+        if (confirmAutoTag) ConfirmTaskDialog(
+            tr(R.string.confirm_auto_tag_whole_library), tr(R.string.hint_matches_performer_studio_and_tag),
+            confirm = tr(R.string.auto_tag), onConfirm = { start() }, onDismiss = { confirmAutoTag = false },
+        )
+        error?.let { SimpleAlert(kind.title, it) { error = null } }
+    }
+}
+
+/** A confirmation in the accent colour (not destructive). */
+@Composable
+private fun ConfirmTaskDialog(title: String, message: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) =
+    de.letzgo.stashy.ui.NativeConfirmDialog(title, message, onDismiss, confirmLabel = confirm, onConfirm = { onConfirm(); onDismiss() })
+
+/** iOS `ServerIdentifyTaskView` — what Identify runs with, and Start. */
+class ServerIdentifyTaskScreen : Screen {
+    override val key = "server-task-identify"
+
+    private sealed interface LoadState {
+        object Loading : LoadState
+        object Failed : LoadState
+        object NoStashBox : LoadState
+        data class Loaded(val plan: ServerTasksRepository.IdentifyPlan) : LoadState
+    }
+
+    @Composable override fun Content() = SettingsDetailScaffold(tr(R.string.action_identify)) { top ->
+        val p = Theme.palette
+        val scope = rememberCoroutineScope()
+        val serverId = ServerConfigManager.activeConfig?.id
+        var state by remember { mutableStateOf<LoadState>(LoadState.Loading) }
+        var starting by remember { mutableStateOf(false) }
+        var error by remember { mutableStateOf<String?>(null) }
+
+        LaunchedEffect(serverId) {
+            state = LoadState.Loading
+            state = try {
+                ServerTasksRepository.identifyPlan()?.let { LoadState.Loaded(it) } ?: LoadState.NoStashBox
+            } catch (e: Exception) { LoadState.Failed }
+        }
+
+        val plan = (state as? LoadState.Loaded)?.plan
+        TaskPageBody(top, startBar = {
+            StartBar(plan != null, starting, null) {
+                val current = plan ?: return@StartBar
+                starting = true
+                scope.launch {
+                    val (ok, message) = ServerTasksRepository.identify(current)
+                    starting = false
+                    if (ok) { showToast(message); Nav.pop() } else error = message
+                }
+            }
+        }) {
+            when (val s = state) {
+                LoadState.Loading -> settingsSection(key = "loading") {
+                    SettingsRow { RowProgress(); Text(tr(R.string.loading), style = NativeType.bodyLarge, color = p.secondaryText) }
+                }
+                LoadState.Failed -> settingsSection(key = "failed") {
+                    NativeListItem(tr(R.string.hint_server_did_not_start_task), icon = SFS.exclamationTriangleFill, iconTint = p.secondaryText, headlineColor = p.secondaryText)
+                }
+                LoadState.NoStashBox -> settingsSection(key = "none") {
+                    NativeListItem(tr(R.string.empty_stash_box_endpoints_configured_on), icon = SFS.circle, iconTint = p.secondaryText, headlineColor = p.secondaryText)
+                }
+                is LoadState.Loaded -> planSections(s.plan)
+            }
+        }
+        error?.let { SimpleAlert(tr(R.string.action_identify), it) { error = null } }
+    }
+
+    private fun LazyListScope.planSections(plan: ServerTasksRepository.IdentifyPlan) {
+        settingsSection(header = tr(R.string.identify_sources), key = "sources") {
+            plan.sources.forEachIndexed { i, source ->
+                NativeListItem(source.name, supporting = if (source.hasOwnOptions) tr(R.string.hint_source_has_own_options) else null, icon = SFS.serverRack)
+                if (i < plan.sources.lastIndex) SettingsDivider()
+            }
+        }
+        if (plan.fieldOptions.isNotEmpty()) settingsSection(header = tr(R.string.identify_fields), key = "fields") {
+            plan.fieldOptions.forEachIndexed { i, field ->
+                NativeListItem(
+                    fieldTitle(field.field),
+                    supporting = if (field.createMissing == true) tr(R.string.hint_creates_missing_entries) else null,
+                    trailing = { MenuValueLabel(strategyTitle(field.strategy)) },
+                )
+                if (i < plan.fieldOptions.lastIndex) SettingsDivider()
+            }
+        }
+        fun onOff(v: Boolean?) = if (v == true) tr(R.string.on) else tr(R.string.off)
+        val rows = buildList {
+            add(tr(R.string.set_cover_image) to onOff(plan.setCoverImage))
+            add(tr(R.string.set_organized_flag) to onOff(plan.setOrganized))
+            add(tr(R.string.skip_multiple_matches) to onOff(plan.skipMultipleMatches))
+            add(tr(R.string.skip_single_name_performers) to onOff(plan.skipSingleNamePerformers))
+            if (plan.performerGenders.isNotEmpty()) add(tr(R.string.performer_genders) to plan.performerGenders.joinToString(", ") { genderTitle(it) })
+            else add(tr(R.string.include_male_performers) to onOff(plan.includeMalePerformers))
+        }
+        settingsSection(
+            header = tr(R.string.options), key = "options",
+            footer = if (plan.usesServerDefaults) tr(R.string.hint_identify_uses_server_setup) else tr(R.string.hint_identify_uses_fallback_setup),
+        ) {
+            rows.forEachIndexed { i, (title, value) ->
+                NativeListItem(title, trailing = { MenuValueLabel(value) })
+                if (i < rows.lastIndex) SettingsDivider()
+            }
+        }
+    }
+
+    /** Stash field names with a key of their own; others are shown as the server names them. */
+    private fun fieldTitle(field: String): String = when (field) {
+        "title" -> tr(R.string.title)
+        "date" -> tr(R.string.date)
+        "details" -> tr(R.string.details)
+        "code" -> tr(R.string.code)
+        "director" -> tr(R.string.director)
+        "studio" -> tr(R.string.studio)
+        "performers" -> tr(R.string.performers)
+        "tags" -> tr(R.string.tags)
+        "url", "urls" -> tr(R.string.scene_urls)
+        else -> field.replace('_', ' ').replaceFirstChar { it.uppercase() }
+    }
+
+    private fun strategyTitle(strategy: String): String = when (strategy.uppercase()) {
+        "IGNORE" -> tr(R.string.strategy_ignore)
+        "MERGE" -> tr(R.string.action_merge)
+        "OVERWRITE" -> tr(R.string.strategy_overwrite)
+        else -> strategy
+    }
+
+    private fun genderTitle(raw: String): String = when (raw) {
+        "MALE" -> tr(R.string.male)
+        "FEMALE" -> tr(R.string.female)
+        "TRANSGENDER_MALE" -> tr(R.string.transgender_male)
+        "TRANSGENDER_FEMALE" -> tr(R.string.transgender_female)
+        "INTERSEX" -> tr(R.string.intersex)
+        "NON_BINARY" -> tr(R.string.non_binary)
+        else -> raw
+    }
+}
+
+/** iOS `ServerMaintenanceView` — Clean (with dry run), Clean generated files, Optimize, Backup. */
+class ServerMaintenanceScreen : Screen {
+    override val key = "server-task-maintenance"
+
+    @Composable override fun Content() = SettingsDetailScaffold(tr(R.string.maintenance)) { top ->
+        val p = Theme.palette
+        val scope = rememberCoroutineScope()
+        var running by remember { mutableStateOf<String?>(null) }
+        var alert by remember { mutableStateOf<Pair<String, String>?>(null) }
+        var confirmClean by remember { mutableStateOf(false) }
+        var confirmCleanGenerated by remember { mutableStateOf(false) }
+
+        fun run(title: String, taskId: String, queued: Boolean, note: String? = null, work: suspend () -> ServerTasksRepository.TaskResult) {
+            running = taskId
+            scope.launch {
+                val result = work()
+                running = null
+                alert = title to if (result.ok) listOfNotNull(if (queued) tr(R.string.hint_added_to_servers_job_queue) else tr(R.string.action_done), note).joinToString(" ")
+                else result.error ?: tr(R.string.hint_server_did_not_start_task)
+            }
+        }
+
+        @Composable
+        fun TaskRow(label: String, icon: ImageVector, taskId: String, onStart: () -> Unit) {
+            NativeListItem(label, icon = icon, onClick = { if (running == null) onStart() }, trailing = {
+                if (running == taskId) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { RowProgress() }
+                else FilledTonalIconButton(
+                    onStart, enabled = running == null,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = nativeAccent().copy(alpha = 0.16f), contentColor = p.text),
+                ) { Icon(Icons.Filled.PlayArrow, tr(R.string.action_run_arg, label)) }
+            })
+        }
+
+        SettingsList(top) {
+            settingsSection(header = tr(R.string.library), key = "library") {
+                TaskRow(tr(R.string.clean), SF.trash, "clean") { confirmClean = true }
+                SettingsDivider()
+                TaskRow(tr(R.string.clean_generated_files), SF.squareStack3dUp, "clean_generated") { confirmCleanGenerated = true }
+            }
+            settingsSection(header = tr(R.string.database), key = "database") {
+                TaskRow(tr(R.string.optimize_database), SF.server, "optimise") {
+                    run(tr(R.string.optimize_database), "optimise", queued = true) { ServerTasksRepository.optimiseDatabase() }
+                }
+                SettingsDivider()
+                TaskRow(tr(R.string.backup_database), SFS.arrowDownCircle, "backup") {
+                    run(tr(R.string.backup_database), "backup", queued = false, note = tr(R.string.hint_backup_is_in_servers_backup)) { ServerTasksRepository.backupDatabase() }
+                }
+            }
+        }
+
+        if (confirmClean) {
+            // Three choices like iOS: Dry Run, Clean (destructive), Cancel.
+            AlertDialog(
+                onDismissRequest = { confirmClean = false },
+                containerColor = p.secondaryBackground, titleContentColor = p.text, textContentColor = p.secondaryText,
+                title = { Text(tr(R.string.confirm_clean_library), style = NativeType.headlineSmall) },
+                text = { Text(tr(R.string.hint_removes_scenes_images_and_galleries), style = NativeType.bodyMedium) },
+                confirmButton = {
+                    TextButton({
+                        confirmClean = false
+                        run(tr(R.string.clean), "clean", queued = true) { ServerTasksRepository.clean(dryRun = false) }
+                    }) { Text(tr(R.string.clean), style = NativeType.labelLarge, color = StashyColors.systemRed) }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton({ confirmClean = false }) { Text(tr(R.string.action_cancel), style = NativeType.labelLarge, color = textAccent()) }
+                        TextButton({
+                            confirmClean = false
+                            run(tr(R.string.clean_dry_run), "clean", queued = true, note = tr(R.string.hint_server_log_lists_what_would)) { ServerTasksRepository.clean(dryRun = true) }
+                        }) { Text(tr(R.string.dry_run), style = NativeType.labelLarge, color = textAccent()) }
+                    }
+                },
+            )
+        }
+        if (confirmCleanGenerated) ConfirmAlert(
+            tr(R.string.confirm_clean_generated_files), tr(R.string.hint_deletes_covers_previews_sprites_transcodes), tr(R.string.clean),
+            onConfirm = { run(tr(R.string.clean_generated_files), "clean_generated", queued = true) { ServerTasksRepository.cleanGenerated() } },
+            onDismiss = { confirmCleanGenerated = false },
+        )
+        alert?.let { (t, m) -> SimpleAlert(t, m) { alert = null } }
+    }
+}

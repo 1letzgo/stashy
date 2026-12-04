@@ -75,6 +75,7 @@ The debug build then starts connected (`ServerConfigManager.seedDebugServer`).
 | `data/Security.kt` (`PasscodeVault`, `SecurityManager`) | `SecurityManager`, Keychain PIN (`app_passcode_v1`) |
 | `data/DashboardRepository.kt` | dashboard/search/server-task fetches of `StashDBViewModel`, `SavedFiltersCache` |
 | `ui/settings/`, `ui/setup/`, `ui/search/` | `Settings/`, `ToolsServerView`, `PasscodeEntryView`, setup wizard, `UniversalSearchView` |
+| `ui/settings/ServerTasks.kt`, `ui/settings/ServerTaskPages.kt`, `data/ServerTaskOptions.kt` | `ToolsServerView` (Settings › Server overview), `Settings/ServerTaskPages.swift`, `Settings/ServerTaskOptions.swift` |
 | `tv/` | `stashyTV` |
 
 ## Android TV (`tv/`)
