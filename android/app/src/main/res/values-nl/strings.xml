@@ -111,7 +111,6 @@
   <string name="action_filter_for_arg_is_gone">Filter voor %1$s bestaat niet meer</string>
   <string name="action_filter_not_found">Filter niet gevonden</string>
   <string name="action_generate">Genereer</string>
-  <string name="action_generate_heatmaps_and_speeds">Genereer heatmaps en snelheden</string>
   <string name="action_generate_started_successfully">Genereren gestart!</string>
   <string name="action_generate_tag_cover">Genereer labelomslag</string>
   <string name="action_go">Ga</string>
@@ -222,8 +221,6 @@
   <string name="action_save_scene">Bewaar scène</string>
   <string name="action_save_template">Bewaar sjabloon</string>
   <string name="action_scan">Scan</string>
-  <string name="action_scan_and_identify">Scan en identificeer</string>
-  <string name="action_scan_library">Scan bibliotheek</string>
   <string name="action_select_all">Selecteer alles</string>
   <string name="action_select_images">Selecteer afbeeldingen</string>
   <string name="action_select_menu">Selecteer…</string>
@@ -446,7 +443,6 @@
   <string name="arg_seconds_short">%1$s s</string>
   <string name="arg_selected_2">%1$s, geselecteerd</string>
   <string name="arg_selected_count">%1$s geselecteerd</string>
-  <string name="arg_server_options_applied">%1$s serveropties toegepast</string>
   <string name="arg_shared_galleries">%1$s gedeelde galerijen</string>
   <string name="arg_shared_gallery">%1$s gedeelde galerij</string>
   <string name="arg_shared_image">%1$s gedeelde afbeelding</string>
@@ -828,7 +824,6 @@
   <string name="error_build_configuration_request">Kan configuratieverzoek niet opstellen.</string>
   <string name="error_build_generate_request">Kan genereerverzoek niet opstellen.</string>
   <string name="error_build_identify_request">Kan identificatieverzoek niet opstellen.</string>
-  <string name="error_build_scan_request">Kan scanverzoek niet opstellen.</string>
   <string name="error_build_your_list">Kan je lijst niet samenstellen</string>
   <string name="error_capture_video_frame">Kan videoframe niet vastleggen</string>
   <string name="error_connect_check_address_and_port">Kan geen verbinding maken – controleer adres en poort.</string>
@@ -914,7 +909,6 @@
   <string name="error_speech_model_download">Download van spraakmodel mislukt</string>
   <string name="error_start_generate_please_check_your">Kan genereren niet starten. Controleer de configuratie van je server.</string>
   <string name="error_start_identify_please_check_your">Kan identificatie niet starten. Controleer de configuratie van je server.</string>
-  <string name="error_start_library_scan_please_check">Kan bibliotheekscan niet starten. Controleer de configuratie van je server.</string>
   <string name="error_stashy_plus_products_unavailable">stashy+-producten niet beschikbaar.</string>
   <string name="error_sync">Synchronisatie mislukt</string>
   <string name="error_text_recognition_unavailable">Tekstherkenning is niet beschikbaar op dit apparaat</string>
@@ -1164,7 +1158,6 @@
   <string name="hint_free_trial_is_for_new">"De gratis proefperiode is voor nieuwe abonnees. Daarna start het abonnement tegen de getoonde prijs, tenzij je het minstens 24 uur van tevoren opzegt. "</string>
   <string name="hint_free_trial_is_for_new_subscribers">"De gratis proefperiode is voor nieuwe abonnees. Daarna start het abonnement tegen de getoonde prijs, tenzij je het van tevoren opzegt. "</string>
   <string name="hint_full_screen_one_after_another">Schermvullend, de een na de ander. ▲ ▼ blader, ◀ ▶ zoek, klik voor info en modi.</string>
-  <string name="hint_generate_heatmaps_and_speeds_for">Genereer heatmaps en snelheden voor interactieve scènes</string>
   <string name="hint_getting_your_library_ready_on">Je bibliotheek wordt op dit apparaat voorbereid…</string>
   <string name="hint_handy_uses_hamp_protocol_oh">The Handy gebruikt het HAMP-protocol. De Oh. gebruikt het HVP-protocol.</string>
   <string name="hint_header_names_may_only_contain">Headernamen mogen alleen letters, cijfers en - _ . ! # $ \% &amp; \' * + ^ ` | ~ bevatten</string>
@@ -1205,7 +1198,6 @@
   <string name="hint_login_with_your_stash_credentials">Log in met je Stash-gegevens om de API-sleutel op te halen.</string>
   <string name="hint_love_spouse_2_4g_toys">Love Spouse 2.4G-speeltjes gebruiken BLE-advertising. Zorg dat Bluetooth aanstaat en het speeltje in koppel-/scanmodus staat. Alle speeltjes binnen bereik reageren tegelijk.</string>
   <string name="hint_match_and_rateme_are_part">Match en RateMe maken deel uit van stashy+.</string>
-  <string name="hint_matches_performer_studio_and_tag">Vergelijkt namen van performers, studio\'s en labels met bestandspaden en voegt ze toe aan scènes, afbeeldingen en galerijen. Korte namen kunnen per ongeluk overeenkomen.</string>
   <string name="hint_mini_player_arg_opens_player">Minispeler: %1$s. Opent de speler</string>
   <string name="hint_missing_from_store_offering_arg">Ontbreekt in het winkelaanbod: %1$s</string>
   <string name="hint_monthly_yearly_or_lifetime_bought">Maandelijks, jaarlijks of levenslang. Eerder stashy+ gekocht met dit Google-account of opnieuw geïnstalleerd? Tik op \'Herstel aankopen\'.</string>
@@ -1294,7 +1286,6 @@
   <string name="hint_server_configuration_is_missing_or">Serverconfiguratie ontbreekt of is onvolledig</string>
   <string name="hint_server_did_not_start_task">De server heeft de taak niet gestart.</string>
   <string name="hint_server_has_no_playable_file">De server heeft geen afspeelbaar bestand voor deze scène (geen streampad).</string>
-  <string name="hint_server_log_lists_what_would">Het serverlogboek toont wat zou worden verwijderd.</string>
   <string name="hint_server_not_reachable_arg_check">Server niet bereikbaar (%1$s) – controleer IP/poort/SSL</string>
   <string name="hint_server_not_reachable_check_ip">Server niet bereikbaar – controleer IP/poort/SSL</string>
   <string name="hint_servers_and_settings_exported_from">Servers en instellingen geëxporteerd uit stashy op een ander apparaat (iPhone, iPad, Mac of Android).</string>
@@ -1501,8 +1492,6 @@
   <string name="lgpl_2_1_or_later">LGPL-2.1 of later</string>
   <string name="library">Bibliotheek</string>
   <string name="library_cleanup">Bibliotheek opschonen</string>
-  <string name="library_scan">Bibliotheekscan</string>
-  <string name="library_scan_started_successfully">Bibliotheekscan gestart!</string>
   <string name="license">Licentie</string>
   <string name="licensed_to_arg">Gelicentieerd aan %1$s</string>
   <string name="license_key">Licentiesleutel</string>
@@ -1915,7 +1904,6 @@
   <string name="scene_count">Aantal scènes</string>
   <string name="scene_count_high_low">Aantal scènes (hoog-laag)</string>
   <string name="scene_count_low_high">Aantal scènes (laag-hoog)</string>
-  <string name="scene_covers">Scèneomslagen</string>
   <string name="scene_cover_updated">Scèneomslag bijgewerkt</string>
   <string name="scene_created">Scène aangemaakt</string>
   <string name="scene_date">Scènedatum</string>
@@ -1928,7 +1916,6 @@
   <string name="scene_no_descending">Scènenr. (aflopend)</string>
   <string name="scenes">Scènes</string>
   <string name="scenes_already_downloaded_are_skipped">Al gedownloade scènes worden overgeslagen.</string>
-  <string name="scene_scrubber_sprites">Scrubber-sprites van scènes</string>
   <string name="scenes_filter">Scènefilter</string>
   <string name="scenes_forgotten_favorites">Scènes – Vergeten favorieten</string>
   <string name="scenes_for_you">Scènes – Voor jou</string>

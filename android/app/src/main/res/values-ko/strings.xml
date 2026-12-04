@@ -111,7 +111,6 @@
   <string name="action_filter_for_arg_is_gone">%1$s 필터가 더 이상 존재하지 않음</string>
   <string name="action_filter_not_found">필터를 찾을 수 없음</string>
   <string name="action_generate">생성</string>
-  <string name="action_generate_heatmaps_and_speeds">히트맵 및 속도 생성</string>
   <string name="action_generate_started_successfully">생성을 시작했습니다!</string>
   <string name="action_generate_tag_cover">태그 커버 생성</string>
   <string name="action_go">이동</string>
@@ -222,8 +221,6 @@
   <string name="action_save_scene">영상 저장</string>
   <string name="action_save_template">템플릿 저장</string>
   <string name="action_scan">스캔</string>
-  <string name="action_scan_and_identify">스캔 및 식별</string>
-  <string name="action_scan_library">라이브러리 스캔</string>
   <string name="action_select_all">모두 선택</string>
   <string name="action_select_images">이미지 선택</string>
   <string name="action_select_menu">선택…</string>
@@ -446,7 +443,6 @@
   <string name="arg_seconds_short">%1$s초</string>
   <string name="arg_selected_2">%1$s, 선택됨</string>
   <string name="arg_selected_count">%1$s개 선택됨</string>
-  <string name="arg_server_options_applied">서버 옵션 %1$s개 적용됨</string>
   <string name="arg_shared_galleries">공통 갤러리 %1$s개</string>
   <string name="arg_shared_gallery">공통 갤러리 %1$s개</string>
   <string name="arg_shared_image">공통 이미지 %1$s개</string>
@@ -828,7 +824,6 @@
   <string name="error_build_configuration_request">구성 요청을 생성할 수 없습니다.</string>
   <string name="error_build_generate_request">생성 요청을 만들 수 없습니다.</string>
   <string name="error_build_identify_request">식별 요청을 만들 수 없습니다.</string>
-  <string name="error_build_scan_request">스캔 요청을 만들 수 없습니다.</string>
   <string name="error_build_your_list">목록을 만들 수 없음</string>
   <string name="error_capture_video_frame">비디오 프레임을 캡처할 수 없음</string>
   <string name="error_connect_check_address_and_port">연결할 수 없습니다. 주소와 포트를 확인하세요.</string>
@@ -914,7 +909,6 @@
   <string name="error_speech_model_download">음성 모델 다운로드 실패</string>
   <string name="error_start_generate_please_check_your">생성을 시작할 수 없습니다. 서버 구성을 확인하세요.</string>
   <string name="error_start_identify_please_check_your">식별을 시작할 수 없습니다. 서버 구성을 확인하세요.</string>
-  <string name="error_start_library_scan_please_check">라이브러리 스캔을 시작할 수 없습니다. 서버 구성을 확인하세요.</string>
   <string name="error_stashy_plus_products_unavailable">stashy+ 상품을 사용할 수 없어요.</string>
   <string name="error_sync">동기화 실패</string>
   <string name="error_text_recognition_unavailable">이 기기에서는 텍스트 인식을 사용할 수 없습니다</string>
@@ -1164,7 +1158,6 @@
   <string name="hint_free_trial_is_for_new">"무료 체험은 신규 구독자를 위한 것입니다. 체험이 끝나면 최소 24시간 전에 취소하지 않는 한 표시된 가격으로 구독이 시작됩니다. "</string>
   <string name="hint_free_trial_is_for_new_subscribers">"무료 체험은 신규 구독자를 위한 것입니다. 체험이 끝나면 미리 취소하지 않는 한 표시된 가격으로 구독이 시작됩니다. "</string>
   <string name="hint_full_screen_one_after_another">전체 화면으로 하나씩 표시합니다. ▲ ▼ 탐색, ◀ ▶ 탐색 이동, 클릭하여 정보 및 모드 보기.</string>
-  <string name="hint_generate_heatmaps_and_speeds_for">인터랙티브 영상의 히트맵 및 속도 생성</string>
   <string name="hint_getting_your_library_ready_on">이 기기에서 라이브러리 준비 중…</string>
   <string name="hint_handy_uses_hamp_protocol_oh">The Handy는 HAMP 프로토콜을 사용합니다. The Oh.는 HVP 프로토콜을 사용합니다.</string>
   <string name="hint_header_names_may_only_contain">헤더 이름에는 문자, 숫자 및 - _ . ! # $ \% &amp; \' * + ^ ` | ~만 사용할 수 있습니다</string>
@@ -1205,7 +1198,6 @@
   <string name="hint_login_with_your_stash_credentials">API 키를 가져오려면 Stash 자격 증명으로 로그인하세요.</string>
   <string name="hint_love_spouse_2_4g_toys">Love Spouse 2.4g 토이는 BLE 광고를 사용합니다. Bluetooth가 켜져 있고 토이가 페어링/스캔 모드인지 확인하세요. 범위 내의 토이 두 개가 동시에 반응합니다.</string>
   <string name="hint_match_and_rateme_are_part">Match 및 RateMe는 stashy+의 일부입니다.</string>
-  <string name="hint_matches_performer_studio_and_tag">배우, 스튜디오 및 태그 이름을 파일 경로와 대조하여 영상, 이미지 및 갤러리에 추가합니다. 짧은 이름은 잘못 일치할 수 있습니다.</string>
   <string name="hint_mini_player_arg_opens_player">미니 플레이어: %1$s. 플레이어를 엽니다</string>
   <string name="hint_missing_from_store_offering_arg">스토어 상품에 없음: %1$s</string>
   <string name="hint_monthly_yearly_or_lifetime_bought">월간, 연간 또는 평생 이용권. 이전에 이 Google 계정으로 stashy+를 구입했거나 다시 설치했습니까? 구입 항목 복원을 탭하세요.</string>
@@ -1294,7 +1286,6 @@
   <string name="hint_server_configuration_is_missing_or">서버 구성이 없거나 불완전합니다</string>
   <string name="hint_server_did_not_start_task">서버가 작업을 시작하지 않았습니다.</string>
   <string name="hint_server_has_no_playable_file">서버에 이 영상의 재생 가능한 파일이 없습니다(스트림 경로 없음).</string>
-  <string name="hint_server_log_lists_what_would">서버 로그에 제거될 항목이 나열됩니다.</string>
   <string name="hint_server_not_reachable_arg_check">서버에 연결할 수 없음(%1$s) - IP/포트/SSL을 확인하세요</string>
   <string name="hint_server_not_reachable_check_ip">서버에 연결할 수 없음 - IP/포트/SSL을 확인하세요</string>
   <string name="hint_servers_and_settings_exported_from">다른 기기(iPhone, iPad, Mac 또는 Android)의 stashy에서 내보낸 서버 및 설정입니다.</string>
@@ -1501,8 +1492,6 @@
   <string name="lgpl_2_1_or_later">LGPL-2.1 이상</string>
   <string name="library">라이브러리</string>
   <string name="library_cleanup">라이브러리 정리</string>
-  <string name="library_scan">라이브러리 스캔</string>
-  <string name="library_scan_started_successfully">라이브러리 스캔을 시작했습니다!</string>
   <string name="license">라이선스</string>
   <string name="licensed_to_arg">%1$s에게 라이선스 부여됨</string>
   <string name="license_key">라이선스 키</string>
@@ -1915,7 +1904,6 @@
   <string name="scene_count">영상 수</string>
   <string name="scene_count_high_low">영상 수(많은 순)</string>
   <string name="scene_count_low_high">영상 수(적은 순)</string>
-  <string name="scene_covers">영상 커버</string>
   <string name="scene_cover_updated">영상 커버 업데이트됨</string>
   <string name="scene_created">영상 생성됨</string>
   <string name="scene_date">영상 날짜</string>
@@ -1928,7 +1916,6 @@
   <string name="scene_no_descending">영상 번호(내림차순)</string>
   <string name="scenes">영상</string>
   <string name="scenes_already_downloaded_are_skipped">이미 다운로드한 영상은 건너뜁니다.</string>
-  <string name="scene_scrubber_sprites">영상 스크러버 스프라이트</string>
   <string name="scenes_filter">영상 필터</string>
   <string name="scenes_forgotten_favorites">영상 - 잊힌 즐겨찾기</string>
   <string name="scenes_for_you">영상 - 맞춤 추천</string>

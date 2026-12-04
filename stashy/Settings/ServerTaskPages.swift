@@ -200,7 +200,7 @@ struct ServerTaskOptionsView: View {
             Button(tr("auto_tag")) { start() }
             Button(tr("action_cancel"), role: .cancel) { }
         } message: {
-            Text(tr("hint_matches_performer_studio_and_tag"))
+            Text(tr("hint_auto_tag_confirm_arg", autoTagTargetList))
         }
         .alert(kind.title, isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button(tr("ok"), role: .cancel) { }
@@ -208,6 +208,15 @@ struct ServerTaskOptionsView: View {
             Text(errorMessage ?? "")
         }
         .task(id: configManager.activeConfig?.id) { await load() }
+    }
+
+    /// The ticked Auto Tag targets, one per line, for the confirmation (a list, not a sentence
+    /// built from keys, so every language reads it the same way).
+    private var autoTagTargetList: String {
+        kind.options
+            .filter { selection[$0.key] == true }
+            .map { "• " + tr($0.titleKey) }
+            .joined(separator: "\n")
     }
 
     private func optionRow(_ option: ServerTaskOption) -> some View {
@@ -495,6 +504,8 @@ struct ServerMaintenanceView: View {
     @State private var showAlert = false
     @State private var showCleanConfirmation = false
     @State private var showCleanGeneratedConfirmation = false
+    @State private var showOptimizeConfirmation = false
+    @State private var showBackupConfirmation = false
 
     var body: some View {
         List {
@@ -510,12 +521,10 @@ struct ServerMaintenanceView: View {
             Section {
                 stashyScrollingSectionHeader(tr("database"))
                 row(tr("optimize_database"), icon: "cylinder.split.1x2", taskId: "optimise", index: 0, count: 2) {
-                    run(tr("optimize_database"), taskId: "optimise", queued: true) { await viewModel.triggerOptimiseDatabase() }
+                    showOptimizeConfirmation = true
                 }
                 row(tr("backup_database"), icon: "externaldrive.badge.timemachine", taskId: "backup", index: 1, count: 2) {
-                    run(tr("backup_database"), taskId: "backup", queued: false, note: tr("hint_backup_is_in_servers_backup")) {
-                        await viewModel.triggerBackupDatabase()
-                    }
+                    showBackupConfirmation = true
                 }
             }
         }
@@ -529,12 +538,12 @@ struct ServerMaintenanceView: View {
         }
         .alert(tr("confirm_clean_library"), isPresented: $showCleanConfirmation) {
             Button(tr("dry_run")) {
-                run(tr("clean_dry_run"), taskId: "clean", queued: true, note: tr("hint_server_log_lists_what_would")) {
+                run(tr("clean_dry_run"), taskId: "clean", success: tr("hint_dry_run_queued")) {
                     await viewModel.triggerClean(dryRun: true)
                 }
             }
             Button(tr("clean"), role: .destructive) {
-                run(tr("clean"), taskId: "clean", queued: true) { await viewModel.triggerClean(dryRun: false) }
+                run(tr("clean"), taskId: "clean") { await viewModel.triggerClean(dryRun: false) }
             }
             Button(tr("action_cancel"), role: .cancel) { }
         } message: {
@@ -542,11 +551,29 @@ struct ServerMaintenanceView: View {
         }
         .alert(tr("confirm_clean_generated_files"), isPresented: $showCleanGeneratedConfirmation) {
             Button(tr("clean"), role: .destructive) {
-                run(tr("clean_generated_files"), taskId: "clean_generated", queued: true) { await viewModel.triggerCleanGenerated() }
+                run(tr("clean_generated_files"), taskId: "clean_generated") { await viewModel.triggerCleanGenerated() }
             }
             Button(tr("action_cancel"), role: .cancel) { }
         } message: {
             Text(tr("hint_deletes_covers_previews_sprites_transcodes"))
+        }
+        .alert(tr("confirm_optimize_database"), isPresented: $showOptimizeConfirmation) {
+            Button(tr("action_optimize")) {
+                run(tr("optimize_database"), taskId: "optimise") { await viewModel.triggerOptimiseDatabase() }
+            }
+            Button(tr("action_cancel"), role: .cancel) { }
+        } message: {
+            Text(tr("hint_optimize_database_locks"))
+        }
+        .alert(tr("confirm_backup_database"), isPresented: $showBackupConfirmation) {
+            Button(tr("action_back_up")) {
+                run(tr("backup_database"), taskId: "backup", success: tr("hint_backup_is_in_servers_backup")) {
+                    await viewModel.triggerBackupDatabase()
+                }
+            }
+            Button(tr("action_cancel"), role: .cancel) { }
+        } message: {
+            Text(tr("hint_backup_creates_file"))
         }
     }
 
@@ -577,12 +604,12 @@ struct ServerMaintenanceView: View {
         .stashyGroupedBlockRow(index: index, count: count)
     }
 
-    /// Starts a task through `work` and reports what the server answered.
+    /// Starts a task through `work` and reports what the server answered: the task's name as
+    /// the alert title, ONE text as its message (`success`, by default the job queue line).
     private func run(
         _ title: String,
         taskId: String,
-        queued: Bool,
-        note: String? = nil,
+        success: String? = nil,
         work: @escaping () async -> StashDBViewModel.ServerTaskResult
     ) {
         runningTask = taskId
@@ -590,8 +617,7 @@ struct ServerMaintenanceView: View {
             let result = await work()
             runningTask = nil
             if result.ok {
-                alertMessage = [queued ? tr("hint_added_to_servers_job_queue") : tr("action_done"), note]
-                    .compactMap { $0 }.joined(separator: " ")
+                alertMessage = success ?? tr("hint_added_to_servers_job_queue")
             } else {
                 alertMessage = result.error ?? tr("hint_server_did_not_start_task")
             }

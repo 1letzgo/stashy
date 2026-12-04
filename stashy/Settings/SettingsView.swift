@@ -79,9 +79,6 @@ struct SettingsView: View {
     @EnvironmentObject var coordinator: NavigationCoordinator
 
     // UI State
-    @State private var isScanningLibrary: Bool = false
-    @State private var showScanAlert: Bool = false
-    @State private var scanAlertMessage: String = ""
     @State private var showingAddServerSheet = false
     @State private var editingServer: ServerConfig?
     @State private var selectedSection: SettingsSection = .main
@@ -207,11 +204,6 @@ struct SettingsView: View {
                 selectedSection = .main
             }
         }
-        .alert(tr("library_scan"), isPresented: $showScanAlert) {
-            Button(tr("ok"), role: .cancel) { }
-        } message: {
-            Text(scanAlertMessage)
-        }
     }
 
     // MARK: - Section Content
@@ -220,10 +212,8 @@ struct SettingsView: View {
     private var mainSettings: some View {
         ServerListSection(
             viewModel: viewModel,
-            isScanningLibrary: $isScanningLibrary,
             showingAddServerSheet: $showingAddServerSheet,
-            editingServer: $editingServer,
-            onScan: { startLibraryScan() }
+            editingServer: $editingServer
         )
 
         Section {
@@ -882,24 +872,6 @@ struct SettingsView: View {
                 Label(tr("love_spouse"), systemImage: "antenna.radiowaves.left.and.right")
             }
             .stashyGroupedBlockRow(index: 2, count: 3)
-        }
-    }
-
-    // MARK: - Actions
-
-    /// The scan button of the active server: the same selection the Scan page shows (what was
-    /// last chosen there, else the server's scan defaults), as one job.
-    private func startLibraryScan() {
-        isScanningLibrary = true
-        Task {
-            let selection = await ServerTaskOptionsStore.resolvedSelection(.scan)
-            let kind = ServerTaskKind.scan
-            let result = await viewModel.runServerTask(kind.mutation, field: kind.mutation, input: kind.input(for: selection))
-            isScanningLibrary = false
-            scanAlertMessage = result.ok
-                ? tr("library_scan_started_successfully")
-                : (result.error ?? tr("error_start_library_scan_please_check"))
-            showScanAlert = true
         }
     }
 }

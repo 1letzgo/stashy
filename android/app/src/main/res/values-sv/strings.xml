@@ -111,7 +111,6 @@
   <string name="action_filter_for_arg_is_gone">Filtret för %1$s finns inte längre</string>
   <string name="action_filter_not_found">Filtret hittades inte</string>
   <string name="action_generate">Generera</string>
-  <string name="action_generate_heatmaps_and_speeds">Generera värmekartor och hastigheter</string>
   <string name="action_generate_started_successfully">Genereringen har startat!</string>
   <string name="action_generate_tag_cover">Generera taggomslag</string>
   <string name="action_go">Gå</string>
@@ -222,8 +221,6 @@
   <string name="action_save_scene">Spara scen</string>
   <string name="action_save_template">Spara mall</string>
   <string name="action_scan">Skanna</string>
-  <string name="action_scan_and_identify">Skanna och identifiera</string>
-  <string name="action_scan_library">Skanna bibliotek</string>
   <string name="action_select_all">Välj alla</string>
   <string name="action_select_images">Välj bilder</string>
   <string name="action_select_menu">Välj…</string>
@@ -446,7 +443,6 @@
   <string name="arg_seconds_short">%1$s s</string>
   <string name="arg_selected_2">%1$s, markerad</string>
   <string name="arg_selected_count">%1$s markerade</string>
-  <string name="arg_server_options_applied">%1$s serveralternativ tillämpade</string>
   <string name="arg_shared_galleries">%1$s gemensamma gallerier</string>
   <string name="arg_shared_gallery">%1$s gemensamt galleri</string>
   <string name="arg_shared_image">%1$s gemensam bild</string>
@@ -828,7 +824,6 @@
   <string name="error_build_configuration_request">Kunde inte skapa konfigurationsbegäran.</string>
   <string name="error_build_generate_request">Kunde inte skapa genereringsbegäran.</string>
   <string name="error_build_identify_request">Kunde inte skapa identifieringsbegäran.</string>
-  <string name="error_build_scan_request">Kunde inte skapa skanningsbegäran.</string>
   <string name="error_build_your_list">Kunde inte skapa din lista</string>
   <string name="error_capture_video_frame">Kunde inte fånga bildruta</string>
   <string name="error_connect_check_address_and_port">Kan inte ansluta – kontrollera adress och port.</string>
@@ -914,7 +909,6 @@
   <string name="error_speech_model_download">Kunde inte ladda ner talmodell</string>
   <string name="error_start_generate_please_check_your">Kunde inte starta genereringen. Kontrollera serverns konfiguration.</string>
   <string name="error_start_identify_please_check_your">Kunde inte starta identifieringen. Kontrollera serverns konfiguration.</string>
-  <string name="error_start_library_scan_please_check">Kunde inte starta biblioteksskanningen. Kontrollera serverns konfiguration.</string>
   <string name="error_stashy_plus_products_unavailable">stashy+-produkter är inte tillgängliga.</string>
   <string name="error_sync">Synkningen misslyckades</string>
   <string name="error_text_recognition_unavailable">Textigenkänning är inte tillgänglig på den här enheten</string>
@@ -1164,7 +1158,6 @@
   <string name="hint_free_trial_is_for_new">"Den kostnadsfria provperioden gäller nya prenumeranter. När den slutar startar prenumerationen till det visade priset om den inte avslutas minst 24 timmar innan. "</string>
   <string name="hint_free_trial_is_for_new_subscribers">"Den kostnadsfria provperioden gäller nya prenumeranter. När den slutar startar prenumerationen till det visade priset om den inte avslutas innan dess. "</string>
   <string name="hint_full_screen_one_after_another">Helskärm, en i taget. ▲ ▼ bläddra, ◀ ▶ spola, klicka för info och lägen.</string>
-  <string name="hint_generate_heatmaps_and_speeds_for">Generera värmekartor och hastigheter för interaktiva scener</string>
   <string name="hint_getting_your_library_ready_on">Förbereder ditt bibliotek på den här enheten…</string>
   <string name="hint_handy_uses_hamp_protocol_oh">The Handy använder HAMP-protokollet. The Oh. använder HVP-protokollet.</string>
   <string name="hint_header_names_may_only_contain">Headernamn får bara innehålla bokstäver, siffror och - _ . ! # $ \% &amp; \' * + ^ ` | ~</string>
@@ -1205,7 +1198,6 @@
   <string name="hint_login_with_your_stash_credentials">Logga in med dina Stash-uppgifter för att hämta API-nyckeln.</string>
   <string name="hint_love_spouse_2_4g_toys">Love Spouse 2.4g-leksaker använder BLE-annonsering. Se till att Bluetooth är på och att leksaken är i parkopplings-/sökläge. Alla leksaker inom räckhåll reagerar samtidigt.</string>
   <string name="hint_match_and_rateme_are_part">Match och RateMe ingår i stashy+.</string>
-  <string name="hint_matches_performer_studio_and_tag">Matchar namn på stjärnor, studior och taggar mot filsökvägar och lägger till dem i scener, bilder och gallerier. Korta namn kan ge felaktiga träffar.</string>
   <string name="hint_mini_player_arg_opens_player">Minispelare: %1$s. Öppnar spelaren</string>
   <string name="hint_missing_from_store_offering_arg">Saknas i butikens utbud: %1$s</string>
   <string name="hint_monthly_yearly_or_lifetime_bought">Månad, år eller livstid. Har du köpt stashy+ tidigare med det här Google-kontot eller installerat om? Tryck på Återställ köp.</string>
@@ -1294,7 +1286,6 @@
   <string name="hint_server_configuration_is_missing_or">Serverkonfigurationen saknas eller är ofullständig</string>
   <string name="hint_server_did_not_start_task">Servern startade inte uppgiften.</string>
   <string name="hint_server_has_no_playable_file">Servern har ingen spelbar fil för den här scenen (ingen strömsökväg).</string>
-  <string name="hint_server_log_lists_what_would">Serverloggen listar vad som skulle tas bort.</string>
   <string name="hint_server_not_reachable_arg_check">Servern kan inte nås (%1$s) – kontrollera IP/port/SSL</string>
   <string name="hint_server_not_reachable_check_ip">Servern kan inte nås – kontrollera IP/port/SSL</string>
   <string name="hint_servers_and_settings_exported_from">Servrar och inställningar exporterade från stashy på en annan enhet (iPhone, iPad, Mac eller Android).</string>
@@ -1501,8 +1492,6 @@
   <string name="lgpl_2_1_or_later">LGPL-2.1 eller senare</string>
   <string name="library">Bibliotek</string>
   <string name="library_cleanup">Biblioteksrensning</string>
-  <string name="library_scan">Biblioteksskanning</string>
-  <string name="library_scan_started_successfully">Biblioteksskanningen har startat!</string>
   <string name="license">Licens</string>
   <string name="licensed_to_arg">Licensierad till %1$s</string>
   <string name="license_key">Licensnyckel</string>
@@ -1915,7 +1904,6 @@
   <string name="scene_count">Antal scener</string>
   <string name="scene_count_high_low">Antal scener (hög–låg)</string>
   <string name="scene_count_low_high">Antal scener (låg–hög)</string>
-  <string name="scene_covers">Scenomslag</string>
   <string name="scene_cover_updated">Scenomslaget har uppdaterats</string>
   <string name="scene_created">Scenen har skapats</string>
   <string name="scene_date">Scendatum</string>
@@ -1928,7 +1916,6 @@
   <string name="scene_no_descending">Scen nr (fallande)</string>
   <string name="scenes">Scener</string>
   <string name="scenes_already_downloaded_are_skipped">Redan nedladdade scener hoppas över.</string>
-  <string name="scene_scrubber_sprites">Sprites för scenskrubbning</string>
   <string name="scenes_filter">Scenfilter</string>
   <string name="scenes_forgotten_favorites">Scener – Glömda favoriter</string>
   <string name="scenes_for_you">Scener – För dig</string>

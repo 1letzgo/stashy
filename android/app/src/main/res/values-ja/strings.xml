@@ -111,7 +111,6 @@
   <string name="action_filter_for_arg_is_gone">%1$sのフィルターが存在しません</string>
   <string name="action_filter_not_found">フィルターが見つかりません</string>
   <string name="action_generate">生成</string>
-  <string name="action_generate_heatmaps_and_speeds">ヒートマップと速度を生成</string>
   <string name="action_generate_started_successfully">生成を開始しました！</string>
   <string name="action_generate_tag_cover">タグのカバーを生成</string>
   <string name="action_go">移動</string>
@@ -222,8 +221,6 @@
   <string name="action_save_scene">シーンを保存</string>
   <string name="action_save_template">テンプレートを保存</string>
   <string name="action_scan">スキャン</string>
-  <string name="action_scan_and_identify">スキャンと識別</string>
-  <string name="action_scan_library">ライブラリをスキャン</string>
   <string name="action_select_all">すべて選択</string>
   <string name="action_select_images">画像を選択</string>
   <string name="action_select_menu">選択…</string>
@@ -446,7 +443,6 @@
   <string name="arg_seconds_short">%1$s秒</string>
   <string name="arg_selected_2">%1$s、選択済み</string>
   <string name="arg_selected_count">%1$s件選択中</string>
-  <string name="arg_server_options_applied">サーバーのオプション%1$s件を適用しました</string>
   <string name="arg_shared_galleries">共通のギャラリー%1$s件</string>
   <string name="arg_shared_gallery">共通のギャラリー%1$s件</string>
   <string name="arg_shared_image">共通の画像%1$s件</string>
@@ -828,7 +824,6 @@
   <string name="error_build_configuration_request">設定リクエストを作成できませんでした。</string>
   <string name="error_build_generate_request">生成リクエストを作成できませんでした。</string>
   <string name="error_build_identify_request">識別リクエストを作成できませんでした。</string>
-  <string name="error_build_scan_request">スキャンリクエストを作成できませんでした。</string>
   <string name="error_build_your_list">リストを作成できませんでした</string>
   <string name="error_capture_video_frame">動画のフレームを取得できませんでした</string>
   <string name="error_connect_check_address_and_port">接続できません。アドレスとポートを確認してください。</string>
@@ -914,7 +909,6 @@
   <string name="error_speech_model_download">音声モデルのダウンロードに失敗しました</string>
   <string name="error_start_generate_please_check_your">生成を開始できませんでした。サーバーの設定を確認してください。</string>
   <string name="error_start_identify_please_check_your">識別を開始できませんでした。サーバーの設定を確認してください。</string>
-  <string name="error_start_library_scan_please_check">ライブラリのスキャンを開始できませんでした。サーバーの設定を確認してください。</string>
   <string name="error_stashy_plus_products_unavailable">stashy+の商品は利用できません。</string>
   <string name="error_sync">同期に失敗しました</string>
   <string name="error_text_recognition_unavailable">このデバイスではテキスト認識を利用できません</string>
@@ -1164,7 +1158,6 @@
   <string name="hint_free_trial_is_for_new">"無料トライアルは新規登録者が対象です。終了後、24時間以上前に解約しない限り、表示価格でサブスクリプションが始まります。 "</string>
   <string name="hint_free_trial_is_for_new_subscribers">"無料トライアルは新規登録者が対象です。終了後、事前に解約しない限り、表示価格でサブスクリプションが始まります。 "</string>
   <string name="hint_full_screen_one_after_another">全画面で1つずつ表示。▲ ▼ で切り替え、◀ ▶ でシーク、クリックで情報とモード。</string>
-  <string name="hint_generate_heatmaps_and_speeds_for">インタラクティブシーンのヒートマップと速度を生成</string>
   <string name="hint_getting_your_library_ready_on">このデバイスでライブラリを準備中…</string>
   <string name="hint_handy_uses_hamp_protocol_oh">HandyはHAMPプロトコルを使用します。Oh.はHVPプロトコルを使用します。</string>
   <string name="hint_header_names_may_only_contain">ヘッダー名に使えるのは英字、数字、および - _ . ! # $ \% &amp; \' * + ^ ` | ~ のみです</string>
@@ -1205,7 +1198,6 @@
   <string name="hint_login_with_your_stash_credentials">StashのログインIDとパスワードでログインして、APIキーを取得します。</string>
   <string name="hint_love_spouse_2_4g_toys">Love Spouse 2.4gトイはBLEアドバタイズを使用します。Bluetoothがオンで、トイがペアリング/スキャンモードになっていることを確認してください。範囲内のすべてのトイが同時に反応します。</string>
   <string name="hint_match_and_rateme_are_part">MatchとRateMeはstashy+の機能です。</string>
-  <string name="hint_matches_performer_studio_and_tag">出演者、スタジオ、タグの名前をファイルパスと照合し、シーン、画像、ギャラリーに追加します。短い名前は誤って一致することがあります。</string>
   <string name="hint_mini_player_arg_opens_player">ミニプレーヤー：%1$s。プレーヤーを開きます</string>
   <string name="hint_missing_from_store_offering_arg">ストアのオファリングにありません：%1$s</string>
   <string name="hint_monthly_yearly_or_lifetime_bought">月額、年額、または買い切り。このGoogleアカウントで以前stashy+を購入した場合や再インストールした場合は、「購入を復元」をタップしてください。</string>
@@ -1294,7 +1286,6 @@
   <string name="hint_server_configuration_is_missing_or">サーバー設定がないか、不完全です</string>
   <string name="hint_server_did_not_start_task">サーバーがタスクを開始しませんでした。</string>
   <string name="hint_server_has_no_playable_file">サーバーにこのシーンの再生可能なファイルがありません（ストリームパスなし）。</string>
-  <string name="hint_server_log_lists_what_would">削除される項目はサーバーログに一覧表示されます。</string>
   <string name="hint_server_not_reachable_arg_check">サーバーに接続できません（%1$s）- IP/ポート/SSLを確認してください</string>
   <string name="hint_server_not_reachable_check_ip">サーバーに接続できません - IP/ポート/SSLを確認してください</string>
   <string name="hint_servers_and_settings_exported_from">別のデバイス（iPhone、iPad、Mac、Android）のstashyから書き出したサーバーと設定。</string>
@@ -1501,8 +1492,6 @@
   <string name="lgpl_2_1_or_later">LGPL-2.1以降</string>
   <string name="library">ライブラリ</string>
   <string name="library_cleanup">ライブラリのクリーンアップ</string>
-  <string name="library_scan">ライブラリのスキャン</string>
-  <string name="library_scan_started_successfully">ライブラリのスキャンを開始しました！</string>
   <string name="license">ライセンス</string>
   <string name="licensed_to_arg">ライセンス所有者：%1$s</string>
   <string name="license_key">ライセンスキー</string>
@@ -1915,7 +1904,6 @@
   <string name="scene_count">シーン数</string>
   <string name="scene_count_high_low">シーン数（多い順）</string>
   <string name="scene_count_low_high">シーン数（少ない順）</string>
-  <string name="scene_covers">シーンのカバー</string>
   <string name="scene_cover_updated">シーンのカバーを更新しました</string>
   <string name="scene_created">シーンの作成日</string>
   <string name="scene_date">シーンの日付</string>
@@ -1928,7 +1916,6 @@
   <string name="scene_no_descending">シーン番号（降順）</string>
   <string name="scenes">シーン</string>
   <string name="scenes_already_downloaded_are_skipped">ダウンロード済みのシーンはスキップされます。</string>
-  <string name="scene_scrubber_sprites">シーンのスクラバースプライト</string>
   <string name="scenes_filter">シーンフィルター</string>
   <string name="scenes_forgotten_favorites">シーン - 忘れられたお気に入り</string>
   <string name="scenes_for_you">シーン - おすすめ</string>

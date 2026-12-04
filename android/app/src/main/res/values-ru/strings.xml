@@ -111,7 +111,6 @@
   <string name="action_filter_for_arg_is_gone">Фильтр для «%1$s» больше не существует</string>
   <string name="action_filter_not_found">Фильтр не найден</string>
   <string name="action_generate">Сгенерировать</string>
-  <string name="action_generate_heatmaps_and_speeds">Сгенерировать тепловые карты и скорости</string>
   <string name="action_generate_started_successfully">Генерация успешно запущена!</string>
   <string name="action_generate_tag_cover">Сгенерировать обложку тега</string>
   <string name="action_go">Перейти</string>
@@ -222,8 +221,6 @@
   <string name="action_save_scene">Сохранить сцену</string>
   <string name="action_save_template">Сохранить шаблон</string>
   <string name="action_scan">Сканировать</string>
-  <string name="action_scan_and_identify">Сканирование и идентификация</string>
-  <string name="action_scan_library">Сканировать библиотеку</string>
   <string name="action_select_all">Выбрать все</string>
   <string name="action_select_images">Выбрать изображения</string>
   <string name="action_select_menu">Выбрать…</string>
@@ -446,7 +443,6 @@
   <string name="arg_seconds_short">%1$s с</string>
   <string name="arg_selected_2">%1$s, выбрано</string>
   <string name="arg_selected_count">Выбрано: %1$s</string>
-  <string name="arg_server_options_applied">Применено параметров сервера: %1$s</string>
   <string name="arg_shared_galleries">Общие галереи: %1$s</string>
   <string name="arg_shared_gallery">Общие галереи: %1$s</string>
   <string name="arg_shared_image">Общие изображения: %1$s</string>
@@ -828,7 +824,6 @@
   <string name="error_build_configuration_request">Не удалось сформировать запрос конфигурации.</string>
   <string name="error_build_generate_request">Не удалось сформировать запрос генерации.</string>
   <string name="error_build_identify_request">Не удалось сформировать запрос идентификации.</string>
-  <string name="error_build_scan_request">Не удалось сформировать запрос сканирования.</string>
   <string name="error_build_your_list">Не удалось составить ваш список</string>
   <string name="error_capture_video_frame">Не удалось захватить кадр видео</string>
   <string name="error_connect_check_address_and_port">Не удается подключиться — проверьте адрес и порт.</string>
@@ -914,7 +909,6 @@
   <string name="error_speech_model_download">Не удалось загрузить речевую модель</string>
   <string name="error_start_generate_please_check_your">Не удалось запустить генерацию. Проверьте конфигурацию сервера.</string>
   <string name="error_start_identify_please_check_your">Не удалось запустить идентификацию. Проверьте конфигурацию сервера.</string>
-  <string name="error_start_library_scan_please_check">Не удалось запустить сканирование библиотеки. Проверьте конфигурацию сервера.</string>
   <string name="error_stashy_plus_products_unavailable">Продукты stashy+ недоступны.</string>
   <string name="error_sync">Сбой синхронизации</string>
   <string name="error_text_recognition_unavailable">Распознавание текста недоступно на этом устройстве</string>
@@ -1164,7 +1158,6 @@
   <string name="hint_free_trial_is_for_new">"Бесплатный пробный период — для новых подписчиков. По его окончании подписка начнется по указанной цене, если не отменить ее как минимум за 24 часа. "</string>
   <string name="hint_free_trial_is_for_new_subscribers">"Бесплатный пробный период — для новых подписчиков. По его окончании подписка начнется по указанной цене, если не отменить ее заранее. "</string>
   <string name="hint_full_screen_one_after_another">Во весь экран, одна за другой. ▲ ▼ — просмотр, ◀ ▶ — перемотка, нажатие — сведения и режимы.</string>
-  <string name="hint_generate_heatmaps_and_speeds_for">Генерация тепловых карт и скоростей для интерактивных сцен</string>
   <string name="hint_getting_your_library_ready_on">Подготовка библиотеки на этом устройстве…</string>
   <string name="hint_handy_uses_hamp_protocol_oh">The Handy использует протокол HAMP. The Oh. использует протокол HVP.</string>
   <string name="hint_header_names_may_only_contain">Имена заголовков могут содержать только буквы, цифры и - _ . ! # $ \% &amp; \' * + ^ ` | ~</string>
@@ -1205,7 +1198,6 @@
   <string name="hint_login_with_your_stash_credentials">Войдите с учетными данными Stash, чтобы получить ключ API.</string>
   <string name="hint_love_spouse_2_4g_toys">Игрушки Love Spouse 2.4g используют рекламные пакеты BLE. Убедитесь, что Bluetooth включен, а игрушка находится в режиме сопряжения/поиска. Все игрушки в радиусе действия будут реагировать одновременно.</string>
   <string name="hint_match_and_rateme_are_part">Match и RateMe входят в stashy+.</string>
-  <string name="hint_matches_performer_studio_and_tag">Сопоставляет имена исполнителей, студий и тегов с путями файлов и добавляет их к сценам, изображениям и галереям. Короткие имена могут совпасть ошибочно.</string>
   <string name="hint_mini_player_arg_opens_player">Мини-плеер: %1$s. Открывает плеер</string>
   <string name="hint_missing_from_store_offering_arg">Отсутствует в предложении магазина: %1$s</string>
   <string name="hint_monthly_yearly_or_lifetime_bought">Месяц, год или навсегда. Уже покупали stashy+ с этим аккаунтом Google или переустановили приложение? Нажмите «Восстановить покупки».</string>
@@ -1294,7 +1286,6 @@
   <string name="hint_server_configuration_is_missing_or">Конфигурация сервера отсутствует или неполна</string>
   <string name="hint_server_did_not_start_task">Сервер не запустил задачу.</string>
   <string name="hint_server_has_no_playable_file">На сервере нет воспроизводимого файла для этой сцены (нет пути потока).</string>
-  <string name="hint_server_log_lists_what_would">В журнале сервера указано, что будет удалено.</string>
   <string name="hint_server_not_reachable_arg_check">Сервер недоступен (%1$s) — проверьте IP/порт/SSL</string>
   <string name="hint_server_not_reachable_check_ip">Сервер недоступен — проверьте IP/порт/SSL</string>
   <string name="hint_servers_and_settings_exported_from">Серверы и настройки, экспортированные из stashy на другом устройстве (iPhone, iPad, Mac или Android).</string>
@@ -1501,8 +1492,6 @@
   <string name="lgpl_2_1_or_later">LGPL-2.1 или новее</string>
   <string name="library">Библиотека</string>
   <string name="library_cleanup">Очистка библиотеки</string>
-  <string name="library_scan">Сканирование библиотеки</string>
-  <string name="library_scan_started_successfully">Сканирование библиотеки успешно запущено!</string>
   <string name="license">Лицензия</string>
   <string name="licensed_to_arg">Лицензия выдана: %1$s</string>
   <string name="license_key">Лицензионный ключ</string>
@@ -1915,7 +1904,6 @@
   <string name="scene_count">Количество сцен</string>
   <string name="scene_count_high_low">Количество сцен (по убыванию)</string>
   <string name="scene_count_low_high">Количество сцен (по возрастанию)</string>
-  <string name="scene_covers">Обложки сцен</string>
   <string name="scene_cover_updated">Обложка сцены обновлена</string>
   <string name="scene_created">Сцена создана</string>
   <string name="scene_date">Дата сцены</string>
@@ -1928,7 +1916,6 @@
   <string name="scene_no_descending">Сцена № (по убыванию)</string>
   <string name="scenes">Сцены</string>
   <string name="scenes_already_downloaded_are_skipped">Уже загруженные сцены пропускаются.</string>
-  <string name="scene_scrubber_sprites">Спрайты перемотки сцен</string>
   <string name="scenes_filter">Фильтр сцен</string>
   <string name="scenes_forgotten_favorites">Сцены — забытое избранное</string>
   <string name="scenes_for_you">Сцены — для вас</string>

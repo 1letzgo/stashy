@@ -1572,6 +1572,20 @@ private struct StashyGroupedSettingsRowBackground: View {
     }
 }
 
+#if os(iOS)
+private struct StashyCardRowHorizontalInsets: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.listRowInsets(.horizontal, horizontalSizeClass == .regular ? 20 : 16)
+        } else {
+            content
+        }
+    }
+}
+#endif
+
 private struct StashyAppBackgroundModifier: ViewModifier {
     @ObservedObject private var appearance = AppearanceManager.shared
 
@@ -1662,11 +1676,26 @@ extension View {
         self
             .listRowBackground(StashyGroupedSettingsRowBackground())
             .stashyMacCardRowInsets()
+            .stashyCardRowHorizontalInsets()
     }
 
     func stashyGroupedBlockRow(index: Int, count: Int) -> some View {
         self.listRowBackground(StashyGroupedBlockBackground(index: index, count: count))
             .stashyMacCardRowInsets()
+            .stashyCardRowHorizontalInsets()
+    }
+
+    /// iOS: the row content's distance to both card edges, set explicitly. A side safe-area
+    /// inset (the iPhone Duo's bars standing on the right) otherwise takes the trailing margin
+    /// and switches touch the card's edge. Same values as UIKit's defaults, so iPhone and iPad
+    /// look as before. Only from iOS 26 (edge-wise row insets); the Duo runs 27.1.
+    @ViewBuilder
+    func stashyCardRowHorizontalInsets() -> some View {
+        #if os(iOS)
+        modifier(StashyCardRowHorizontalInsets())
+        #else
+        self
+        #endif
     }
 
     /// iOS rows already sit ~16 pt inside their card; AppKit rows start almost at the edge.

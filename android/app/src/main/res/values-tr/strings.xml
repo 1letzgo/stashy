@@ -111,7 +111,6 @@
   <string name="action_filter_for_arg_is_gone">%1$s filtresi artık yok</string>
   <string name="action_filter_not_found">Filtre bulunamadı</string>
   <string name="action_generate">Oluştur</string>
-  <string name="action_generate_heatmaps_and_speeds">Isı haritaları ve hızları oluştur</string>
   <string name="action_generate_started_successfully">Oluşturma başlatıldı!</string>
   <string name="action_generate_tag_cover">Etiket Kapağı Oluştur</string>
   <string name="action_go">Git</string>
@@ -222,8 +221,6 @@
   <string name="action_save_scene">Sahneyi kaydet</string>
   <string name="action_save_template">Şablonu kaydet</string>
   <string name="action_scan">Tara</string>
-  <string name="action_scan_and_identify">Tara ve Tanımla</string>
-  <string name="action_scan_library">Kütüphaneyi Tara</string>
   <string name="action_select_all">Tümünü Seç</string>
   <string name="action_select_images">Resimleri seç</string>
   <string name="action_select_menu">Seç…</string>
@@ -446,7 +443,6 @@
   <string name="arg_seconds_short">%1$s sn</string>
   <string name="arg_selected_2">%1$s, seçili</string>
   <string name="arg_selected_count">%1$s seçili</string>
-  <string name="arg_server_options_applied">%1$s sunucu seçeneği uygulandı</string>
   <string name="arg_shared_galleries">%1$s ortak galeri</string>
   <string name="arg_shared_gallery">%1$s ortak galeri</string>
   <string name="arg_shared_image">%1$s ortak resim</string>
@@ -828,7 +824,6 @@
   <string name="error_build_configuration_request">Yapılandırma isteği oluşturulamadı.</string>
   <string name="error_build_generate_request">Oluşturma isteği hazırlanamadı.</string>
   <string name="error_build_identify_request">Tanımlama isteği oluşturulamadı.</string>
-  <string name="error_build_scan_request">Tarama isteği oluşturulamadı.</string>
   <string name="error_build_your_list">Listen oluşturulamadı</string>
   <string name="error_capture_video_frame">Video karesi yakalanamadı</string>
   <string name="error_connect_check_address_and_port">Bağlanılamıyor — adresi ve kapıyı denetle.</string>
@@ -914,7 +909,6 @@
   <string name="error_speech_model_download">Konuşma modeli indirilemedi</string>
   <string name="error_start_generate_please_check_your">Oluşturma başlatılamadı. Sunucu yapılandırmanı denetle.</string>
   <string name="error_start_identify_please_check_your">Tanımlama başlatılamadı. Sunucu yapılandırmanı denetle.</string>
-  <string name="error_start_library_scan_please_check">Kütüphane taraması başlatılamadı. Sunucu yapılandırmanı denetle.</string>
   <string name="error_stashy_plus_products_unavailable">stashy+ ürünleri kullanılamıyor.</string>
   <string name="error_sync">Eşzamanlama Başarısız</string>
   <string name="error_text_recognition_unavailable">Metin tanıma bu cihazda kullanılamıyor</string>
@@ -1164,7 +1158,6 @@
   <string name="hint_free_trial_is_for_new">"Ücretsiz deneme yeni aboneler içindir. Deneme bittiğinde, en az 24 saat önce iptal edilmezse abonelik gösterilen fiyattan başlar. "</string>
   <string name="hint_free_trial_is_for_new_subscribers">"Ücretsiz deneme yeni aboneler içindir. Deneme bittiğinde, önceden iptal edilmezse abonelik gösterilen fiyattan başlar. "</string>
   <string name="hint_full_screen_one_after_another">Tam ekran, art arda. ▲ ▼ gezin, ◀ ▶ sar, bilgi ve modlar için tıkla.</string>
-  <string name="hint_generate_heatmaps_and_speeds_for">Etkileşimli sahneler için ısı haritaları ve hızlar oluştur</string>
   <string name="hint_getting_your_library_ready_on">Kütüphanen bu aygıtta hazırlanıyor…</string>
   <string name="hint_handy_uses_hamp_protocol_oh">The Handy HAMP protokolünü kullanır. The Oh. HVP protokolünü kullanır.</string>
   <string name="hint_header_names_may_only_contain">Başlık adları yalnızca harf, rakam ve - _ . ! # $ \% &amp; \' * + ^ ` | ~ içerebilir</string>
@@ -1205,7 +1198,6 @@
   <string name="hint_login_with_your_stash_credentials">API anahtarını almak için Stash bilgilerinle giriş yap.</string>
   <string name="hint_love_spouse_2_4g_toys">Love Spouse 2.4g oyuncakları BLE yayını kullanır. Bluetooth\'un açık ve oyuncağın eşleme/tarama modunda olduğundan emin ol. Menzildeki tüm oyuncaklar aynı anda tepki verir.</string>
   <string name="hint_match_and_rateme_are_part">Match ve RateMe stashy+\'nın parçasıdır.</string>
-  <string name="hint_matches_performer_studio_and_tag">Oyuncu, stüdyo ve etiket adlarını dosya yollarıyla eşleştirir ve bunları sahnelere, resimlere ve galerilere ekler. Kısa adlar yanlışlıkla eşleşebilir.</string>
   <string name="hint_mini_player_arg_opens_player">Mini oynatıcı: %1$s. Oynatıcıyı açar</string>
   <string name="hint_missing_from_store_offering_arg">Mağaza teklifinde eksik: %1$s</string>
   <string name="hint_monthly_yearly_or_lifetime_bought">Aylık, Yıllık veya Ömür Boyu. stashy+\'yı daha önce bu Google hesabıyla mı aldın ya da yeniden mi yükledin? Satın Alınanları Geri Yükle\'ye dokun.</string>
@@ -1294,7 +1286,6 @@
   <string name="hint_server_configuration_is_missing_or">Sunucu yapılandırması eksik veya tamamlanmamış</string>
   <string name="hint_server_did_not_start_task">Sunucu görevi başlatmadı.</string>
   <string name="hint_server_has_no_playable_file">Sunucuda bu sahne için oynatılabilir dosya yok (akış yolu yok).</string>
-  <string name="hint_server_log_lists_what_would">Sunucu günlüğü nelerin kaldırılacağını listeler.</string>
   <string name="hint_server_not_reachable_arg_check">Sunucuya ulaşılamıyor (%1$s) - IP/Kapı/SSL\'yi denetle</string>
   <string name="hint_server_not_reachable_check_ip">Sunucuya ulaşılamıyor - IP/Kapı/SSL\'yi denetle</string>
   <string name="hint_servers_and_settings_exported_from">Başka bir aygıttaki stashy\'den (iPhone, iPad, Mac veya Android) dışa aktarılan sunucular ve ayarlar.</string>
@@ -1501,8 +1492,6 @@
   <string name="lgpl_2_1_or_later">LGPL-2.1 veya üzeri</string>
   <string name="library">Kütüphane</string>
   <string name="library_cleanup">Kütüphane Temizliği</string>
-  <string name="library_scan">Kütüphane Taraması</string>
-  <string name="library_scan_started_successfully">Kütüphane taraması başlatıldı!</string>
   <string name="license">Lisans</string>
   <string name="licensed_to_arg">Lisans sahibi: %1$s</string>
   <string name="license_key">Lisans anahtarı</string>
@@ -1915,7 +1904,6 @@
   <string name="scene_count">Sahne Sayısı</string>
   <string name="scene_count_high_low">Sahne Sayısı (Yüksek-Düşük)</string>
   <string name="scene_count_low_high">Sahne Sayısı (Düşük-Yüksek)</string>
-  <string name="scene_covers">Sahne kapakları</string>
   <string name="scene_cover_updated">Sahne kapağı güncellendi</string>
   <string name="scene_created">Sahne oluşturulma</string>
   <string name="scene_date">Sahne tarihi</string>
@@ -1928,7 +1916,6 @@
   <string name="scene_no_descending">Sahne No. (Azalan)</string>
   <string name="scenes">Sahneler</string>
   <string name="scenes_already_downloaded_are_skipped">Zaten indirilmiş sahneler atlanır.</string>
-  <string name="scene_scrubber_sprites">Sahne ilerleme çubuğu sprite\'ları</string>
   <string name="scenes_filter">Sahne filtresi</string>
   <string name="scenes_forgotten_favorites">Sahneler - Unutulan Favoriler</string>
   <string name="scenes_for_you">Sahneler - Sana Özel</string>

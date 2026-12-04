@@ -13,10 +13,8 @@ struct ServerListSection: View {
     @ObservedObject private var configManager = ServerConfigManager.shared
     @EnvironmentObject var coordinator: NavigationCoordinator
 
-    @Binding var isScanningLibrary: Bool
     @Binding var showingAddServerSheet: Bool
     @Binding var editingServer: ServerConfig?
-    var onScan: () -> Void
     @State private var pendingDelete: ServerConfig?
 
     var body: some View {
@@ -28,7 +26,6 @@ struct ServerListSection: View {
                     viewModel: viewModel,
                     isActive: configManager.activeConfig?.id == server.id,
                     isConnected: configManager.activeConfig?.id == server.id && viewModel.isServerConnected,
-                    isScanning: isScanningLibrary,
                     onConnect: {
                         configManager.saveConfig(server)
                         viewModel.resetData()
@@ -38,8 +35,7 @@ struct ServerListSection: View {
                     },
                     onEdit: {
                         editingServer = server
-                    },
-                    onScan: onScan
+                    }
                 )
                 .stashyGroupedBlockRow(index: index, count: configManager.savedServers.count + 1)
             }
@@ -82,10 +78,8 @@ struct ServerListRow: View {
     @ObservedObject private var configManager = ServerConfigManager.shared
     let isActive: Bool
     let isConnected: Bool
-    let isScanning: Bool
     let onConnect: () -> Void
     let onEdit: () -> Void
-    let onScan: () -> Void
 
     var body: some View {
         HStack {

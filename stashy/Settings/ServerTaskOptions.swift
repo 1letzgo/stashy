@@ -113,11 +113,12 @@ enum ServerTaskKind: String, CaseIterable, Identifiable {
 
     var options: [ServerTaskOption] { groups.flatMap(\.options) }
 
-    /// Used when the server has nothing saved for the task: the web UI's own first choice.
-    /// Scan has none (`metadataScan(input: {})` generates nothing, as before).
+    /// Used when the server has nothing saved for the task: the web UI's own first choice
+    /// (`getDefaultScanOptions`, `getDefaultGenerateOptions` and the Auto Tag state in Stash's
+    /// `LibraryTasks.tsx`).
     var fallbackSelection: [String: Bool] {
         switch self {
-        case .scan: return [:]
+        case .scan: return ["scanGenerateCovers": true]
         case .generate: return ["covers": true, "sprites": true, "phashes": true, "previews": true, "markers": true]
         case .autoTag: return ["performers": true, "studios": true, "tags": true]
         }
@@ -233,8 +234,9 @@ enum ServerTaskOptionsStore {
         var result: [ServerTaskKind: [String: Bool]] = [:]
         for kind in ServerTaskKind.allCases {
             let keys = Set(kind.options.map(\.key))
-            func flags(_ raw: Any?) -> [String: Bool] {
-                guard let dict = raw as? [String: Any] else { return [:] }
+            /// nil when the server holds nothing for the task (Stash answers null until it is saved).
+            func flags(_ raw: Any?) -> [String: Bool]? {
+                guard let dict = raw as? [String: Any] else { return nil }
                 var out: [String: Bool] = [:]
                 for (key, value) in dict where keys.contains(key) {
                     switch kind {
@@ -245,25 +247,13 @@ enum ServerTaskOptionsStore {
                 }
                 return out
             }
-            let ui = flags(fromUI[kind.defaultsField])
-            let saved = ui.isEmpty ? flags(fromDefaults[kind.defaultsField]) : ui
-            // Nothing ticked on the server = never chosen there: the web UI's first choice.
-            result[kind] = kind.canStartWithoutFallback(saved) ? saved : kind.fallbackSelection
+            // Stash's web UI (`LibraryTasks.tsx`): what it last used, else the system defaults,
+            // each taken as saved (all off included); only with neither its own first choice.
+            result[kind] = flags(fromUI[kind.defaultsField])
+                ?? flags(fromDefaults[kind.defaultsField])
+                ?? kind.fallbackSelection
         }
         return result
-    }
-
-    /// Remembered selection, else the server's defaults, else the fallback.
-    static func resolvedSelection(_ kind: ServerTaskKind) async -> [String: Bool] {
-        if let saved = saved(kind) { return saved }
-        return await fetchServerDefaults()?[kind] ?? kind.fallbackSelection
-    }
-}
-
-private extension ServerTaskKind {
-    /// Scan keeps an all-off server choice (that is a plain scan); the others need one tick.
-    func canStartWithoutFallback(_ selection: [String: Bool]) -> Bool {
-        self == .scan || options.contains { !$0.isModifier && selection[$0.key] == true }
     }
 }
 

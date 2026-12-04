@@ -111,7 +111,6 @@
   <string name="action_filter_for_arg_is_gone">Le filtre pour %1$s n\'existe plus</string>
   <string name="action_filter_not_found">Filtre introuvable</string>
   <string name="action_generate">Générer</string>
-  <string name="action_generate_heatmaps_and_speeds">Générer cartes thermiques et vitesses</string>
   <string name="action_generate_started_successfully">Génération lancée !</string>
   <string name="action_generate_tag_cover">Générer la couverture de l\'étiquette</string>
   <string name="action_go">OK</string>
@@ -222,8 +221,6 @@
   <string name="action_save_scene">Enregistrer la scène</string>
   <string name="action_save_template">Enregistrer le modèle</string>
   <string name="action_scan">Analyser</string>
-  <string name="action_scan_and_identify">Analyser et identifier</string>
-  <string name="action_scan_library">Analyser la bibliothèque</string>
   <string name="action_select_all">Tout sélectionner</string>
   <string name="action_select_images">Sélectionner des images</string>
   <string name="action_select_menu">Sélectionner…</string>
@@ -446,7 +443,6 @@
   <string name="arg_seconds_short">%1$s s</string>
   <string name="arg_selected_2">%1$s, sélectionné</string>
   <string name="arg_selected_count">%1$s sélectionnés</string>
-  <string name="arg_server_options_applied">%1$s options du serveur appliquées</string>
   <string name="arg_shared_galleries">%1$s galeries en commun</string>
   <string name="arg_shared_gallery">%1$s galerie en commun</string>
   <string name="arg_shared_image">%1$s image en commun</string>
@@ -828,7 +824,6 @@
   <string name="error_build_configuration_request">Impossible de créer la requête de configuration.</string>
   <string name="error_build_generate_request">Impossible de créer la requête de génération.</string>
   <string name="error_build_identify_request">Impossible de créer la requête d\'identification.</string>
-  <string name="error_build_scan_request">Impossible de créer la requête d\'analyse.</string>
   <string name="error_build_your_list">Impossible de créer votre liste</string>
   <string name="error_capture_video_frame">Impossible de capturer l\'image vidéo</string>
   <string name="error_connect_check_address_and_port">Connexion impossible — vérifiez l\'adresse et le port.</string>
@@ -914,7 +909,6 @@
   <string name="error_speech_model_download">Échec du téléchargement du modèle vocal</string>
   <string name="error_start_generate_please_check_your">Impossible de lancer la génération. Vérifiez la configuration de votre serveur.</string>
   <string name="error_start_identify_please_check_your">Impossible de lancer l\'identification. Vérifiez la configuration de votre serveur.</string>
-  <string name="error_start_library_scan_please_check">Impossible de lancer l\'analyse de la bibliothèque. Vérifiez la configuration de votre serveur.</string>
   <string name="error_stashy_plus_products_unavailable">Produits stashy+ indisponibles.</string>
   <string name="error_sync">Échec de la synchronisation</string>
   <string name="error_text_recognition_unavailable">La reconnaissance de texte n’est pas disponible sur cet appareil</string>
@@ -1164,7 +1158,6 @@
   <string name="hint_free_trial_is_for_new">"L\'essai gratuit est réservé aux nouveaux abonnés. À sa fin, l\'abonnement démarre au prix indiqué, sauf résiliation au moins 24 heures avant. "</string>
   <string name="hint_free_trial_is_for_new_subscribers">"L\'essai gratuit est réservé aux nouveaux abonnés. À sa fin, l\'abonnement démarre au prix indiqué, sauf résiliation avant. "</string>
   <string name="hint_full_screen_one_after_another">En plein écran, l\'un après l\'autre. ▲ ▼ parcourir, ◀ ▶ avancer/reculer, clic pour les infos et les modes.</string>
-  <string name="hint_generate_heatmaps_and_speeds_for">Générer des cartes thermiques et vitesses pour les scènes interactives</string>
   <string name="hint_getting_your_library_ready_on">Préparation de votre bibliothèque sur cet appareil…</string>
   <string name="hint_handy_uses_hamp_protocol_oh">The Handy utilise le protocole HAMP. The Oh. utilise le protocole HVP.</string>
   <string name="hint_header_names_may_only_contain">Les noms d\'en-tête ne peuvent contenir que des lettres, des chiffres et - _ . ! # $ \% &amp; \' * + ^ ` | ~</string>
@@ -1205,7 +1198,6 @@
   <string name="hint_login_with_your_stash_credentials">Connectez-vous avec vos identifiants Stash pour récupérer la clé API.</string>
   <string name="hint_love_spouse_2_4g_toys">Les jouets Love Spouse 2.4g utilisent les annonces BLE. Vérifiez que le Bluetooth est activé et que le jouet est en mode appairage/recherche. Tous les jouets à portée réagiront simultanément.</string>
   <string name="hint_match_and_rateme_are_part">Match et RateMe font partie de stashy+.</string>
-  <string name="hint_matches_performer_studio_and_tag">Compare les noms de performeurs, studios et étiquettes aux chemins de fichiers et les ajoute aux scènes, images et galeries. Les noms courts peuvent correspondre par erreur.</string>
   <string name="hint_mini_player_arg_opens_player">Mini-lecteur : %1$s. Ouvre le lecteur</string>
   <string name="hint_missing_from_store_offering_arg">Absent de l\'offre de la boutique : %1$s</string>
   <string name="hint_monthly_yearly_or_lifetime_bought">Mensuel, annuel ou à vie. Vous avez déjà acheté stashy+ avec ce compte Google ou réinstallé l\'app ? Touchez Restaurer les achats.</string>
@@ -1294,7 +1286,6 @@
   <string name="hint_server_configuration_is_missing_or">La configuration du serveur est manquante ou incomplète</string>
   <string name="hint_server_did_not_start_task">Le serveur n\'a pas lancé la tâche.</string>
   <string name="hint_server_has_no_playable_file">Le serveur n\'a aucun fichier lisible pour cette scène (pas de chemin de flux).</string>
-  <string name="hint_server_log_lists_what_would">Le journal du serveur liste ce qui serait supprimé.</string>
   <string name="hint_server_not_reachable_arg_check">Serveur injoignable (%1$s) – vérifiez IP/port/SSL</string>
   <string name="hint_server_not_reachable_check_ip">Serveur injoignable – vérifiez IP/port/SSL</string>
   <string name="hint_servers_and_settings_exported_from">Serveurs et réglages exportés depuis stashy sur un autre appareil (iPhone, iPad, Mac ou Android).</string>
@@ -1501,8 +1492,6 @@
   <string name="lgpl_2_1_or_later">LGPL-2.1 ou ultérieure</string>
   <string name="library">Bibliothèque</string>
   <string name="library_cleanup">Nettoyage de la bibliothèque</string>
-  <string name="library_scan">Analyse de la bibliothèque</string>
-  <string name="library_scan_started_successfully">Analyse de la bibliothèque lancée !</string>
   <string name="license">Licence</string>
   <string name="licensed_to_arg">Sous licence de %1$s</string>
   <string name="license_key">Clé de licence</string>
@@ -1915,7 +1904,6 @@
   <string name="scene_count">Nombre de scènes</string>
   <string name="scene_count_high_low">Nombre de scènes (décroissant)</string>
   <string name="scene_count_low_high">Nombre de scènes (croissant)</string>
-  <string name="scene_covers">Couvertures de scènes</string>
   <string name="scene_cover_updated">Couverture de la scène mise à jour</string>
   <string name="scene_created">Scène créée</string>
   <string name="scene_date">Date de la scène</string>
@@ -1928,7 +1916,6 @@
   <string name="scene_no_descending">N° de scène (décroissant)</string>
   <string name="scenes">Scènes</string>
   <string name="scenes_already_downloaded_are_skipped">Les scènes déjà téléchargées sont ignorées.</string>
-  <string name="scene_scrubber_sprites">Sprites de progression des scènes</string>
   <string name="scenes_filter">Filtre des scènes</string>
   <string name="scenes_forgotten_favorites">Scènes – Favoris oubliés</string>
   <string name="scenes_for_you">Scènes – Pour vous</string>
