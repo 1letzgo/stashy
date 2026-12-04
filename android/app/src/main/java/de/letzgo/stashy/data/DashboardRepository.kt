@@ -159,67 +159,123 @@ data class LibraryCleanupCandidate(val id: String, val name: String, val isUnuse
 
 /** iOS: server tasks of `StashDBViewModel` (~6900–7300) + `LibraryCleanupRepository`. */
 object ServerTasksRepository {
-    private val scanOptionKeys = setOf(
-        "rescan", "scanGenerateCovers", "scanGeneratePreviews", "scanGenerateImagePreviews",
-        "scanGenerateSprites", "scanGeneratePhashes", "scanGenerateImagePhashes",
-        "scanGenerateThumbnails", "scanGenerateClipPreviews",
+    /** iOS `ServerTaskResult`: whether the server took the task, else its own message. */
+    data class TaskResult(val ok: Boolean, val error: String? = null)
+
+    /** iOS `runServerTask` — one task mutation; GraphQL errors come back as the server's text. */
+    suspend fun runTask(mutation: String, input: Map<String, Any?>? = null): TaskResult = try {
+        GraphQL.named(mutation, input?.let { vars("input" to it) })
+        TaskResult(true)
+    } catch (e: GraphQLError.Query) {
+        TaskResult(false, e.serverMessages.joinToString("\n").ifEmpty { e.message })
+    } catch (e: Exception) {
+        TaskResult(false, e.message)
+    }
+
+    /** One job with the chosen options (Scan / Generate / Auto Tag pages, the server row's Scan). */
+    suspend fun start(kind: ServerTaskKind, selection: Map<String, Boolean>): TaskResult =
+        runTask(kind.mutation, kind.input(selection))
+
+    /** Removes database entries whose files are gone. [dryRun] only logs what it would remove. */
+    suspend fun clean(dryRun: Boolean) = runTask("metadataClean", mapOf("dryRun" to dryRun))
+
+    /** Deletes generated files without a database entry (the web UI's defaults: everything). */
+    suspend fun cleanGenerated() = runTask("metadataCleanGenerated", mapOf(
+        "blobFiles" to true, "sprites" to true, "screenshots" to true, "transcodes" to true,
+        "markers" to true, "imageThumbnails" to true, "dryRun" to false,
+    ))
+
+    suspend fun optimiseDatabase() = runTask("optimiseDatabase")
+
+    /** Writes a backup into the server's backup folder; nothing is downloaded. */
+    suspend fun backupDatabase() = runTask("backupDatabase", mapOf("download" to false))
+
+    /** iOS `StashDBViewModel.IdentifyPlan`: what Identify runs with. */
+    data class IdentifyPlan(
+        val sources: List<Source>,
+        val fieldOptions: List<FieldOption>,
+        val setCoverImage: Boolean?,
+        val setOrganized: Boolean?,
+        val skipMultipleMatches: Boolean?,
+        val skipSingleNamePerformers: Boolean?,
+        val includeMalePerformers: Boolean?,
+        val performerGenders: List<String>,
+        /** False when the server has no saved Identify setup and the fallback runs. */
+        val usesServerDefaults: Boolean,
+        val boxNames: List<String>,
+        val input: Map<String, Any?>,
+    ) {
+        data class Source(val name: String, val hasOwnOptions: Boolean)
+        data class FieldOption(val field: String, val strategy: String, val createMissing: Boolean?)
+    }
+
+    private val fallbackIdentifyOptions: Map<String, Any?> = mapOf(
+        "fieldOptions" to listOf(
+            mapOf("field" to "title", "strategy" to "OVERWRITE"),
+            mapOf("field" to "studio", "strategy" to "MERGE", "createMissing" to true),
+            mapOf("field" to "performers", "strategy" to "MERGE", "createMissing" to true),
+            mapOf("field" to "tags", "strategy" to "MERGE", "createMissing" to true),
+        ),
+        "setCoverImage" to true, "setOrganized" to false, "includeMalePerformers" to false,
+        "skipMultipleMatches" to true, "skipSingleNamePerformers" to true,
     )
 
-    /** Scan options saved on the server (`ui.taskDefaults.scan`, else `defaults.scan`). */
-    private suspend fun serverScanOptions(): Map<String, Boolean> {
-        val config = runCatching { GraphQL.named("configurationScanDefaults")["configuration"].obj }.getOrNull() ?: return emptyMap()
-        fun bools(el: kotlinx.serialization.json.JsonElement?): Map<String, Boolean> =
-            el.obj?.filterKeys { it in scanOptionKeys }?.mapNotNull { (k, v) -> v.stringOrNull?.toBooleanStrictOrNull()?.let { k to it } }?.toMap().orEmpty()
-        val fromUI = bools(config["ui"].obj?.get("taskDefaults").obj?.get("scan"))
-        return fromUI.ifEmpty { bools(config["defaults"].obj?.get("scan")) }
-    }
-
-    /** iOS `triggerLibraryScan` — returns the alert message. */
-    suspend fun scan(): Pair<Boolean, String> {
-        val options = serverScanOptions()
-        return try {
-            val job = GraphQL.named("metadataScan", vars("input" to options))["metadataScan"].stringOrNull
-            if (!job.isNullOrEmpty()) {
-                val enabled = options.values.count { it }
-                true to (tr(R.string.library_scan_started_successfully) + if (options.isEmpty()) "" else " (${tr(R.string.arg_server_options_applied, enabled)})")
-            } else false to tr(R.string.error_start_library_scan_please_check)
-        } catch (e: Exception) {
-            false to tr(R.string.error_start_library_scan_please_check)
-        }
-    }
-
-    /** iOS `triggerIdentify` (library-wide, server defaults). */
-    suspend fun identify(): Pair<Boolean, String> {
-        val config = try { GraphQL.named("configuration")["configuration"].obj } catch (e: Exception) {
-            return false to tr(R.string.error_start_identify_please_check_your)
-        }
+    /** The server's saved Identify setup, else every stash-box with the fallback options.
+     *  Throws when the server could not be asked; null without a stash-box. */
+    suspend fun identifyPlan(): IdentifyPlan? {
+        val config = GraphQL.named("configuration")["configuration"].obj
         val boxes = config?.get("general").obj?.get("stashBoxes").arr.orEmpty().mapNotNull { it.obj }
-        if (boxes.isEmpty()) return false to tr(R.string.empty_stash_box_endpoints_configured_on)
+        if (boxes.isEmpty()) return null
+        fun boxName(endpoint: String) = boxes.firstOrNull { it["endpoint"].stringOrNull == endpoint }?.get("name").stringOrNull ?: endpoint
         val identify = config?.get("defaults").obj?.get("identify").obj
         val defaultSources = identify?.get("sources").arr.orEmpty().mapNotNull { it.obj }
-        val sources: List<Map<String, Any?>> = if (defaultSources.isNotEmpty()) {
+        val sources = mutableListOf<IdentifyPlan.Source>()
+        val sourcesInput: List<Map<String, Any?>> = if (defaultSources.isNotEmpty()) {
             defaultSources.mapNotNull { src ->
                 val endpoint = src["source"].obj?.get("stash_box_endpoint").stringOrNull ?: return@mapNotNull null
+                val own = src["options"].obj
+                sources += IdentifyPlan.Source(boxName(endpoint), own != null)
                 buildMap {
                     put("source", mapOf("stash_box_endpoint" to endpoint))
-                    src["options"].obj?.let { put("options", identifyOptions(it)) }
+                    own?.let { put("options", identifyOptions(it)) }
                 }
             }
-        } else boxes.map { mapOf("source" to mapOf("stash_box_endpoint" to it["endpoint"].stringOrNull)) }
-        val options: Any = identify?.get("options").obj?.let { identifyOptions(it) } ?: mapOf(
-            "fieldOptions" to listOf(
-                mapOf("field" to "title", "strategy" to "OVERWRITE"),
-                mapOf("field" to "studio", "strategy" to "MERGE", "createMissing" to true),
-                mapOf("field" to "performers", "strategy" to "MERGE", "createMissing" to true),
-                mapOf("field" to "tags", "strategy" to "MERGE", "createMissing" to true),
-            ),
-            "setCoverImage" to true, "setOrganized" to false, "includeMalePerformers" to false,
-            "skipMultipleMatches" to true, "skipSingleNamePerformers" to true,
+        } else boxes.map { box ->
+            val endpoint = box["endpoint"].stringOrNull.orEmpty()
+            sources += IdentifyPlan.Source(box["name"].stringOrNull ?: endpoint, false)
+            mapOf("source" to mapOf("stash_box_endpoint" to endpoint))
+        }
+        val saved = identify?.get("options").obj
+        val options: Map<String, Any?> = saved?.let { identifyOptions(it) } ?: fallbackIdentifyOptions
+        @Suppress("UNCHECKED_CAST")
+        val fields = (options["fieldOptions"] as? List<Map<String, Any?>>).orEmpty().map {
+            IdentifyPlan.FieldOption(it["field"] as? String ?: "", it["strategy"] as? String ?: "", it["createMissing"] as? Boolean)
+        }
+        @Suppress("UNCHECKED_CAST")
+        val genders = (options["performerGenders"] as? List<String>).orEmpty()
+        return IdentifyPlan(
+            sources = sources,
+            fieldOptions = fields,
+            setCoverImage = options["setCoverImage"] as? Boolean,
+            setOrganized = options["setOrganized"] as? Boolean,
+            skipMultipleMatches = options["skipMultipleMatches"] as? Boolean,
+            skipSingleNamePerformers = options["skipSingleNamePerformers"] as? Boolean,
+            includeMalePerformers = options["includeMalePerformers"] as? Boolean,
+            performerGenders = genders,
+            usesServerDefaults = saved != null || defaultSources.isNotEmpty(),
+            boxNames = boxes.map { it["name"].stringOrNull ?: it["endpoint"].stringOrNull.orEmpty() },
+            input = mapOf("sources" to sourcesInput, "options" to options, "paths" to emptyList<String>()),
         )
-        val names = boxes.joinToString(", ") { it["name"].stringOrNull ?: it["endpoint"].stringOrNull.orEmpty() }
+    }
+
+    /** iOS `triggerIdentify` (library-wide, server defaults) — returns the message. */
+    suspend fun identify(plan: IdentifyPlan? = null): Pair<Boolean, String> {
+        val resolved = plan ?: try { identifyPlan() } catch (e: Exception) {
+            return false to tr(R.string.error_start_identify_please_check_your)
+        } ?: return false to tr(R.string.empty_stash_box_endpoints_configured_on)
         return try {
-            GraphQL.named("metadataIdentify", vars("input" to mapOf("sources" to sources, "options" to options, "paths" to emptyList<String>())))
-            true to tr(R.string.action_identify_started_using_arg, names)
+            GraphQL.named("metadataIdentify", vars("input" to resolved.input))
+            true to tr(R.string.action_identify_started_using_arg, resolved.boxNames.joinToString(", "))
         } catch (e: Exception) {
             false to tr(R.string.error_start_identify_please_check_your)
         }
@@ -242,14 +298,6 @@ object ServerTasksRepository {
         val genders = o["performerGenders"].arr?.mapNotNull { it.stringOrNull }
         if (!genders.isNullOrEmpty()) put("performerGenders", genders)
         else put("includeMalePerformers", o["includeMalePerformers"].stringOrNull?.toBooleanStrictOrNull() ?: false)
-    }
-
-    /** iOS `triggerGenerate` — [flags] are `GenerateMetadataInput` booleans set to true. */
-    suspend fun generate(vararg flags: String): Pair<Boolean, String> = try {
-        GraphQL.named("metadataGenerate", vars("input" to flags.associateWith { true }))
-        true to tr(R.string.action_generate_started_successfully)
-    } catch (e: Exception) {
-        false to tr(R.string.error_start_generate_please_check_your)
     }
 
     /** Running first, then stopping, queued, finished (iOS `fetchJobQueue`). */

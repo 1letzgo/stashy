@@ -79,28 +79,10 @@ private enum class CleanupKind(
     fun counted(count: Int): String = tr(if (count == 1) oneRes else otherRes, count)
 }
 
-/** One Generate task: label, icon, `GenerateMetadataInput` flag, alert title. */
-private data class GenerateTask(val label: String, val icon: ImageVector, val flag: String, val alertTitle: String = label)
-
-private val generateTasks = listOf(
-    GenerateTask(tr(R.string.scene_covers), SFS.photoFill, "covers"),
-    GenerateTask(tr(R.string.video_perceptual_hashes), SFS.numberSquareFill, "phashes"),
-    GenerateTask(tr(R.string.previews), SFS.playRectangleFill, "previews"),
-    GenerateTask(tr(R.string.animated_image_previews), SFS.photoOnRectangle, "imagePreviews"),
-    GenerateTask(tr(R.string.scene_scrubber_sprites), SFS.squareGrid3x3, "sprites"),
-    GenerateTask(tr(R.string.marker_previews), SFS.mappinEllipse, "markers"),
-    GenerateTask(tr(R.string.marker_animated_image_previews), SFS.mappinCircleFill, "markerImagePreviews"),
-    GenerateTask(tr(R.string.marker_screenshots), SFS.cameraFill, "markerScreenshots"),
-    GenerateTask(tr(R.string.transcodes), SFS.filmStack, "transcodes"),
-    GenerateTask(tr(R.string.hint_generate_heatmaps_and_speeds_for), SFS.waveformEcg, "interactiveHeatmapsSpeeds", tr(R.string.action_generate_heatmaps_and_speeds)),
-    GenerateTask(tr(R.string.image_clip_previews), SFS.playRectOnRectFill, "clipPreviews"),
-    GenerateTask(tr(R.string.image_thumbnails), SFS.photoOnRectangle, "imageThumbnails"),
-    GenerateTask(tr(R.string.image_perceptual_hashes), SFS.numberCircleFill, "imagePhashes"),
-)
-
 /**
  * iOS: `ToolsServerView(embedded: true)` — the Settings › Server section: job queue (polled
- * every 2 s), Scan & Identify, Generate, Library Cleanup and the image cache.
+ * every 2 s), the task entries (Scan, Generate, Auto Tag, Identify, Maintenance; each opens its
+ * page in `ServerTaskPages.kt`), Library Cleanup and the image cache.
  */
 @Composable
 fun ServerTasksContent(topPadding: Dp) {
@@ -169,15 +151,12 @@ fun ServerTasksContent(topPadding: Dp) {
                 if (i < jobs.lastIndex) SettingsDivider()
             }
         }
-        settingsSection(header = tr(R.string.action_scan_and_identify), key = "scan") {
-            TaskRow(tr(R.string.action_scan_library), SFS.arrowTriangle2Circle, "scan") { tr(R.string.action_scan_library) to ServerTasksRepository.scan().second }
-            SettingsDivider()
-            TaskRow(tr(R.string.action_identify), SFS.personCropSquare, "identify") { tr(R.string.action_identify) to ServerTasksRepository.identify().second }
-        }
-        settingsSection(header = tr(R.string.action_generate), key = "generate") {
-            generateTasks.forEachIndexed { i, t ->
-                TaskRow(t.label, t.icon, "gen_${t.flag}") { t.alertTitle to ServerTasksRepository.generate(t.flag).second }
-                if (i < generateTasks.lastIndex) SettingsDivider()
+        // Scan, Generate, Auto Tag and Identify each have a page that starts one job with the
+        // chosen options; Maintenance holds the cleanup tasks.
+        settingsSection(header = tr(R.string.tasks), key = "tasks") {
+            ServerTaskEntry.entries.forEachIndexed { i, entry ->
+                NativeListItem(entry.title, supporting = entry.hint, icon = entry.icon, onClick = { entry.open() })
+                if (i < ServerTaskEntry.entries.lastIndex) SettingsDivider()
             }
         }
         settingsSection(header = tr(R.string.library_cleanup), key = "cleanup") {
