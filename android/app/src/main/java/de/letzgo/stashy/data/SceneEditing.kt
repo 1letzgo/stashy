@@ -289,31 +289,46 @@ object SceneEditing {
     }
 
     /**
-     * iOS: `triggerIdentify(sceneIDs:)` — server identify defaults (or all stash-boxes with the
-     * iOS fallback options). Returns `(message, jobId)`; throws with the iOS message on failure.
+     * iOS: `triggerIdentify(sceneIDs:)` — the server's saved Identify setup, else Stash's own
+     * dialog defaults (first stash-box plus the built-in Auto Tag scraper, so it also runs
+     * without a stash-box). Returns `(message, jobId)`; throws with the iOS message on failure.
      */
     suspend fun identify(sceneIds: List<String>): Pair<String, String?> {
         val config = GraphQL.named(IdentifySelectionStore.configurationQuery)["configuration"].obj
-        val boxes = config?.get("general").obj?.get("stashBoxes").arr.orEmpty().mapNotNull { it.obj }
-        if (boxes.isEmpty()) throw GraphQLError.Query(tr(R.string.empty_stash_box_endpoints_configured_on))
-        val identifyDefaults = config?.get("defaults").obj?.get("identify").obj
+            ?: throw GraphQLError.Query(tr(R.string.error_start_identify_please_check_your))
+        val boxes = config["general"].obj?.get("stashBoxes").arr.orEmpty().mapNotNull { it.obj }
+        fun boxName(endpoint: String) = boxes.firstOrNull { it["endpoint"].stringOrNull == endpoint }?.get("name").stringOrNull?.ifEmpty { null } ?: endpoint
+        fun scraperName(id: String) = if (id == StashIdentifyAutoTag.SCRAPER_ID) StashIdentifyAutoTag.NAME else id
+        val identifyDefaults = config["defaults"].obj?.get("identify").obj
         val defaultSources = identifyDefaults?.get("sources").arr.orEmpty().mapNotNull { it.obj }
-        val sources: List<Map<String, Any?>> = if (defaultSources.isNotEmpty()) {
-            defaultSources.mapNotNull { src ->
-                // A stash-box or a scraper (the web UI's Identify can use both).
-                val ref = src["source"].obj
-                val endpoint = ref?.get("stash_box_endpoint").stringOrNull
-                val scraper = ref?.get("scraper_id").stringOrNull
-                val source = when {
-                    endpoint != null -> mapOf("stash_box_endpoint" to endpoint)
-                    scraper != null -> mapOf("scraper_id" to scraper)
-                    else -> return@mapNotNull null
-                }
-                val entry = mutableMapOf<String, Any?>("source" to source)
-                src["options"].obj?.let { entry["options"] = identifyOptions(it) }
-                entry
+        val names = mutableListOf<String>()
+        val sources = mutableListOf<Map<String, Any?>>()
+        defaultSources.forEach { src ->
+            // A stash-box or a scraper (the web UI's Identify can use both).
+            val ref = src["source"].obj
+            val endpoint = ref?.get("stash_box_endpoint").stringOrNull
+            val scraper = ref?.get("scraper_id").stringOrNull
+            val source = when {
+                endpoint != null -> mapOf("stash_box_endpoint" to endpoint).also { names += boxName(endpoint) }
+                scraper != null -> mapOf("scraper_id" to scraper).also { names += scraperName(scraper) }
+                else -> return@forEach
             }
-        } else boxes.map { mapOf("source" to mapOf("stash_box_endpoint" to it["endpoint"].stringOrNull)) }
+            val entry = mutableMapOf<String, Any?>("source" to source)
+            src["options"].obj?.let { entry["options"] = identifyOptions(it) }
+            sources += entry
+        }
+        if (sources.isEmpty()) {
+            // Stash's defaults: the first stash-box, then Auto Tag with its own options.
+            boxes.firstOrNull()?.get("endpoint").stringOrNull?.let { endpoint ->
+                sources += mapOf("source" to mapOf("stash_box_endpoint" to endpoint))
+                names += boxName(endpoint)
+            }
+            sources += mapOf(
+                "source" to mapOf("scraper_id" to StashIdentifyAutoTag.SCRAPER_ID),
+                "options" to mapOf("setOrganized" to false, "skipMultipleMatches" to true, "skipSingleNamePerformers" to true),
+            )
+            names += StashIdentifyAutoTag.NAME
+        }
         val options: Any = identifyDefaults?.get("options").obj?.let { identifyOptions(it) } ?: mapOf(
             "fieldOptions" to listOf(
                 mapOf("field" to "title", "strategy" to "OVERWRITE"),
@@ -321,13 +336,14 @@ object SceneEditing {
                 mapOf("field" to "performers", "strategy" to "MERGE", "createMissing" to true),
                 mapOf("field" to "tags", "strategy" to "MERGE", "createMissing" to true),
             ),
-            "setCoverImage" to true, "setOrganized" to false, "includeMalePerformers" to false,
+            // No performerGenders / includeMalePerformers: every performer, as in Stash's dialog.
+            "setCoverImage" to true, "setOrganized" to false,
             "skipMultipleMatches" to true, "skipSingleNamePerformers" to true,
         )
         val input = mapOf("sources" to sources, "options" to options, "sceneIDs" to sceneIds)
         val jobId = GraphQL.named("metadataIdentify", vars("input" to input))["metadataIdentify"].stringOrNull
-        val names = boxes.joinToString(", ") { it["name"].stringOrNull ?: it["endpoint"].stringOrNull.orEmpty() }
-        val message = if (sceneIds.size == 1) tr(R.string.hint_identify_started_for_this_scene, names) else tr(R.string.action_identify_started_using_arg, names)
+        val joined = names.joinToString(", ")
+        val message = if (sceneIds.size == 1) tr(R.string.hint_identify_started_for_this_scene, joined) else tr(R.string.action_identify_started_using_arg, joined)
         return message to jobId?.takeIf { it.isNotEmpty() }
     }
 

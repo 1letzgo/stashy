@@ -270,8 +270,8 @@ data class IdentifySelection(
     }.toString()
 
     companion object {
-        /** iOS `StashGenderOption.allCases`. */
-        val allGenders = listOf("MALE", "FEMALE", "TRANSGENDER_MALE", "TRANSGENDER_FEMALE", "INTERSEX", "NON_BINARY")
+        /** The order of Stash's web UI (`genderList` in `src/utils/gender.ts`), iOS `IdentifySelection.genderOrder`. */
+        val allGenders = listOf("FEMALE", "MALE", "TRANSGENDER_FEMALE", "TRANSGENDER_MALE", "INTERSEX", "NON_BINARY")
 
         fun fromJson(text: String): IdentifySelection? = runCatching {
             val o = Json.parseToJsonElement(text).jsonObject
@@ -297,8 +297,24 @@ data class IdentifySelection(
     }
 }
 
-/** iOS `IdentifyServerSetup`: every source the server can run, its saved setup (or the
- *  fallback) and what goes through unedited. */
+/** Stash's built-in scraper (`pkg/scraper/autotag.go`: id `builtin_autotag`, name "Auto Tag",
+ *  scrapes scenes by fragment). Every server registers it, so Identify runs without a
+ *  stash-box. iOS `StashIdentifyAutoTag`. */
+object StashIdentifyAutoTag {
+    const val SCRAPER_ID = "builtin_autotag"
+    const val NAME = "Auto Tag"
+    /** The options Stash's Identify dialog gives Auto Tag when nothing is saved
+     *  ("don't set organised by default", `IdentifyDialog.tsx`). */
+    val defaultSourceOptions: JsonObject
+        get() = JsonObject(mapOf(
+            "setOrganized" to JsonPrimitive(false),
+            "skipMultipleMatches" to JsonPrimitive(true),
+            "skipSingleNamePerformers" to JsonPrimitive(true),
+        ))
+}
+
+/** iOS `IdentifyServerSetup`: every source the server can run (Auto Tag among them), its
+ *  saved setup (or Stash's own defaults) and what goes through unedited. */
 class IdentifyServerSetup(
     val sources: List<Source>,
     val defaults: IdentifySelection,
@@ -367,25 +383,30 @@ class IdentifyServerSetup(
         fun boxId(endpoint: String) = "box:$endpoint"
         fun scraperId(id: String) = "scraper:$id"
 
-        /** stashy's setup when the server has none saved (iOS `fallback(sources:)`). */
-        fun fallback(sources: List<Source>) = IdentifySelection(
-            sources = sources.map { IdentifySelection.Source(it.id, it.isStashBox) },
-            fields = mapOf(
-                "title" to IdentifySelection.Field(IdentifyStrategy.Overwrite, false),
-                "studio" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
-                "performers" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
-                "tags" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
-            ),
-            setCoverImage = true, setOrganized = false, skipMultipleMatches = true, skipSingleNamePerformers = true,
-            performerGenders = IdentifySelection.allGenders.filter { it != "MALE" },
-            includeMalePerformers = false,
-        )
+        /** Stash's own Identify dialog when the server has nothing saved (`getDefaultOptions` and
+         *  "default to first stash-box instance only, add auto-tag as well" in
+         *  `IdentifyDialog.tsx`; iOS `fallback(sources:)`): the first stash-box and Auto Tag,
+         *  every performer gender (before 0.31: male performers included). */
+        fun fallback(sources: List<Source>): IdentifySelection {
+            val firstBox = sources.firstOrNull { it.isStashBox }?.id
+            return IdentifySelection(
+                sources = sources.map { IdentifySelection.Source(it.id, it.id == firstBox || it.scraperId == StashIdentifyAutoTag.SCRAPER_ID) },
+                fields = mapOf(
+                    "title" to IdentifySelection.Field(IdentifyStrategy.Overwrite, false),
+                    "studio" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
+                    "performers" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
+                    "tags" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
+                ),
+                setCoverImage = true, setOrganized = false, skipMultipleMatches = true, skipSingleNamePerformers = true,
+                performerGenders = null,
+                includeMalePerformers = true,
+            )
+        }
 
         /** `configuration` JSON plus the scene scrapers (null when they could not be listed).
-         *  Null without a stash-box. */
+         *  Null when there is no source at all. */
         fun make(configuration: JsonObject, scrapers: List<JsonObject>?): IdentifyServerSetup? {
             val boxes = configuration["general"].obj?.get("stashBoxes").arr.orEmpty().mapNotNull { it.obj }
-            if (boxes.isEmpty()) return null
             val identify = configuration["defaults"].obj?.get("identify").obj
             val savedSources = identify?.get("sources").arr.orEmpty().mapNotNull { it.obj }
 
@@ -417,13 +438,19 @@ class IdentifyServerSetup(
                 }
             }
             val orderedIds = ordered.map { it.id }.toSet()
-            val all = ordered + available.filter { it.id !in orderedIds }
+            var all = ordered + available.filter { it.id !in orderedIds }
+            if (all.isEmpty()) return null
+            // Without saved sources Auto Tag starts with the options Stash's dialog gives it.
+            if (ordered.isEmpty()) all = all.map {
+                if (it.scraperId == StashIdentifyAutoTag.SCRAPER_ID) Source(it.id, it.name, null, it.scraperId, StashIdentifyAutoTag.defaultSourceOptions) else it
+            }
 
             val savedOptions = identify?.get("options").obj
             val usesServerSetup = ordered.isNotEmpty() || savedOptions != null
             val defaults = if (usesServerSetup) {
                 val base = savedOptions?.let { selection(it) } ?: fallback(all)
-                // Options saved without sources: Stash would have nothing to run; start like the fallback.
+                // Options saved without sources (or only ones the server no longer has): Stash's
+                // dialog would start empty; stashy starts with Stash's default sources.
                 base.copy(sources = if (ordered.isEmpty()) fallback(all).sources else all.map { IdentifySelection.Source(it.id, it.id in orderedIds) })
             } else fallback(all)
             return IdentifyServerSetup(

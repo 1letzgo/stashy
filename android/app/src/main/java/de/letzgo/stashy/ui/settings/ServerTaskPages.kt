@@ -250,7 +250,7 @@ class ServerIdentifyTaskScreen : Screen {
     private sealed interface LoadState {
         object Loading : LoadState
         object Failed : LoadState
-        object NoStashBox : LoadState
+        object NoSources : LoadState
         class Loaded(val setup: IdentifyServerSetup) : LoadState
     }
 
@@ -268,7 +268,7 @@ class ServerIdentifyTaskScreen : Screen {
             state = LoadState.Loading
             state = try {
                 val setup = IdentifySelectionStore.fetchSetup()
-                if (setup == null) LoadState.NoStashBox else {
+                if (setup == null) LoadState.NoSources else {
                     val saved = IdentifySelectionStore.saved()
                     hasSaved = saved != null
                     selection = saved?.let { setup.aligned(it) } ?: setup.defaults
@@ -309,8 +309,8 @@ class ServerIdentifyTaskScreen : Screen {
                 LoadState.Failed -> settingsSection(key = "failed") {
                     NativeListItem(tr(R.string.hint_server_did_not_start_task), icon = SFS.exclamationTriangleFill, iconTint = p.secondaryText, headlineColor = p.secondaryText)
                 }
-                LoadState.NoStashBox -> settingsSection(key = "none") {
-                    NativeListItem(tr(R.string.empty_stash_box_endpoints_configured_on), icon = SFS.circle, iconTint = p.secondaryText, headlineColor = p.secondaryText)
+                LoadState.NoSources -> settingsSection(key = "none") {
+                    NativeListItem(tr(R.string.empty_identify_sources), icon = SFS.circle, iconTint = p.secondaryText, headlineColor = p.secondaryText)
                 }
                 is LoadState.Loaded -> selection?.let { sel ->
                     identifySections(st.setup, sel, hasSaved, ::update) {
