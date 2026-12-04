@@ -35,7 +35,7 @@ enum ServerTaskEntry: String, CaseIterable, Identifiable {
         case .scan: return tr("hint_task_scan")
         case .generate: return tr("hint_task_generate")
         case .autoTag: return tr("hint_task_auto_tag")
-        case .identify: return tr("hint_task_identify")
+        case .identify: return tr("hint_task_identify_sources")
         case .maintenance: return tr("hint_task_maintenance")
         }
     }
@@ -298,6 +298,9 @@ struct ServerTaskOptionsView: View {
 
 // MARK: - Identify
 
+/// Identify: the sources, field strategies and options it runs with, prefilled from the
+/// server's saved setup (or stashy's fallback), editable, remembered per server on this device
+/// and sent with the job only — the server's saved setup is never changed.
 struct ServerIdentifyTaskView: View {
     @ObservedObject var viewModel: StashDBViewModel
 
@@ -309,17 +312,21 @@ struct ServerIdentifyTaskView: View {
         case loading
         case failed
         case noStashBox
-        case loaded(StashDBViewModel.IdentifyPlan)
+        case loaded(IdentifyServerSetup)
     }
 
     @State private var state: LoadState = .loading
+    @State private var selection: IdentifySelection?
+    @State private var hasSavedSelection = false
     @State private var isStarting = false
     @State private var errorMessage: String?
 
-    private var plan: StashDBViewModel.IdentifyPlan? {
-        if case .loaded(let plan) = state { return plan }
+    private var setup: IdentifyServerSetup? {
+        if case .loaded(let setup) = state { return setup }
         return nil
     }
+
+    private var canStart: Bool { setup != nil && selection?.hasSourceOn == true }
 
     var body: some View {
         List {
@@ -344,15 +351,27 @@ struct ServerIdentifyTaskView: View {
                         .foregroundColor(.secondary)
                         .stashyGroupedSettingsRow()
                 }
-            case .loaded(let plan):
-                planSections(plan)
+            case .loaded(let setup):
+                if let selection {
+                    sourceSection(setup, selection)
+                    fieldSection(selection)
+                    optionSection(setup, selection)
+                    if StashServerCapabilities.supports031 {
+                        genderSection(selection)
+                    }
+                    resetSection(setup)
+                }
             }
         }
         .stashySettingsList()
         .applyAppBackground()
         .stashySettingsDetailChrome(tr("action_identify"))
         .safeAreaInset(edge: .bottom) {
-            ServerTaskStartBar(canStart: plan != nil, isStarting: isStarting, note: nil) { start() }
+            ServerTaskStartBar(
+                canStart: canStart,
+                isStarting: isStarting,
+                note: setup != nil && !canStart ? tr("hint_turn_on_one_source") : nil
+            ) { start() }
         }
         .alert(tr("action_identify"), isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button(tr("ok"), role: .cancel) { }
@@ -362,131 +381,217 @@ struct ServerIdentifyTaskView: View {
         .task(id: configManager.activeConfig?.id) { await load() }
     }
 
+    // MARK: Sections
+
     @ViewBuilder
-    private func planSections(_ plan: StashDBViewModel.IdentifyPlan) -> some View {
+    private func sourceSection(_ setup: IdentifyServerSetup, _ selection: IdentifySelection) -> some View {
         Section {
             stashyScrollingSectionHeader(tr("identify_sources"))
-            ForEach(Array(plan.sources.enumerated()), id: \.offset) { index, source in
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(source.name).foregroundColor(.primary)
-                        if source.hasOwnOptions {
-                            Text(tr("hint_source_has_own_options"))
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                } icon: {
-                    Image(systemName: "server.rack")
-                        .foregroundColor(appearance.tintColor)
-                        .frame(width: 24, alignment: .center)
-                }
-                .stashyGroupedBlockRow(index: index, count: plan.sources.count)
-            }
-        }
-
-        let fields = plan.options.fieldOptions ?? []
-        if !fields.isEmpty {
-            Section {
-                stashyScrollingSectionHeader(tr("identify_fields"))
-                ForEach(Array(fields.enumerated()), id: \.offset) { index, field in
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(Self.fieldTitle(field.field)).foregroundColor(.primary)
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(Self.strategyTitle(field.strategy)).foregroundColor(.secondary)
-                            if field.createMissing == true {
-                                Text(tr("hint_creates_missing_entries"))
+            ForEach(Array(selection.sources.enumerated()), id: \.element.id) { index, choice in
+                if let source = setup.source(choice.id) {
+                    Toggle(isOn: Binding(
+                        get: { choice.on },
+                        set: { isOn in update { $0.sources[index].on = isOn } }
+                    )) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(source.name).foregroundColor(.primary)
+                                Text(source.isStashBox ? tr("identify_source_stash_box") : tr("identify_source_scraper"))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
+                                if source.ownOptions != nil {
+                                    Text(tr("hint_source_has_own_options"))
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
                             }
+                        } icon: {
+                            Image(systemName: source.isStashBox ? "server.rack" : "doc.text.magnifyingglass")
+                                .foregroundColor(appearance.tintColor)
+                                .frame(width: 24, alignment: .center)
                         }
                     }
-                    .stashyGroupedBlockRow(index: index, count: fields.count)
+                    .toggleStyle(.switch)
+                    .tint(appearance.tintColor)
+                    .padding(.vertical, 2)
+                    .stashyGroupedBlockRow(index: index, count: selection.sources.count)
                 }
             }
+            stashyScrollingSectionFooter(tr("hint_identify_sources_order"))
         }
+    }
 
-        let flags = optionRows(plan.options)
+    @ViewBuilder
+    private func fieldSection(_ selection: IdentifySelection) -> some View {
+        let fields = IdentifyField.all
+        Section {
+            stashyScrollingSectionHeader(tr("identify_fields"))
+            ForEach(Array(fields.enumerated()), id: \.element.id) { index, field in
+                let value = selection.field(field.key)
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker(selection: Binding(
+                        get: { value.strategy },
+                        set: { strategy in
+                            update { current in
+                                let createMissing = current.field(field.key).createMissing
+                                current.fields[field.key] = .init(strategy: strategy, createMissing: createMissing)
+                            }
+                        }
+                    )) {
+                        ForEach(IdentifyStrategy.allCases) { strategy in
+                            Text(strategy.title).tag(strategy)
+                        }
+                    } label: {
+                        Text(tr(field.titleKey)).foregroundColor(.primary)
+                    }
+                    .pickerStyle(.menu)
+                    .tint(appearance.tintColor)
+                    if field.canCreateMissing && value.strategy != .ignore {
+                        Toggle(tr("create_missing"), isOn: Binding(
+                            get: { value.createMissing },
+                            set: { isOn in
+                                update { current in
+                                    let strategy = current.field(field.key).strategy
+                                    current.fields[field.key] = .init(strategy: strategy, createMissing: isOn)
+                                }
+                            }
+                        ))
+                        .toggleStyle(.switch)
+                        .tint(appearance.tintColor)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    }
+                }
+                .padding(.vertical, 2)
+                .stashyGroupedBlockRow(index: index, count: fields.count)
+            }
+            stashyScrollingSectionFooter(tr("hint_identify_fields_default"))
+        }
+    }
+
+    @ViewBuilder
+    private func optionSection(_ setup: IdentifyServerSetup, _ selection: IdentifySelection) -> some View {
+        let rows: [(key: String, path: WritableKeyPath<IdentifySelection, Bool>)] = {
+            var rows: [(key: String, path: WritableKeyPath<IdentifySelection, Bool>)] = [
+                ("set_cover_image", \.setCoverImage),
+                ("set_organized_flag", \.setOrganized),
+                ("skip_multiple_matches", \.skipMultipleMatches),
+                ("skip_single_name_performers", \.skipSingleNamePerformers),
+            ]
+            if !StashServerCapabilities.supports031 {
+                rows.append(("include_male_performers", \.includeMalePerformers))
+            }
+            return rows
+        }()
         Section {
             stashyScrollingSectionHeader(tr("options"))
-            ForEach(Array(flags.enumerated()), id: \.offset) { index, row in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(row.title).foregroundColor(.primary)
-                    Spacer()
-                    Text(row.value)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.trailing)
-                }
-                .stashyGroupedBlockRow(index: index, count: flags.count)
+            ForEach(Array(rows.enumerated()), id: \.element.key) { index, row in
+                Toggle(tr(row.key), isOn: Binding(
+                    get: { selection[keyPath: row.path] },
+                    set: { isOn in update { $0[keyPath: row.path] = isOn } }
+                ))
+                .toggleStyle(.switch)
+                .tint(appearance.tintColor)
+                .stashyGroupedBlockRow(index: index, count: rows.count)
             }
-            stashyScrollingSectionFooter(plan.usesServerDefaults
-                ? tr("hint_identify_uses_server_setup")
-                : tr("hint_identify_uses_fallback_setup"))
+            if setup.skipMultipleMatchTag != nil || setup.skipSingleNamePerformerTag != nil {
+                stashyScrollingSectionFooter(tr("hint_identify_skip_tags_from_server"))
+            }
         }
     }
 
-    private func optionRows(_ options: StashIdentifyOptions) -> [(title: String, value: String)] {
-        func onOff(_ value: Bool?) -> String { value == true ? tr("on") : tr("off") }
-        var rows: [(title: String, value: String)] = [
-            (tr("set_cover_image"), onOff(options.setCoverImage)),
-            (tr("set_organized_flag"), onOff(options.setOrganized)),
-            (tr("skip_multiple_matches"), onOff(options.skipMultipleMatches)),
-            (tr("skip_single_name_performers"), onOff(options.skipSingleNamePerformers)),
-        ]
-        if let genders = options.performerGenders, !genders.isEmpty {
-            let names = genders.map { StashGenderOption(rawValue: $0)?.label ?? $0 }
-            rows.append((title: tr("performer_genders"), value: names.joined(separator: ", ")))
-        } else {
-            rows.append((title: tr("include_male_performers"), value: onOff(options.includeMalePerformers)))
-        }
-        return rows
-    }
-
-    /// Stash field names with a key of their own; others are shown as the server names them.
-    private static func fieldTitle(_ field: String) -> String {
-        switch field {
-        case "title": return tr("title")
-        case "date": return tr("date")
-        case "details": return tr("details")
-        case "code": return tr("code")
-        case "director": return tr("director")
-        case "studio": return tr("studio")
-        case "performers": return tr("performers")
-        case "tags": return tr("tags")
-        case "url", "urls": return tr("scene_urls")
-        default: return field.replacingOccurrences(of: "_", with: " ").capitalized
+    @ViewBuilder
+    private func genderSection(_ selection: IdentifySelection) -> some View {
+        let genders = StashGenderOption.allCases
+        let ticked = selection.performerGenders ?? IdentifySelection.allGenders
+        Section {
+            stashyScrollingSectionHeader(tr("performer_genders"))
+            ForEach(Array(genders.enumerated()), id: \.element.id) { index, gender in
+                let isOn = ticked.contains(gender.rawValue)
+                Toggle(gender.label, isOn: Binding(
+                    get: { isOn },
+                    set: { on in update { $0.performerGenders = Self.genders(ticked, gender.rawValue, on: on) } }
+                ))
+                .toggleStyle(.switch)
+                .tint(appearance.tintColor)
+                // Stash reads an empty list as "everyone": the last one stays on.
+                .disabled(isOn && ticked.count == 1)
+                .stashyGroupedBlockRow(index: index, count: genders.count)
+            }
+            stashyScrollingSectionFooter(tr("hint_identify_genders"))
         }
     }
 
-    private static func strategyTitle(_ strategy: String) -> String {
-        switch strategy.uppercased() {
-        case "IGNORE": return tr("strategy_ignore")
-        case "MERGE": return tr("action_merge")
-        case "OVERWRITE": return tr("strategy_overwrite")
-        default: return strategy
+    @ViewBuilder
+    private func resetSection(_ setup: IdentifyServerSetup) -> some View {
+        Section {
+            Button {
+                IdentifySelectionStore.clear()
+                hasSavedSelection = false
+                selection = setup.defaults
+            } label: {
+                Label(tr("action_reset_to_server_defaults"), systemImage: "arrow.uturn.backward")
+                    .foregroundColor(hasSavedSelection ? appearance.tintColor : .secondary)
+            }
+            .buttonStyle(.borderless)
+            .disabled(!hasSavedSelection)
+            .stashyGroupedSettingsRow()
+            stashyScrollingSectionFooter(setup.usesServerSetup
+                ? tr("hint_identify_prefilled_from_server")
+                : tr("hint_identify_prefilled_fallback"))
         }
+    }
+
+    // MARK: Actions
+
+    /// All genders ticked = nil: Stash then also adds performers without a gender.
+    private static func genders(_ ticked: [String], _ gender: String, on: Bool) -> [String]? {
+        var next = ticked.filter { $0 != gender }
+        if on { next.append(gender) }
+        let ordered = IdentifySelection.allGenders.filter(next.contains)
+        return ordered.count == IdentifySelection.allGenders.count ? nil : ordered
+    }
+
+    private func update(_ change: (inout IdentifySelection) -> Void) {
+        guard var next = selection else { return }
+        change(&next)
+        selection = next
+        IdentifySelectionStore.save(next)
+        hasSavedSelection = true
     }
 
     private func load() async {
         state = .loading
-        switch await viewModel.fetchIdentifyPlan() {
-        case .success(let plan?): state = .loaded(plan)
-        case .success(nil): state = .noStashBox
-        case .failure: state = .failed
+        switch await IdentifySelectionStore.fetchSetup() {
+        case .failure:
+            state = .failed
+        case .success(nil):
+            state = .noStashBox
+        case .success(let setup?):
+            if let saved = IdentifySelectionStore.saved() {
+                selection = setup.aligned(saved)
+                hasSavedSelection = true
+            } else {
+                selection = setup.defaults
+                hasSavedSelection = false
+            }
+            state = .loaded(setup)
         }
     }
 
     private func start() {
-        guard plan != nil, !isStarting else { return }
+        guard let setup, let selection, canStart, !isStarting else { return }
         isStarting = true
-        viewModel.triggerIdentify { success, message, _ in
+        let input = setup.input(for: selection)
+        let names = setup.names(for: selection).joined(separator: ", ")
+        Task {
+            let result = await viewModel.runServerTask("metadataIdentify", field: "metadataIdentify", input: input)
             isStarting = false
-            if success {
-                ToastManager.shared.show(message)
+            if result.ok {
+                ToastManager.shared.show(tr("action_identify_started_using_arg", names))
                 dismiss()
             } else {
-                errorMessage = message
+                errorMessage = result.error ?? tr("error_start_identify_please_check_your")
             }
         }
     }

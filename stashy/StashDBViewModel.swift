@@ -7192,7 +7192,13 @@ class StashDBViewModel: ObservableObject {
     }
     
     // MARK: - Library Actions
-    
+
+    /// `configuration` reads the identify option `performerGenders`, which Stash only knows
+    /// from 0.31; older servers would reject the whole query over it.
+    static var configurationQueryName: String {
+        StashServerCapabilities.supports031 ? "configuration" : "configurationLegacy"
+    }
+
     static func identifyOptionsDict(_ opts: StashIdentifyOptions) -> [String: Any] {
         var dict: [String: Any] = [:]
         if let fieldOptions = opts.fieldOptions {
@@ -7204,11 +7210,13 @@ class StashDBViewModel: ObservableObject {
         }
         if let v = opts.setCoverImage { dict["setCoverImage"] = v }
         if let v = opts.setOrganized { dict["setOrganized"] = v }
-        // performerGenders (newer API) takes precedence over includeMalePerformers (legacy)
+        // performerGenders (Stash 0.31) takes precedence over includeMalePerformers (legacy).
+        // Only what is set: an unset value means Stash's default (every performer), so it
+        // must not turn into `false`.
         if let genders = opts.performerGenders, !genders.isEmpty {
             dict["performerGenders"] = genders
-        } else {
-            dict["includeMalePerformers"] = opts.includeMalePerformers ?? false
+        } else if let includeMale = opts.includeMalePerformers {
+            dict["includeMalePerformers"] = includeMale
         }
         if let v = opts.skipMultipleMatches { dict["skipMultipleMatches"] = v }
         if let v = opts.skipMultipleMatchTag { dict["skipMultipleMatchTag"] = v }
@@ -7265,13 +7273,24 @@ class StashDBViewModel: ObservableObject {
         var sourcesInput: [[String: Any]] = []
         if let defaultSources = identifyDefaults?.sources, !defaultSources.isEmpty {
             for src in defaultSources {
-                guard let endpoint = src.source?.stash_box_endpoint else { continue }
-                var entry: [String: Any] = ["source": ["stash_box_endpoint": endpoint]]
+                // A stash-box or a scraper (the web UI's Identify can use both).
+                let ref: [String: Any]
+                let name: String
+                if let endpoint = src.source?.stash_box_endpoint {
+                    ref = ["stash_box_endpoint": endpoint]
+                    name = boxName(endpoint)
+                } else if let scraperId = src.source?.scraper_id {
+                    ref = ["scraper_id": scraperId]
+                    name = scraperId
+                } else {
+                    continue
+                }
+                var entry: [String: Any] = ["source": ref]
                 if let opts = src.options {
                     entry["options"] = identifyOptionsDict(opts)
                 }
                 sourcesInput.append(entry)
-                sources.append(.init(name: boxName(endpoint), endpoint: endpoint, hasOwnOptions: src.options != nil))
+                sources.append(.init(name: name, endpoint: ref["stash_box_endpoint"] as? String ?? "", hasOwnOptions: src.options != nil))
             }
         } else {
             for box in boxes {
@@ -7290,23 +7309,11 @@ class StashDBViewModel: ObservableObject {
         )
     }
 
-    /// The Identify setup of the active server, for showing before it runs.
-    /// `.failure` when the server could not be asked; `.success(nil)` without stash-boxes.
-    func fetchIdentifyPlan() async -> Result<IdentifyPlan?, Error> {
-        let query = GraphQLQueries.loadQuery(named: "configuration")
-        do {
-            let response: StashConfigurationResponse = try await GraphQLClient.shared.execute(query: query, variables: [:])
-            return .success(Self.identifyPlan(from: response.data?.configuration))
-        } catch {
-            return .failure(error)
-        }
-    }
-
     /// Starts Identify with server defaults. Pass `sceneIDs` to scope to those scenes; omit for library-wide.
     /// Completion: `(success, message, jobId)` — `jobId` can be polled via ``waitForJob``.
     func triggerIdentify(sceneIDs: [String]? = nil, completion: @escaping (Bool, String, String?) -> Void) {
         // Step 1: fetch configured stash-box endpoints from server
-        let configQuery = GraphQLQueries.loadQuery(named: "configuration")
+        let configQuery = GraphQLQueries.loadQuery(named: Self.configurationQueryName)
         let configBody: [String: Any] = ["query": configQuery]
         guard let configData = try? JSONSerialization.data(withJSONObject: configBody),
               let configString = String(data: configData, encoding: .utf8) else {
@@ -9421,6 +9428,7 @@ struct StashIdentifySource: Codable {
 struct StashIdentifySourceRef: Codable {
     let stash_box_endpoint: String?
     let stash_box_index: Int?
+    let scraper_id: String?
 }
 struct StashIdentifyOptions: Codable {
     let fieldOptions: [StashIdentifyFieldOption]?

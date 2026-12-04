@@ -2270,7 +2270,6 @@
     <string name="hint_task_scan">Finds new, changed and missing files in the library folders.</string>
     <string name="hint_task_generate">Creates covers, previews, sprites and other files for the library in one run.</string>
     <string name="hint_task_auto_tag">Adds performers, studios and tags whose names appear in file paths.</string>
-    <string name="hint_task_identify">Fills in scene details from the stash-box sources set up on the server.</string>
     <string name="hint_task_maintenance">Cleans up the database and generated files, optimizes and backs up the database.</string>
     <string name="hint_option_covers">A still image of each scene, taken from its video.</string>
     <string name="hint_option_video_previews">A short clip of each scene, played on its card.</string>
@@ -2295,9 +2294,6 @@
     <string name="hint_task_options_remembered">Your choice is kept for this server on this device. Reset brings back what the server has saved.</string>
     <string name="hint_turn_on_one_option_to_start">Turn on at least one option to start.</string>
     <string name="hint_source_has_own_options">Uses options of its own</string>
-    <string name="hint_creates_missing_entries">Creates missing entries</string>
-    <string name="hint_identify_uses_server_setup">Runs with the sources and options saved on the server. Change them in Stash under Settings › Tasks › Identify.</string>
-    <string name="hint_identify_uses_fallback_setup">The server has no Identify setup saved, so every stash-box runs with these options. Set it up in Stash under Settings › Tasks › Identify.</string>
     <string name="confirm_optimize_database">Optimize the database?</string>
     <string name="hint_optimize_database_locks">Stash compacts its database and updates its statistics. While it runs the database can be locked, so the server may answer slowly or not at all.</string>
     <string name="action_optimize">Optimize</string>
@@ -2306,4 +2302,15 @@
     <string name="action_back_up">Back Up</string>
     <string name="hint_dry_run_queued">Added to the server\'s job queue. The server log will list what would be removed.</string>
     <string name="hint_auto_tag_confirm_arg">Matches names against file paths and adds them to scenes, images and galleries. Short names can match by mistake.\n\nRuns for:\n%1$s</string>
+    <string name="hint_task_identify_sources">Fills in scene details from stash-box and scraper sources.</string>
+    <string name="identify_source_stash_box">stash-box</string>
+    <string name="identify_source_scraper">Scraper</string>
+    <string name="hint_identify_sources_order">Sources run from top to bottom; the first one that finds a match is used.</string>
+    <string name="hint_turn_on_one_source">Turn on at least one source to start.</string>
+    <string name="create_missing">Create missing</string>
+    <string name="hint_identify_fields_default">Every field is sent with the strategy shown. A field the server\'s setup leaves out starts as Merge without creating anything, which is what Stash does with it.</string>
+    <string name="hint_identify_skip_tags_from_server">Skipped scenes are tagged with the tags set in the server\'s setup.</string>
+    <string name="hint_identify_genders">Only performers with a ticked gender are added. With every gender ticked, performers without a gender are added too.</string>
+    <string name="hint_identify_prefilled_from_server">Starts from the setup saved on the server. Your changes are kept for this server on this device and sent with the job; the server\'s saved setup stays as it is.</string>
+    <string name="hint_identify_prefilled_fallback">The server has no Identify setup saved, so this starts with every stash-box and stashy\'s default options. Your changes are kept for this server on this device.</string>
 </resources>

@@ -1,0 +1,10 @@
+# Scene scrapers; Identify can use those that scrape by fragment (as Stash's Identify dialog).
+query ListSceneScrapers {
+  listScrapers(types: [SCENE]) {
+    id
+    name
+    scene {
+      supported_scrapes
+    }
+  }
+}

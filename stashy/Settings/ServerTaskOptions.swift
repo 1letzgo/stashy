@@ -257,4 +257,343 @@ enum ServerTaskOptionsStore {
     }
 }
 
+// MARK: - Identify
+
+/// A scene field Identify can set, as Stash's own Identify dialog lists them
+/// (`sceneFields` in `IdentifyDialog/constants.ts`). Android: `IdentifyField`.
+struct IdentifyField: Identifiable {
+    let key: String
+    let titleKey: String
+    /// Studio, performers and tags: Stash can create what does not exist yet.
+    var canCreateMissing = false
+    /// `production_date` arrived with Stash 0.32.
+    var needsStash032 = false
+
+    var id: String { key }
+
+    static var all: [IdentifyField] {
+        [
+            IdentifyField(key: "title", titleKey: "title"),
+            IdentifyField(key: "code", titleKey: "scene_code"),
+            IdentifyField(key: "date", titleKey: "date"),
+            IdentifyField(key: "production_date", titleKey: "production_date", needsStash032: true),
+            IdentifyField(key: "director", titleKey: "director"),
+            IdentifyField(key: "details", titleKey: "details"),
+            IdentifyField(key: "url", titleKey: "scene_urls"),
+            IdentifyField(key: "studio", titleKey: "studio", canCreateMissing: true),
+            IdentifyField(key: "performers", titleKey: "performers", canCreateMissing: true),
+            IdentifyField(key: "tags", titleKey: "tags", canCreateMissing: true),
+            IdentifyField(key: "stash_ids", titleKey: "stash_ids"),
+        ].filter { !$0.needsStash032 || StashServerCapabilities.supports032 }
+    }
+}
+
+/// Stash's `IdentifyFieldStrategy`.
+enum IdentifyStrategy: String, CaseIterable, Codable, Identifiable {
+    case ignore = "IGNORE"
+    case merge = "MERGE"
+    case overwrite = "OVERWRITE"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .ignore: return tr("strategy_ignore")
+        case .merge: return tr("action_merge")
+        case .overwrite: return tr("strategy_overwrite")
+        }
+    }
+}
+
+/// What the Identify page shows and edits, and what the job sends (with the pass-through
+/// parts of `IdentifyServerSetup`). Stored per server as JSON, same shape on Android.
+struct IdentifySelection: Codable, Equatable {
+    struct Source: Codable, Equatable {
+        /// `box:<endpoint>` or `scraper:<id>`.
+        var id: String
+        var on: Bool
+    }
+
+    struct Field: Codable, Equatable {
+        var strategy: IdentifyStrategy
+        var createMissing: Bool
+    }
+
+    /// In the order they run; only the first source with a match is used.
+    var sources: [Source]
+    var fields: [String: Field]
+    var setCoverImage: Bool
+    var setOrganized: Bool
+    var skipMultipleMatches: Bool
+    var skipSingleNamePerformers: Bool
+    /// Stash 0.31+. nil = every performer, also those without a gender.
+    var performerGenders: [String]?
+    /// Before 0.31.
+    var includeMalePerformers: Bool
+
+    /// A field without its own setting runs in Stash as Merge, creating nothing.
+    func field(_ key: String) -> Field {
+        fields[key] ?? Field(strategy: .merge, createMissing: false)
+    }
+
+    var hasSourceOn: Bool { sources.contains(where: \.on) }
+
+    static let allGenders = StashGenderOption.allCases.map(\.rawValue)
+}
+
+/// The server's side of Identify: every source it can run (stash-boxes and fragment
+/// scrapers), its saved setup (or stashy's fallback) and what goes through unedited.
+struct IdentifyServerSetup {
+    struct Source: Identifiable {
+        let id: String
+        let name: String
+        let stashBoxEndpoint: String?
+        let scraperId: String?
+        /// Options the server's setup gives this source. Sent unchanged, never edited.
+        let ownOptions: [String: Any]?
+
+        var isStashBox: Bool { stashBoxEndpoint != nil }
+
+        var sourceInput: [String: Any] {
+            if let stashBoxEndpoint { return ["stash_box_endpoint": stashBoxEndpoint] }
+            return ["scraper_id": scraperId ?? ""]
+        }
+    }
+
+    let sources: [Source]
+    /// The server's saved setup as a selection, or the fallback.
+    let defaults: IdentifySelection
+    let usesServerSetup: Bool
+    /// Tags for skipped scenes, from the server's setup; passed through.
+    let skipMultipleMatchTag: String?
+    let skipSingleNamePerformerTag: String?
+
+    static func boxID(_ endpoint: String) -> String { "box:\(endpoint)" }
+    static func scraperID(_ id: String) -> String { "scraper:\(id)" }
+
+    func source(_ id: String) -> Source? { sources.first { $0.id == id } }
+
+    /// A remembered selection lined up with today's sources: known ones keep their place and
+    /// switch, new ones come last and off, vanished ones go.
+    func aligned(_ selection: IdentifySelection) -> IdentifySelection {
+        var result = selection
+        let known = Set(sources.map(\.id))
+        result.sources = selection.sources.filter { known.contains($0.id) }
+        let listed = Set(result.sources.map(\.id))
+        result.sources += sources.filter { !listed.contains($0.id) }.map { .init(id: $0.id, on: false) }
+        return result
+    }
+
+    /// `IdentifyMetadataInput` for the whole library: exactly the selection, every field
+    /// with its strategy, plus the pass-through parts.
+    func input(for selection: IdentifySelection) -> [String: Any] {
+        let sourcesInput: [[String: Any]] = selection.sources.filter(\.on).compactMap { choice in
+            guard let source = source(choice.id) else { return nil }
+            var entry: [String: Any] = ["source": source.sourceInput]
+            if let own = source.ownOptions { entry["options"] = own }
+            return entry
+        }
+        var options: [String: Any] = [
+            "fieldOptions": IdentifyField.all.map { field -> [String: Any] in
+                let value = selection.field(field.key)
+                var entry: [String: Any] = ["field": field.key, "strategy": value.strategy.rawValue]
+                if field.canCreateMissing {
+                    entry["createMissing"] = value.strategy != .ignore && value.createMissing
+                }
+                return entry
+            },
+            "setCoverImage": selection.setCoverImage,
+            "setOrganized": selection.setOrganized,
+            "skipMultipleMatches": selection.skipMultipleMatches,
+            "skipSingleNamePerformers": selection.skipSingleNamePerformers,
+        ]
+        if StashServerCapabilities.supports031 {
+            if let genders = selection.performerGenders, !genders.isEmpty {
+                options["performerGenders"] = genders
+            }
+        } else {
+            options["includeMalePerformers"] = selection.includeMalePerformers
+        }
+        if selection.skipMultipleMatches, let tag = skipMultipleMatchTag {
+            options["skipMultipleMatchTag"] = tag
+        }
+        if selection.skipSingleNamePerformers, let tag = skipSingleNamePerformerTag {
+            options["skipSingleNamePerformerTag"] = tag
+        }
+        return ["sources": sourcesInput, "options": options, "paths": [String]()]
+    }
+
+    /// Names of the sources that run, for the started message.
+    func names(for selection: IdentifySelection) -> [String] {
+        selection.sources.filter(\.on).compactMap { source($0.id)?.name }
+    }
+
+    // MARK: Building from the server's answer
+
+    /// stashy's setup when the server has none saved: every stash-box, title overwritten,
+    /// studio / performers / tags merged and created, male performers left out.
+    static func fallback(sources: [Source]) -> IdentifySelection {
+        IdentifySelection(
+            sources: sources.map { .init(id: $0.id, on: $0.isStashBox) },
+            fields: [
+                "title": .init(strategy: .overwrite, createMissing: false),
+                "studio": .init(strategy: .merge, createMissing: true),
+                "performers": .init(strategy: .merge, createMissing: true),
+                "tags": .init(strategy: .merge, createMissing: true),
+            ],
+            setCoverImage: true,
+            setOrganized: false,
+            skipMultipleMatches: true,
+            skipSingleNamePerformers: true,
+            performerGenders: IdentifySelection.allGenders.filter { $0 != StashGenderOption.male.rawValue },
+            includeMalePerformers: false
+        )
+    }
+
+    /// `configuration` JSON (`defaults.identify`, `general.stashBoxes`) plus the scene
+    /// scrapers (nil when they could not be listed). nil without a stash-box.
+    static func make(configuration: [String: Any], scrapers: [[String: Any]]?) -> IdentifyServerSetup? {
+        let boxes = ((configuration["general"] as? [String: Any])?["stashBoxes"] as? [[String: Any]]) ?? []
+        guard !boxes.isEmpty else { return nil }
+        let identify = (configuration["defaults"] as? [String: Any])?["identify"] as? [String: Any]
+        let savedSources = (identify?["sources"] as? [[String: Any]]) ?? []
+
+        // Everything the server can identify with, in the web UI's order: stash-boxes, then
+        // scrapers that scrape by fragment.
+        var available: [Source] = boxes.compactMap { box in
+            guard let endpoint = box["endpoint"] as? String else { return nil }
+            let name = (box["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? endpoint
+            return Source(id: boxID(endpoint), name: name, stashBoxEndpoint: endpoint, scraperId: nil, ownOptions: nil)
+        }
+        for scraper in scrapers ?? [] {
+            guard let id = scraper["id"] as? String,
+                  let supported = (scraper["scene"] as? [String: Any])?["supported_scrapes"] as? [String],
+                  supported.contains("FRAGMENT") else { continue }
+            available.append(Source(id: scraperID(id), name: (scraper["name"] as? String) ?? id, stashBoxEndpoint: nil, scraperId: id, ownOptions: nil))
+        }
+
+        // The saved sources first, in their order and with their own options.
+        var ordered: [Source] = []
+        for saved in savedSources {
+            let ref = saved["source"] as? [String: Any]
+            let own = (saved["options"] as? [String: Any]).map(withoutNulls)
+            if let endpoint = ref?["stash_box_endpoint"] as? String,
+               let match = available.first(where: { $0.stashBoxEndpoint == endpoint }) {
+                ordered.append(Source(id: match.id, name: match.name, stashBoxEndpoint: endpoint, scraperId: nil, ownOptions: own))
+            } else if let scraperId = ref?["scraper_id"] as? String {
+                // Kept even when the scraper list could not be read: the server set it up.
+                let name = available.first(where: { $0.scraperId == scraperId })?.name ?? scraperId
+                ordered.append(Source(id: scraperID(scraperId), name: name, stashBoxEndpoint: nil, scraperId: scraperId, ownOptions: own))
+            }
+        }
+        let orderedIDs = Set(ordered.map(\.id))
+        let all = ordered + available.filter { !orderedIDs.contains($0.id) }
+
+        let savedOptions = identify?["options"] as? [String: Any]
+        let usesServerSetup = !ordered.isEmpty || savedOptions != nil
+        var defaults: IdentifySelection
+        if usesServerSetup {
+            defaults = savedOptions.map(selection(from:)) ?? fallback(sources: all)
+            defaults.sources = all.map { .init(id: $0.id, on: orderedIDs.contains($0.id)) }
+            // Options saved without sources: Stash would have nothing to run; start like the fallback.
+            if ordered.isEmpty { defaults.sources = fallback(sources: all).sources }
+        } else {
+            defaults = fallback(sources: all)
+        }
+        return IdentifyServerSetup(
+            sources: all,
+            defaults: defaults,
+            usesServerSetup: usesServerSetup,
+            skipMultipleMatchTag: (savedOptions?["skipMultipleMatchTag"] as? String).flatMap { $0.isEmpty ? nil : $0 },
+            skipSingleNamePerformerTag: (savedOptions?["skipSingleNamePerformerTag"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        )
+    }
+
+    /// Saved options as a selection, with Stash's own defaults for what is not set.
+    private static func selection(from options: [String: Any]) -> IdentifySelection {
+        var fields: [String: IdentifySelection.Field] = [:]
+        for entry in (options["fieldOptions"] as? [[String: Any]]) ?? [] {
+            guard let key = entry["field"] as? String,
+                  let strategy = (entry["strategy"] as? String).flatMap(IdentifyStrategy.init(rawValue:)) else { continue }
+            fields[key] = .init(strategy: strategy, createMissing: (entry["createMissing"] as? Bool) ?? false)
+        }
+        let includeMale = options["includeMalePerformers"] as? Bool
+        var genders = (options["performerGenders"] as? [String]).flatMap { $0.isEmpty ? nil : $0 }
+        if genders == nil, includeMale == false {
+            // Stash reads the legacy switch as "every gender but male".
+            genders = IdentifySelection.allGenders.filter { $0 != StashGenderOption.male.rawValue }
+        }
+        return IdentifySelection(
+            sources: [],
+            fields: fields,
+            setCoverImage: (options["setCoverImage"] as? Bool) ?? true,
+            setOrganized: (options["setOrganized"] as? Bool) ?? false,
+            skipMultipleMatches: (options["skipMultipleMatches"] as? Bool) ?? true,
+            skipSingleNamePerformers: (options["skipSingleNamePerformers"] as? Bool) ?? true,
+            performerGenders: genders,
+            includeMalePerformers: includeMale ?? true
+        )
+    }
+
+    /// A source's own options as the server keeps them, minus unset (null) values.
+    private static func withoutNulls(_ dict: [String: Any]) -> [String: Any] {
+        var out: [String: Any] = [:]
+        for (key, value) in dict {
+            if value is NSNull { continue }
+            if let nested = value as? [String: Any] {
+                out[key] = withoutNulls(nested)
+            } else if let list = value as? [Any] {
+                out[key] = list.map { ($0 as? [String: Any]).map(withoutNulls) ?? $0 }
+            } else {
+                out[key] = value
+            }
+        }
+        return out
+    }
+}
+
+/// The server's Identify setup and the selection remembered for it.
+enum IdentifySelectionStore {
+    /// `server_task_options_identify_<serverID>`: device-local like the other task options.
+    private static var key: String? {
+        guard let id = ServerConfigManager.shared.activeConfig?.id else { return nil }
+        return "\(ServerTaskOptionsStore.keyPrefix)identify_\(id.uuidString)"
+    }
+
+    static func saved() -> IdentifySelection? {
+        guard let key, let text = UserDefaults.standard.string(forKey: key),
+              let data = text.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(IdentifySelection.self, from: data)
+    }
+
+    static func save(_ selection: IdentifySelection) {
+        guard let key, let data = try? JSONEncoder().encode(selection),
+              let text = String(data: data, encoding: .utf8) else { return }
+        UserDefaults.standard.set(text, forKey: key)
+    }
+
+    static func clear() {
+        guard let key else { return }
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
+    enum LoadError: Error { case unreachable }
+
+    /// `.success(nil)` when the server has no stash-box; `.failure` when it could not be asked.
+    static func fetchSetup() async -> Result<IdentifyServerSetup?, LoadError> {
+        let query = GraphQLQueries.loadQuery(named: StashDBViewModel.configurationQueryName)
+        guard let data = try? await GraphQLClient.shared.executeRaw(query: query, variables: [:]),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let configuration = (json["data"] as? [String: Any])?["configuration"] as? [String: Any]
+        else { return .failure(.unreachable) }
+        // Scrapers are optional: without the list the stash-boxes still work.
+        var scrapers: [[String: Any]]?
+        if let data = try? await GraphQLClient.shared.executeRaw(query: GraphQLQueries.loadQuery(named: "listSceneScrapers"), variables: [:]),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            scrapers = (json["data"] as? [String: Any])?["listScrapers"] as? [[String: Any]]
+        }
+        return .success(IdentifyServerSetup.make(configuration: configuration, scrapers: scrapers))
+    }
+}
+
 #endif

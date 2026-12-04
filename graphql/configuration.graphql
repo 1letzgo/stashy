@@ -17,6 +17,7 @@ query Configuration {
           source {
             stash_box_endpoint
             stash_box_index
+            scraper_id
           }
           options {
             fieldOptions {

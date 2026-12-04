@@ -1,0 +1,55 @@
+# Stash before 0.31, which does not know the identify option performerGenders.
+query ConfigurationLegacy {
+  configuration {
+    general {
+      stashes {
+        path
+        excludeVideo
+        excludeImage
+      }
+      stashBoxes {
+        endpoint
+        name
+      }
+    }
+    defaults {
+      identify {
+        sources {
+          source {
+            stash_box_endpoint
+            stash_box_index
+            scraper_id
+          }
+          options {
+            fieldOptions {
+              field
+              strategy
+              createMissing
+            }
+            setCoverImage
+            setOrganized
+            includeMalePerformers
+            skipMultipleMatches
+            skipMultipleMatchTag
+            skipSingleNamePerformers
+            skipSingleNamePerformerTag
+          }
+        }
+        options {
+          fieldOptions {
+            field
+            strategy
+            createMissing
+          }
+          setCoverImage
+          setOrganized
+          includeMalePerformers
+          skipMultipleMatches
+          skipMultipleMatchTag
+          skipSingleNamePerformers
+          skipSingleNamePerformerTag
+        }
+      }
+    }
+  }
+}
