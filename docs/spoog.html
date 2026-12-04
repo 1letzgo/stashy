@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>spoog – Inselführer für Spiekeroog · KommSchon</title>
-  <meta name="description" content="spoog: Fähre, Gezeiten, Wetter, Veranstaltungen und Orte auf Spiekeroog. Ohne Werbung, ohne Tracking.">
-  <meta name="theme-color" content="#545454">
+  <title>spoog — Spiekeroog island guide · KommSchon</title>
+  <meta name="description" content="spoog: ferry, tides, weather, events and places on Spiekeroog. No ads, no tracking.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/spoog.png">
   <link rel="apple-touch-icon" href="icons/spoog.png">
   <link rel="stylesheet" href="style.css">
@@ -50,19 +51,21 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html">Start</a></li>
+        <li><a class="nav-home" href="index.html">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
         <li><a href="spoog.html" aria-current="page"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
+        <li><a href="wooge.html"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
         <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -72,31 +75,35 @@
     <section class="page-head">
       <div class="wrap">
         <img class="page-icon" src="icons/spoog.png" alt="" width="96" height="96">
-        <span class="kicker">spoog · Inselführer</span>
-        <h1>spoog – Inselführer für Spiekeroog</h1>
-        <p class="lead">Fähre, Gezeiten, Wetter, Veranstaltungen und die Insel auf einen Blick. Ohne Werbung, ohne Tracking.</p>
+        <span class="kicker">spoog · Island guide</span>
+        <h1>spoog – island guide for Spiekeroog</h1>
+        <p class="lead">Ferry, tides, weather, events and the island at a glance. No ads, no tracking. The app itself is in German.</p>
+        <div class="store-btns">
+          <a class="store-btn accent" href="https://apps.apple.com/de/app/spoog/id6818636429" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Download on the</small>App Store</span></a>
+        </div>
       </div>
+      <div class="rail" tabindex="0" aria-label="spoog screenshots"><figure class="phone-shot"><img src="screenshots/spoog/01-start.jpg" alt="spoog start screen" width="600" height="1304" loading="lazy"><figcaption>Start</figcaption></figure><figure class="phone-shot"><img src="screenshots/spoog/02-kalender.jpg" alt="spoog event calendar" width="600" height="1304" loading="lazy"><figcaption>Events</figcaption></figure><figure class="phone-shot"><img src="screenshots/spoog/03-gezeiten.jpg" alt="spoog tide curve" width="600" height="1304" loading="lazy"><figcaption>Tides</figcaption></figure><figure class="phone-shot"><img src="screenshots/spoog/04-entdecken.jpg" alt="spoog island map with places" width="600" height="1304" loading="lazy"><figcaption>Discover</figcaption></figure><figure class="phone-shot"><img src="screenshots/spoog/05-wetter.jpg" alt="spoog weather hour by hour" width="600" height="1304" loading="lazy"><figcaption>Weather</figcaption></figure></div>
     </section>
 
     <div class="wrap">
       <div class="prose prose-card reveal">
-        <h2>Was spoog kann</h2>
+        <h2>What spoog does</h2>
         <ul>
-          <li><strong>Fähre</strong> — alle Abfahrten ab Neuharlingersiel und ab Spiekeroog nach dem Fahrplan der Reederei.</li>
-          <li><strong>Gezeiten</strong> — Tidekurve des Tages mit gemessenem Pegel, Hoch- und Niedrigwasser.</li>
-          <li><strong>Wetter</strong> — Stunde für Stunde, dazu die Luftqualität.</li>
-          <li><strong>Kalender</strong> — die Veranstaltungen von spiekeroog.de mit Ort, Preis und Buchungslink.</li>
-          <li><strong>Insel</strong> — Gastro, Einkaufen, Sehenswertes, Spiel &amp; Spaß und Gesundheit mit Offline-Inselkarte.</li>
-          <li><strong>spoog+</strong> — der heutige Tag ist immer kostenfrei; mit spoog+ blätterst du durch beliebige Tage.</li>
+          <li><strong>Ferry</strong> — every departure from Neuharlingersiel and from Spiekeroog, following the shipping company’s timetable.</li>
+          <li><strong>Tides</strong> — the day’s tide curve with the measured level, high and low water.</li>
+          <li><strong>Weather</strong> — hour by hour, plus air quality.</li>
+          <li><strong>Calendar</strong> — the events from spiekeroog.de with place, price and booking link.</li>
+          <li><strong>Island</strong> — food and drink, shopping, sights, play and health, with an offline island map.</li>
+          <li><strong>spoog+</strong> — today is always free; with spoog+ you page through any other day.</li>
         </ul>
 
-        <h2>Hilfe &amp; Kontakt</h2>
-        <p>Fragen, Fehler oder Wünsche gerne an <a href="mailto:daniel@letzgo.me">daniel@letzgo.me</a>.</p>
-        <p>Abo verwalten oder kündigen: Einstellungen → dein Name → Abonnements. Käufe wiederherstellen: in spoog unter Einstellungen → spoog+ → „Käufe wiederherstellen“.</p>
+        <h2>Help &amp; contact</h2>
+        <p>Questions, bugs or wishes are welcome at <a href="mailto:daniel@letzgo.me">daniel@letzgo.me</a>.</p>
+        <p>Manage or cancel a subscription: Settings → your name → Subscriptions. Restore purchases: in spoog under Einstellungen → spoog+ → “Käufe wiederherstellen”.</p>
 
-        <h2>Rechtliches</h2>
-        <p><a href="spoog-datenschutz.html">Datenschutzerklärung</a> · <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Nutzungsbedingungen (Apple Standard-EULA)</a></p>
-        <p>spoog ist ein privates Projekt und steht in keiner Verbindung zum Nordseebad Spiekeroog oder zur Reederei.</p>
+        <h2>Legal</h2>
+        <p><a href="spoog-datenschutz.html">Privacy policy</a> · <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (Apple standard EULA)</a></p>
+        <p>spoog is a private project and is not affiliated with Nordseebad Spiekeroog or the shipping company.</p>
       </div>
     </div>
   </main>
@@ -105,32 +112,35 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
           <li><a href="loog.html">loog</a></li>
-          <li><a href="stede.html">stede</a></li>
           <li><a href="spoog.html">spoog</a></li>
+          <li><a href="wooge.html">wooge</a></li>
+          <li><a href="stede.html">stede</a></li>
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
-          <li><a href="spoog-datenschutz.html">Datenschutz spoog</a></li>
+          <li><a href="impressum.html">Imprint</a></li>
+          <li><a href="spoog-datenschutz.html">Privacy spoog</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -141,7 +151,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }

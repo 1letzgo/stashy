@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tasmoty — LAN scanner for iOS · KommSchon</title>
   <meta name="description" content="Scans your local network, tells you what is on it, and switches what can be switched.">
-  <meta name="theme-color" content="#545454">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/tasmoty.png">
   <link rel="apple-touch-icon" href="icons/tasmoty.png">
   <link rel="stylesheet" href="style.css">
@@ -50,18 +51,21 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html">Start</a></li>
+        <li><a class="nav-home" href="index.html">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html" aria-current="page"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
+        <li><a href="spoog.html"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
+        <li><a href="wooge.html"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
         <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -96,6 +100,7 @@
       <div class="wrap">
         <p class="intro-text reveal">Everything happens on the device, straight to your LAN. No cloud account, no bridge, no analytics.</p>
       </div>
+      <div class="rail" tabindex="0" aria-label="tasmoty screenshots"><figure class="phone-shot"><img src="screenshots/tasmoty/01.jpg" alt="tasmoty overview of devices found" width="600" height="1304" loading="lazy"><figcaption>Overview</figcaption></figure><figure class="phone-shot"><img src="screenshots/tasmoty/02.jpg" alt="tasmoty switching a device" width="600" height="1304" loading="lazy"><figcaption>Switching</figcaption></figure><figure class="phone-shot"><img src="screenshots/tasmoty/03.jpg" alt="tasmoty device categories" width="600" height="1304" loading="lazy"><figcaption>Categories</figcaption></figure><figure class="phone-shot"><img src="screenshots/tasmoty/04.jpg" alt="tasmoty category filter" width="600" height="1304" loading="lazy"><figcaption>Filter</figcaption></figure><figure class="phone-shot"><img src="screenshots/tasmoty/05.jpg" alt="tasmoty locked categories" width="600" height="1304" loading="lazy"><figcaption>Locked</figcaption></figure><figure class="phone-shot"><img src="screenshots/tasmoty/06.jpg" alt="tasmoty one-time unlock" width="600" height="1304" loading="lazy"><figcaption>Unlock</figcaption></figure></div>
     </section>
 
     <section>
@@ -178,31 +183,34 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
           <li><a href="loog.html">loog</a></li>
+          <li><a href="spoog.html">spoog</a></li>
+          <li><a href="wooge.html">wooge</a></li>
           <li><a href="stede.html">stede</a></li>
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
-          <li><a href="datenschutz.html">Datenschutz loog</a></li>
+          <li><a href="impressum.html">Imprint</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -213,7 +221,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }

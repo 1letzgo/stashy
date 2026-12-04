@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>loog — Langeoog island guide · KommSchon</title>
   <meta name="description" content="Ferry, tides, weather, events and air quality for Langeoog. Native iOS app, German UI.">
-  <meta name="theme-color" content="#545454">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/loog.png">
   <link rel="apple-touch-icon" href="icons/loog.png">
   <link rel="stylesheet" href="style.css">
@@ -50,18 +51,21 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html">Start</a></li>
+        <li><a class="nav-home" href="index.html">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html" aria-current="page"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
+        <li><a href="spoog.html"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
+        <li><a href="wooge.html"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
         <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -73,15 +77,15 @@
         <div>
           <div class="app-title">
             <div>
-              <span class="kicker">Island guide · iOS</span>
+              <span class="kicker">Island guide · iPhone &amp; iPad</span>
               <h1>loog</h1>
             </div>
           </div>
           <p class="app-claim">Langeoog on one screen</p>
-          <p class="lead">Ferry times, tides, weather, events and air quality for Langeoog. German UI, island time, whatever your phone is set to.</p>
+          <p class="lead">Ferry times, tides, weather, food and events for Langeoog. German UI, island time, whatever your phone is set to.</p>
           <div class="store-btns">
-            <a class="store-btn accent" href="https://github.com/1letzgo/loog" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
-            <a class="store-btn dark" href="mailto:stashy@letzgo.me?subject=loog%20TestFlight"><svg aria-hidden="true"><use href="#i-mail"/></svg><span><small>Ask for</small>TestFlight access</span></a>
+            <a class="store-btn accent" href="https://apps.apple.com/de/app/loog/id6751508206" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Download on the</small>App Store</span></a>
+            <a class="store-btn dark" href="https://github.com/1letzgo/loog" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
           </div>
           <ul class="badges"><li>Today always free</li><li>No tracking</li><li>Works offline</li></ul>
         </div>
@@ -95,9 +99,9 @@
 
     <section class="app-intro">
       <div class="wrap">
-        <p class="intro-text reveal">loog puts everything you check on a Langeoog day into one native app: when the ferry leaves, when the water comes back, what the weather is doing, and what is on. All times are island time (Europe/Berlin).</p>
+        <p class="intro-text reveal">loog puts everything you check on a Langeoog day into one native app: when the ferry leaves, when the water comes back, what the weather is doing, where to eat and what is on. All times are island time (Europe/Berlin).</p>
       </div>
-      <div class="rail" tabindex="0" aria-label="loog screenshots"><figure class="phone-shot"><img src="screenshots/loog/01-start.png" alt="loog start screen" loading="lazy"><figcaption>Start</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/02-wetter.png" alt="loog weather" loading="lazy"><figcaption>Wetter</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/03-gezeiten.png" alt="loog tides" loading="lazy"><figcaption>Gezeiten</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/04-faehre.png" alt="loog ferry times" loading="lazy"><figcaption>Fähre</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/05-gastro.png" alt="loog gastro" loading="lazy"><figcaption>Gastro</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/06-kalender.png" alt="loog events" loading="lazy"><figcaption>Kalender</figcaption></figure></div>
+      <div class="rail" tabindex="0" aria-label="loog screenshots"><figure class="phone-shot"><img src="screenshots/loog/01-start.jpg" alt="loog start screen" width="600" height="1304" loading="lazy"><figcaption>Start</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/02-entdecken.jpg" alt="loog island map with sights" width="600" height="1304" loading="lazy"><figcaption>Discover</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/03-gastro.jpg" alt="loog restaurants and cafés" width="600" height="1304" loading="lazy"><figcaption>Food &amp; drink</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/04-wetter.jpg" alt="loog weather hour by hour" width="600" height="1304" loading="lazy"><figcaption>Weather</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/05-gezeiten.jpg" alt="loog tide curve" width="600" height="1304" loading="lazy"><figcaption>Tides</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/06-faehre.jpg" alt="loog ferry departures" width="600" height="1304" loading="lazy"><figcaption>Ferry</figcaption></figure><figure class="phone-shot"><img src="screenshots/loog/07-kalender.jpg" alt="loog event calendar" width="600" height="1304" loading="lazy"><figcaption>Events</figcaption></figure></div>
     </section>
 
     <section>
@@ -110,32 +114,32 @@
         <article class="feature reveal" style="--c: var(--blau)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-ferry"/></svg>
           <h3>Ferry</h3>
-          <p>Departures for both harbours, per day.</p>
+          <p>Every departure from Bensersiel and from Langeoog with arrival time, ship and how full it is. The next trip stands out, past ones step back.</p>
         </article>
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-wave"/></svg>
           <h3>Tides</h3>
-          <p>High and low water plus current water levels, with a background refresh.</p>
+          <p>The day’s tide curve with the predicted course and the measured level, the current water level and every high and low water.</p>
         </article>
         <article class="feature reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-weather"/></svg>
-          <h3>Weather &amp; air quality</h3>
-          <p>Forecast for the island, not the mainland.</p>
+          <h3>Weather &amp; sea</h3>
+          <p>Hour by hour: temperature, wind, gusts, rain and clouds, plus air quality, and wind force and wave height off the island.</p>
         </article>
         <article class="feature reveal" style="--c: var(--rot)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-fork"/></svg>
-          <h3>Gastro</h3>
-          <p>37 places with category, description, phone, website and a tap through to Apple Maps – offline, no network needed.</p>
+          <h3>Food &amp; island</h3>
+          <p>Restaurants, cafés, snack bars and bars with picture, description and address, plus shops, bike rental, sights, play and health on an island map that works offline. Favorites with one tap.</p>
         </article>
         <article class="feature reveal" style="--c: var(--lila)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-cal"/></svg>
           <h3>Events</h3>
-          <p>The island calendar, day by day.</p>
+          <p>The events of the Langeoog tourism service with picture, organizer, meeting point, registration and price.</p>
         </article>
         <article class="feature reveal" style="--c: var(--blau)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-star"/></svg>
-          <h3>And more</h3>
-          <p>Beach chairs, favourites and pull-to-refresh.</p>
+          <svg class="f-ico" aria-hidden="true"><use href="#i-people"/></svg>
+          <h3>Visitors and residents</h3>
+          <p>You choose at the start what the app shows. Residents get groups for clubs and initiatives, with dates, polls, tasks and notifications.</p>
         </article>
       </div>
       </div>
@@ -151,12 +155,12 @@
         <article class="feature reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-star"/></svg>
           <h3>loog+</h3>
-          <p>Today is always free. loog+ unlocks other days – plan ahead or look back – as a one-time purchase (€4.99) or a monthly subscription (€0.99).</p>
+          <p>Today is and stays free. loog+ lets you page through any other day, forward and back, in every section – as a one-time purchase or a monthly subscription.</p><p class="f-note">Terms of Use (EULA): <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">apple.com/legal/…/stdeula</a></p>
         </article>
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-info"/></svg>
           <h3>Sources</h3>
-          <p>Data comes from public sources: api.langeoog.de, BSH, PegelOnline, Bright Sky, UBA and veranstaltung.langeoog.de.</p><p class="f-note"><a href="datenschutz.html">Datenschutzerklärung (privacy policy)</a></p>
+          <p>Data comes from public sources: api.langeoog.de, BSH, PegelOnline, Bright Sky, UBA and veranstaltung.langeoog.de. loog is a private project and is not affiliated with the municipality of Langeoog or its ferry service.</p><p class="f-note"><a href="datenschutz.html">Privacy policy</a></p>
         </article>
       </div>
       </div>
@@ -166,11 +170,11 @@
       <div class="cta reveal">
         <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div>
-          <h2>Status: TestFlight beta</h2>
-          <p>loog is in TestFlight beta, the source is on GitHub. Want in? Send a mail and you get an invite.</p>
+          <h2>Get loog</h2>
+          <p>Free on the App Store for iPhone and iPad (iOS 26.2 or later). The source is on GitHub.</p>
         </div>
         <div class="store-btns store-btns-col">
-          <a class="store-btn light" href="mailto:stashy@letzgo.me?subject=loog%20TestFlight"><svg aria-hidden="true"><use href="#i-mail"/></svg><span><small>Ask for</small>TestFlight access</span></a>
+          <a class="store-btn light" href="https://apps.apple.com/de/app/loog/id6751508206" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Download on the</small>App Store</span></a>
           <a class="store-btn white" href="https://github.com/1letzgo/loog" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
         </div>
       </div>
@@ -181,31 +185,34 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
           <li><a href="loog.html">loog</a></li>
+          <li><a href="spoog.html">spoog</a></li>
+          <li><a href="wooge.html">wooge</a></li>
           <li><a href="stede.html">stede</a></li>
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
-          <li><a href="datenschutz.html">Datenschutz loog</a></li>
+          <li><a href="impressum.html">Imprint</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -216,7 +223,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }

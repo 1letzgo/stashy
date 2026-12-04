@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>stashy — Stash for iOS · KommSchon</title>
-  <meta name="description" content="A native Stash client for iOS. Fast, private, connected to your server.">
-  <meta name="theme-color" content="#545454">
+  <title>stashy — Stash for iPhone, iPad, Mac, Apple TV and Android · KommSchon</title>
+  <meta name="description" content="A native Stash client for iPhone, iPad, Mac, Apple TV, Android and Android TV. Fast, private, connected straight to your server.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/stashy.png">
   <link rel="apple-touch-icon" href="icons/stashy.png">
   <link rel="stylesheet" href="style.css">
@@ -50,18 +51,21 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html">Start</a></li>
+        <li><a class="nav-home" href="index.html">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html" aria-current="page"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
+        <li><a href="spoog.html"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
+        <li><a href="wooge.html"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
         <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -73,18 +77,18 @@
         <div>
           <div class="app-title">
             <div>
-              <span class="kicker">Stash client · iOS</span>
+              <span class="kicker">Stash client · iPhone, iPad, Mac, Apple TV, Android</span>
               <h1>stashy</h1>
             </div>
           </div>
-          <p class="app-claim">Your Stash server, native on iPhone</p>
+          <p class="app-claim">Your Stash server, native on every screen</p>
           <p class="lead">A fast, polished client for your self-hosted Stash media server. Connects straight to your GraphQL endpoint – no third-party tracking, ever.</p>
           <div class="store-btns">
             <a class="store-btn accent" href="https://apps.apple.com/us/app/stashy/id6754876029" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Download on the</small>App Store</span></a>
-            <a class="store-btn dark" href="https://discord.gg/DMxEFaVzUM" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-chat"/></svg><span><small>Join us on</small>Discord</span></a>
-            <a class="store-btn dark" href="https://github.com/1letzgo/stashy" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
+            <a class="store-btn dark" href="https://play.google.com/store/apps/details?id=de.letzgo.stashy" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-play"/></svg><span><small>Get it on</small>Google Play</span></a>
+            <a class="store-btn dark" href="https://github.com/1letzgo/stashy/releases/latest" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Android APK on</small>GitHub</span></a>
           </div>
-          <ul class="badges"><li>Free core</li><li>No ads</li><li>No tracking</li><li>Multi-server</li></ul>
+          <ul class="badges"><li>Free core</li><li>No ads</li><li>No tracking</li><li>Multi-server</li><li>17 languages</li></ul>
         </div>
         <div class="hero-mark" aria-hidden="true">
           <span class="blob b1"></span>
@@ -96,9 +100,9 @@
 
     <section class="app-intro">
       <div class="wrap">
-        <p class="intro-text reveal">stashy is a native iOS and iPadOS client for your self-hosted Stash media server. It connects directly to your GraphQL endpoint and gives you a fast interface for browsing, playing and managing your library.</p>
+        <p class="intro-text reveal">stashy is a native client for your self-hosted Stash media server: SwiftUI on iPhone, iPad, Mac and Apple TV, Jetpack Compose on Android and Android TV. It connects directly to your GraphQL endpoint and gives you a fast interface for browsing, playing and managing your library.</p>
       </div>
-      <div class="rail" tabindex="0" aria-label="stashy screenshots"><figure class="phone-shot"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f9/87/42/f9874279-3c17-32b6-90a9-243bfb431a59/1.png/600x0w.jpg" alt="stashy dashboard" loading="lazy"><figcaption>Dashboard</figcaption></figure><figure class="phone-shot"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/64/e9/1f/64e91f79-591d-7e74-e0fe-d2bf74248c8e/2.png/600x0w.jpg" alt="stashy scene view" loading="lazy"><figcaption>Scenes</figcaption></figure><figure class="phone-shot"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c7/d6/cd/c7d6cdbc-728e-46b8-19be-379f7d03bcc4/Dein_Abschnittstext-2.png/600x0w.jpg" alt="stashy performer view" loading="lazy"><figcaption>Performers</figcaption></figure></div>
+      <div class="rail" tabindex="0" aria-label="stashy screenshots"><figure class="phone-shot"><img src="screenshots/stashy/01.jpg" alt="stashy dashboard" width="600" height="1304" loading="lazy"><figcaption>Dashboard</figcaption></figure><figure class="phone-shot"><img src="screenshots/stashy/02.jpg" alt="stashy scene view" width="600" height="1304" loading="lazy"><figcaption>Scenes</figcaption></figure><figure class="phone-shot"><img src="screenshots/stashy/03.jpg" alt="stashy performer view" width="600" height="1304" loading="lazy"><figcaption>Performers</figcaption></figure></div>
     </section>
 
     <section>
@@ -111,39 +115,49 @@
         <article class="feature reveal" style="--c: var(--rot)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-server"/></svg>
           <h3>Direct connection</h3>
-          <p>Connect to your Stash server via GraphQL (Stash v0.26+). Save and switch between multiple servers.</p>
+          <p>Connect to your Stash server via GraphQL (Stash v0.26+). Save several servers and switch between them. A server can have a second, local address that is used by itself when it is reachable.</p>
         </article>
         <article class="feature reveal" style="--c: var(--lila)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-grid"/></svg>
           <h3>Library browsing</h3>
-          <p>Scenes, Performers, Studios, Galleries, Tags, Groups and Markers – each with its own view.</p>
+          <p>Scenes, Performers, Studios, Galleries, Images, Tags, Groups and Markers – each with its own view, including sub-studios, sub-tags and sub-groups.</p>
         </article>
         <article class="feature reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-search"/></svg>
           <h3>Search &amp; filters</h3>
-          <p>Quick filter chips plus the full Stash criteria editor, saved filters and sorting across all content types.</p>
+          <p>The full Stash criteria editor in every list, with a name or regex field, saved filters and sorting across all content types.</p>
         </article>
         <article class="feature reveal" style="--c: var(--blau)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-play"/></svg>
           <h3>Video playback</h3>
-          <p>Built-in player that plays your original files – with subtitles, PiP, AirPlay and resume support.</p>
+          <p>Built-in player that plays your original files, AV1 and HEVC included – with subtitles, PiP, AirPlay and resume.</p>
         </article>
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-feed"/></svg>
           <h3>Feeds</h3>
-          <p>Scroll through scenes, markers, clips and images in a reels-style view.</p>
+          <p>Scroll through scenes, markers, clips and images in a reels-style view, with markers on the time bar.</p>
         </article>
         <article class="feature reveal" style="--c: var(--rot)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-sliders"/></svg>
           <h3>Customizable home</h3>
-          <p>Configure dashboard rows, tabs and layout to match how you browse.</p>
+          <p>Configure dashboard rows, tabs and layout, and add your own rows from a saved filter or a sort.</p>
         </article>
         <article class="feature reveal" style="--c: var(--lila)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-bolt"/></svg>
           <h3>Device sync</h3>
           <p>Support for Handy, Intiface and LoveSpouse during playback.</p>
         </article>
+        <article class="feature reveal" style="--c: var(--blau)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-play"/></svg>
+          <h3>On the big screen</h3>
+          <p>Apple TV and Android TV get an interface of their own, made for the remote. On Apple TV that includes focus previews, a marker rail in the player, ratings from the remote and a PIN lock.</p>
+        </article>
         <article class="feature reveal" style="--c: var(--gelb)">
+          <svg class="f-ico" aria-hidden="true"><use href="#i-code"/></svg>
+          <h3>Links from outside</h3>
+          <p><code>stashy://scene/…</code> and <code>stashy://marker/…</code> open a scene or play from a marker, from any other app.</p>
+        </article>
+        <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-shield"/></svg>
           <h3>Privacy first</h3>
           <p>Direct communication with your server only. No analytics, no third-party tracking.</p>
@@ -157,23 +171,23 @@
         <div class="section-head reveal">
           <span class="kicker">stashy+</span>
           <h2>Unlock the extras</h2>
-          <p>stashy+ unlocks premium features with an optional subscription or a one-time Lifetime purchase.</p>
+          <p>stashy+ unlocks premium features with an optional subscription or a one-time Lifetime purchase. Core browsing and playback stay free.</p>
         </div>
       <div class="features features-dark">
         <article class="feature feature-wide reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-star"/></svg>
           <h3>Included with stashy+</h3>
-          <ul><li><strong>AI Subs:</strong> on-device live captions and translation in the scene player (beta)</li><li><strong>AI Motion:</strong> real-time video analysis to sync connected devices to on-screen motion (beta)</li><li><strong>Downloads:</strong> save scenes for offline viewing</li><li><strong>Tools:</strong> overview statistics, O-Count heatmap, Session Timeline, Charts, Performer Match and RateMe</li><li><strong>Custom app icons:</strong> personalize stashy on your Home Screen</li></ul>
+          <ul><li><strong>For You:</strong> scene recommendations on Home, built entirely on your device and adjustable per performer, studio and tag</li><li><strong>Forgotten Favorites:</strong> a Home row for favorites you have not played in a while</li><li><strong>AI Subs:</strong> on-device live captions and translation in the scene player (beta)</li><li><strong>AI Motion:</strong> real-time video analysis to sync connected devices to on-screen motion (beta)</li><li><strong>Downloads:</strong> save scenes for offline viewing</li><li><strong>Mini player &amp; watchlist:</strong> keep watching while you browse, with Now Playing and a queue</li><li><strong>Verticals:</strong> a dedicated feed for vertical videos</li><li><strong>Magazin:</strong> read galleries as two-page spreads, and tap a text to translate it</li><li><strong>Tools:</strong> overview statistics, O-Count heatmap, Session Timeline, Charts, Performer Match and RateMe</li><li><strong>Custom app icons:</strong> personalize stashy on your Home Screen</li></ul>
         </article>
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-info"/></svg>
           <h3>Plans</h3>
-          <p>Monthly, Yearly or Lifetime. Core browsing and playback stay free. Users who purchased stashy before 3.0 receive stashy+ Lifetime via Restore Purchases.</p>
+          <p>Monthly, Yearly or Lifetime. On Apple devices one purchase covers iPhone, iPad, Mac and Apple TV. Users who purchased stashy before 3.0 receive stashy+ Lifetime via Restore Purchases.</p>
         </article>
         <article class="feature reveal" style="--c: var(--blau)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-server"/></svg>
           <h3>Requirements</h3>
-          <p>A self-hosted Stash server (v0.26+).</p><p>Terms of Use (EULA): <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">apple.com/legal/…/stdeula</a></p><p><a href="stashy-datenschutz.html">Privacy Policy</a></p>
+          <p>A self-hosted Stash server (v0.26+). iOS 18 on iPhone and iPad, macOS 26 on the Mac, tvOS 18 on Apple TV, Android 8.0 on phones and Android TV.</p><p>Terms of Use (EULA): <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">apple.com/legal/…/stdeula</a></p><p><a href="stashy-datenschutz.html">Privacy Policy</a></p>
         </article>
       </div>
       </div>
@@ -184,11 +198,12 @@
         <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div>
           <h2>Get stashy</h2>
-          <p>Free on the App Store. Questions, bugs or ideas: join the Discord or write to <a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a>.</p>
+          <p>Free on the App Store for iPhone, iPad, Mac and Apple TV and on Google Play for Android and Android TV; the Android APK is also on GitHub. Questions, bugs or ideas: join the <a href="https://discord.gg/DMxEFaVzUM">Discord</a> or write to <a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a>.</p>
         </div>
         <div class="store-btns store-btns-col">
           <a class="store-btn light" href="https://apps.apple.com/us/app/stashy/id6754876029" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-app"/></svg><span><small>Download on the</small>App Store</span></a>
-          <a class="store-btn white" href="https://discord.gg/DMxEFaVzUM" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-chat"/></svg><span><small>Join us on</small>Discord</span></a>
+          <a class="store-btn white" href="https://play.google.com/store/apps/details?id=de.letzgo.stashy" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-play"/></svg><span><small>Get it on</small>Google Play</span></a>
+          <a class="store-btn white" href="https://github.com/1letzgo/stashy" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
         </div>
       </div>
     </div>
@@ -198,32 +213,35 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
           <li><a href="loog.html">loog</a></li>
+          <li><a href="spoog.html">spoog</a></li>
+          <li><a href="wooge.html">wooge</a></li>
           <li><a href="stede.html">stede</a></li>
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
+          <li><a href="impressum.html">Imprint</a></li>
           <li><a href="stashy-datenschutz.html">Privacy stashy</a></li>
-          <li><a href="datenschutz.html">Datenschutz loog</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -234,7 +252,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }

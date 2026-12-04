@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Datenschutz – wooge · KommSchon</title>
-  <meta name="description" content="Datenschutzerklärung der App wooge: keine Nutzerkonten, keine Analyse, keine personenbezogenen Daten.">
-  <meta name="theme-color" content="#545454">
+  <title>Privacy – wooge · KommSchon</title>
+  <meta name="description" content="Privacy policy of the wooge app: no user accounts, no analytics, no personal data.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/wooge.png">
   <link rel="apple-touch-icon" href="icons/wooge.png">
   <link rel="stylesheet" href="style.css">
@@ -50,19 +51,21 @@
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="KommSchon – Startseite">
+      <a class="brand" href="index.html" aria-label="KommSchon – home">
         <span>kommschon</span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
       <ul class="nav" id="nav">
-        <li><a class="nav-home" href="index.html">Start</a></li>
+        <li><a class="nav-home" href="index.html">Home</a></li>
+        <li><a href="porridge.html"><img src="icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
         <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
+        <li><a href="spoog.html"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
         <li><a href="wooge.html" aria-current="page"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
         <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
-        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Kontakt</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -72,47 +75,47 @@
     <section class="page-head">
       <div class="wrap">
         <img class="page-icon" src="icons/wooge.png" alt="" width="96" height="96">
-        <span class="kicker">wooge · Datenschutz</span>
-        <h1>Datenschutzerklärung</h1>
-        <p class="lead">App „wooge“ · Stand: 11. Oktober 2026</p>
+        <span class="kicker">wooge · Privacy</span>
+        <h1>Privacy Policy</h1>
+        <p class="lead">App “wooge” · Last updated: October 11, 2026</p>
       </div>
     </section>
 
     <div class="wrap">
       <div class="prose prose-card reveal">
-        <h2>Verantwortlich</h2>
+        <h2>Controller</h2>
         <p>Daniel Goletz · <a href="mailto:daniel@letzgo.me">daniel@letzgo.me</a></p>
 
-        <h2>Kurz gesagt</h2>
-        <p>wooge erhebt keine personenbezogenen Daten. Es gibt keine Registrierung, keine Nutzerkonten, keine Werbung und keine Analyse- oder Tracking-Dienste.</p>
+        <h2>In short</h2>
+        <p>wooge collects no personal data. There is no registration, no user accounts, no ads and no analytics or tracking services.</p>
 
-        <h2>Was auf deinem Gerät bleibt</h2>
+        <h2>What stays on your device</h2>
         <ul>
-          <li>Zwischengespeicherte Fähr-, Gezeiten-, Wetter-, Orts- und Veranstaltungsdaten sowie die Inselkarte, damit die App auch ohne Empfang etwas anzeigen kann. Tagesdaten werden nach sieben Tagen automatisch gelöscht.</li>
-          <li>Deine gemerkten Favoriten, Filter und die Anordnung der Startseite.</li>
-          <li>Der zuletzt gewählte Tag.</li>
+          <li>Cached ferry, tide, weather, place and event data and the island map, so the app can show something without reception. Daily data is deleted automatically after seven days.</li>
+          <li>Your saved favorites, filters and the layout of the start page.</li>
+          <li>The day you chose last.</li>
         </ul>
-        <p>Diese Daten verlassen dein Gerät nicht und verschwinden, wenn du die App löschst.</p>
+        <p>This data does not leave your device and is gone when you delete the app.</p>
 
-        <h2>Inhalte vom wooge-Server</h2>
-        <p>Fahrplan, Gezeiten, Wasserstände, Orte, Veranstaltungen und die Inselkarte lädt die App von einem Server des Anbieters bei Supabase (Rechenzentrum in der EU, Irland). Dabei werden keine Nutzerdaten gesendet; technisch notwendig sieht der Server die IP-Adresse deines Geräts. Es werden keine Protokolle zu einzelnen Nutzern ausgewertet. Wetter und Luftqualität ruft die App über diesen Server ab, damit dein Gerät nicht direkt mit den Quellen spricht; nur wenn er nicht erreichbar ist, fragt die App direkt an:</p>
+        <h2>Content from the wooge server</h2>
+        <p>The app loads timetable, tides, water levels, places, events and the island map from a server of the provider at Supabase (data center in the EU, Ireland). No user data is sent; the server necessarily sees your device’s IP address. No logs about individual users are evaluated. The app fetches weather and air quality through this server, so your device does not talk to the sources directly; only when it cannot be reached does the app ask them directly:</p>
         <ul>
-          <li>api.brightsky.dev — Wetterdaten des Deutschen Wetterdienstes</li>
-          <li>luftdaten.umweltbundesamt.de — Luftqualität (Umweltbundesamt)</li>
+          <li>api.brightsky.dev — weather data of Germany’s national weather service (DWD)</li>
+          <li>luftdaten.umweltbundesamt.de — air quality (German Environment Agency, UBA)</li>
         </ul>
-        <p>Die Inhalte selbst stammen aus öffentlichen Quellen: Fahrplan von Schiffahrt und Inselbahn Wangerooge (DB), Gezeitenvorausberechnung des BSH, Wasserstände von PEGELONLINE (WSV), Veranstaltungskalender der Kurverwaltung Wangerooge (über destination.one), Orte aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL) mit Fotos von Wikimedia Commons.</p>
+        <p>The content itself comes from public sources: the timetable of Schiffahrt und Inselbahn Wangerooge (DB), tide predictions of the BSH, water levels from PEGELONLINE (WSV), the event calendar of the Wangerooge spa administration (via destination.one), places from OpenStreetMap (© OpenStreetMap contributors, ODbL) with photos from Wikimedia Commons.</p>
 
-        <h2>Links zu anderen Seiten</h2>
-        <p>Öffnest du die Website eines Betriebs, die Fährbuchung oder eine Veranstaltungsseite, lädt die App sie in einem eingebetteten Browser. Dort gelten die Bestimmungen des jeweiligen Anbieters. Der Karten-Link übergibt Name und Adresse an Apple Karten.</p>
+        <h2>Links to other sites</h2>
+        <p>When you open a business’s website, the ferry booking or an event page, the app loads it in an embedded browser. The terms of the respective provider apply there. The map link hands name and address to Apple Maps.</p>
 
-        <h2>Käufe (wooge+)</h2>
-        <p>Kauf und Abo laufen ausschließlich über Apple. Der Anbieter erhält weder Zahlungsdaten noch Angaben zu deiner Apple-ID. Ob wooge+ freigeschaltet ist, prüft die App direkt bei Apple auf dem Gerät. Dein Abo verwaltest und kündigst du in den Einstellungen deines Apple-Accounts.</p>
+        <h2>Purchases (wooge+)</h2>
+        <p>Purchase and subscription run exclusively through Apple. The provider receives neither payment details nor information about your Apple ID. Whether wooge+ is unlocked is checked by the app directly with Apple on the device. You manage and cancel your subscription in the settings of your Apple account.</p>
 
-        <h2>Deine Rechte</h2>
-        <p>Da keine personenbezogenen Daten erhoben werden, liegen beim Anbieter keine Daten vor, über die Auskunft erteilt oder die gelöscht werden könnten. Fragen gerne an <a href="mailto:daniel@letzgo.me">daniel@letzgo.me</a>.</p>
+        <h2>Your rights</h2>
+        <p>As no personal data is collected, the provider holds no data that could be disclosed or deleted. Questions are welcome at <a href="mailto:daniel@letzgo.me">daniel@letzgo.me</a>.</p>
 
-        <h2>Änderungen</h2>
-        <p>Ändert sich der Funktionsumfang der App, wird diese Erklärung angepasst. Es gilt die hier veröffentlichte Fassung.</p>
+        <h2>Changes</h2>
+        <p>If the app’s range of functions changes, this policy is adjusted. The version published here applies.</p>
       </div>
     </div>
   </main>
@@ -121,32 +124,35 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Kleine, native Apps – ohne Werbung, ohne Tracking.</p>
+        <p>Small, native apps – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
         <ul>
+          <li><a href="porridge.html">porridge</a></li>
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
           <li><a href="loog.html">loog</a></li>
-          <li><a href="stede.html">stede</a></li>
+          <li><a href="spoog.html">spoog</a></li>
           <li><a href="wooge.html">wooge</a></li>
+          <li><a href="stede.html">stede</a></li>
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h4>Contact</h4>
         <ul>
           <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
           <li><a href="https://github.com/1letzgo">GitHub</a></li>
           <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
-          <li><a href="wooge-datenschutz.html">Datenschutz wooge</a></li>
+          <li><a href="impressum.html">Imprint</a></li>
+          <li><a href="wooge-datenschutz.html">Privacy wooge</a></li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>© 2026 KommSchon</span>
-      <span>Keine Kekse, kein Tracking, keine Analyse.</span>
+      <span>No cookies, no tracking, no analytics.</span>
     </div>
   </footer>
 
@@ -157,7 +163,7 @@
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open);
-      toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }
