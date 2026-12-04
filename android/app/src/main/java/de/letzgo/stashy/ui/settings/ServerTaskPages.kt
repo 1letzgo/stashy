@@ -35,6 +35,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.letzgo.stashy.R
+import de.letzgo.stashy.data.IdentifyField
+import de.letzgo.stashy.data.IdentifySelection
+import de.letzgo.stashy.data.IdentifySelectionStore
+import de.letzgo.stashy.data.IdentifyServerSetup
+import de.letzgo.stashy.data.IdentifyStrategy
+import de.letzgo.stashy.data.ServerCapabilities
 import de.letzgo.stashy.data.ServerConfigManager
 import de.letzgo.stashy.data.ServerTaskKind
 import de.letzgo.stashy.data.ServerTaskOptionsStore
@@ -64,7 +70,7 @@ enum class ServerTaskEntry(private val titleRes: Int, private val hintRes: Int) 
     Scan(R.string.action_scan, R.string.hint_task_scan),
     Generate(R.string.action_generate, R.string.hint_task_generate),
     AutoTag(R.string.auto_tag, R.string.hint_task_auto_tag),
-    Identify(R.string.action_identify, R.string.hint_task_identify),
+    Identify(R.string.action_identify, R.string.hint_task_identify_sources),
     Maintenance(R.string.maintenance, R.string.hint_task_maintenance);
 
     val title: String get() = tr(titleRes)
@@ -235,7 +241,9 @@ class ServerTaskOptionsScreen(private val kind: ServerTaskKind) : Screen {
 private fun ConfirmTaskDialog(title: String, message: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) =
     de.letzgo.stashy.ui.NativeConfirmDialog(title, message, onDismiss, confirmLabel = confirm, onConfirm = { onConfirm(); onDismiss() })
 
-/** iOS `ServerIdentifyTaskView` — what Identify runs with, and Start. */
+/** iOS `ServerIdentifyTaskView` — Identify's sources, field strategies and options, prefilled
+ *  from the server's setup (or the fallback), editable, remembered per server on this device and
+ *  sent with the job only; the server's saved setup is never changed. */
 class ServerIdentifyTaskScreen : Screen {
     override val key = "server-task-identify"
 
@@ -243,7 +251,7 @@ class ServerIdentifyTaskScreen : Screen {
         object Loading : LoadState
         object Failed : LoadState
         object NoStashBox : LoadState
-        data class Loaded(val plan: ServerTasksRepository.IdentifyPlan) : LoadState
+        class Loaded(val setup: IdentifyServerSetup) : LoadState
     }
 
     @Composable override fun Content() = SettingsDetailScaffold(tr(R.string.action_identify)) { top ->
@@ -251,29 +259,50 @@ class ServerIdentifyTaskScreen : Screen {
         val scope = rememberCoroutineScope()
         val serverId = ServerConfigManager.activeConfig?.id
         var state by remember { mutableStateOf<LoadState>(LoadState.Loading) }
+        var selection by remember { mutableStateOf<IdentifySelection?>(null) }
+        var hasSaved by remember { mutableStateOf(false) }
         var starting by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
 
         LaunchedEffect(serverId) {
             state = LoadState.Loading
             state = try {
-                ServerTasksRepository.identifyPlan()?.let { LoadState.Loaded(it) } ?: LoadState.NoStashBox
+                val setup = IdentifySelectionStore.fetchSetup()
+                if (setup == null) LoadState.NoStashBox else {
+                    val saved = IdentifySelectionStore.saved()
+                    hasSaved = saved != null
+                    selection = saved?.let { setup.aligned(it) } ?: setup.defaults
+                    LoadState.Loaded(setup)
+                }
             } catch (e: Exception) { LoadState.Failed }
         }
 
-        val plan = (state as? LoadState.Loaded)?.plan
+        fun update(change: (IdentifySelection) -> IdentifySelection) {
+            val next = change(selection ?: return)
+            selection = next
+            IdentifySelectionStore.save(next)
+            hasSaved = true
+        }
+
+        val setup = (state as? LoadState.Loaded)?.setup
+        val canStart = setup != null && selection?.hasSourceOn == true
         TaskPageBody(top, startBar = {
-            StartBar(plan != null, starting, null) {
-                val current = plan ?: return@StartBar
+            StartBar(canStart, starting, if (setup != null && !canStart) tr(R.string.hint_turn_on_one_source) else null) {
+                val current = selection ?: return@StartBar
+                val s = setup ?: return@StartBar
+                if (!canStart || starting) return@StartBar
                 starting = true
                 scope.launch {
-                    val (ok, message) = ServerTasksRepository.identify(current)
+                    val result = ServerTasksRepository.identify(s, current)
                     starting = false
-                    if (ok) { showToast(message); Nav.pop() } else error = message
+                    if (result.ok) {
+                        showToast(tr(R.string.action_identify_started_using_arg, s.names(current).joinToString(", ")))
+                        Nav.pop()
+                    } else error = result.error ?: tr(R.string.error_start_identify_please_check_your)
                 }
             }
         }) {
-            when (val s = state) {
+            when (val st = state) {
                 LoadState.Loading -> settingsSection(key = "loading") {
                     SettingsRow { RowProgress(); Text(tr(R.string.loading), style = NativeType.bodyLarge, color = p.secondaryText) }
                 }
@@ -283,68 +312,99 @@ class ServerIdentifyTaskScreen : Screen {
                 LoadState.NoStashBox -> settingsSection(key = "none") {
                     NativeListItem(tr(R.string.empty_stash_box_endpoints_configured_on), icon = SFS.circle, iconTint = p.secondaryText, headlineColor = p.secondaryText)
                 }
-                is LoadState.Loaded -> planSections(s.plan)
+                is LoadState.Loaded -> selection?.let { sel ->
+                    identifySections(st.setup, sel, hasSaved, ::update) {
+                        IdentifySelectionStore.clear()
+                        hasSaved = false
+                        selection = st.setup.defaults
+                    }
+                }
             }
         }
         error?.let { SimpleAlert(tr(R.string.action_identify), it) { error = null } }
     }
 
-    private fun LazyListScope.planSections(plan: ServerTasksRepository.IdentifyPlan) {
-        settingsSection(header = tr(R.string.identify_sources), key = "sources") {
-            plan.sources.forEachIndexed { i, source ->
-                NativeListItem(source.name, supporting = if (source.hasOwnOptions) tr(R.string.hint_source_has_own_options) else null, icon = SFS.serverRack)
-                if (i < plan.sources.lastIndex) SettingsDivider()
+    private fun LazyListScope.identifySections(
+        setup: IdentifyServerSetup,
+        sel: IdentifySelection,
+        hasSaved: Boolean,
+        update: ((IdentifySelection) -> IdentifySelection) -> Unit,
+        onReset: () -> Unit,
+    ) {
+        settingsSection(header = tr(R.string.identify_sources), footer = tr(R.string.hint_identify_sources_order), key = "sources") {
+            sel.sources.forEachIndexed { i, choice ->
+                val source = setup.source(choice.id) ?: return@forEachIndexed
+                // Kind on the second line, "own options" below it: separate lines, no composed text.
+                val subtitle = if (source.ownOptions != null) {
+                    (if (source.isStashBox) tr(R.string.identify_source_stash_box) else tr(R.string.identify_source_scraper)) + "\n" + tr(R.string.hint_source_has_own_options)
+                } else if (source.isStashBox) tr(R.string.identify_source_stash_box) else tr(R.string.identify_source_scraper)
+                SettingsToggleRow(source.name, choice.on, icon = if (source.isStashBox) SFS.serverRack else SF.magnifyingglass, subtitle = subtitle) { on ->
+                    update { s -> s.copy(sources = s.sources.mapIndexed { j, c -> if (j == i) c.copy(on = on) else c }) }
+                }
+                if (i < sel.sources.lastIndex) SettingsDivider()
             }
         }
-        if (plan.fieldOptions.isNotEmpty()) settingsSection(header = tr(R.string.identify_fields), key = "fields") {
-            plan.fieldOptions.forEachIndexed { i, field ->
-                NativeListItem(
-                    fieldTitle(field.field),
-                    supporting = if (field.createMissing == true) tr(R.string.hint_creates_missing_entries) else null,
-                    trailing = { MenuValueLabel(strategyTitle(field.strategy)) },
-                )
-                if (i < plan.fieldOptions.lastIndex) SettingsDivider()
+        val fields = IdentifyField.all
+        settingsSection(header = tr(R.string.identify_fields), footer = tr(R.string.hint_identify_fields_default), key = "fields") {
+            fields.forEachIndexed { i, field ->
+                val value = sel.field(field.key)
+                SettingsPickerRow(field.title, IdentifyStrategy.entries, value.strategy, { it.title }) { strategy ->
+                    update { s -> s.copy(fields = s.fields + (field.key to s.field(field.key).copy(strategy = strategy))) }
+                }
+                if (field.canCreateMissing && value.strategy != IdentifyStrategy.Ignore) {
+                    SettingsToggleRow(tr(R.string.create_missing), value.createMissing) { on ->
+                        update { s -> s.copy(fields = s.fields + (field.key to s.field(field.key).copy(createMissing = on))) }
+                    }
+                }
+                if (i < fields.lastIndex) SettingsDivider()
             }
         }
-        fun onOff(v: Boolean?) = if (v == true) tr(R.string.on) else tr(R.string.off)
-        val rows = buildList {
-            add(tr(R.string.set_cover_image) to onOff(plan.setCoverImage))
-            add(tr(R.string.set_organized_flag) to onOff(plan.setOrganized))
-            add(tr(R.string.skip_multiple_matches) to onOff(plan.skipMultipleMatches))
-            add(tr(R.string.skip_single_name_performers) to onOff(plan.skipSingleNamePerformers))
-            if (plan.performerGenders.isNotEmpty()) add(tr(R.string.performer_genders) to plan.performerGenders.joinToString(", ") { genderTitle(it) })
-            else add(tr(R.string.include_male_performers) to onOff(plan.includeMalePerformers))
+        val rows = buildList<Triple<Int, Boolean, (IdentifySelection, Boolean) -> IdentifySelection>> {
+            add(Triple(R.string.set_cover_image, sel.setCoverImage) { s: IdentifySelection, v: Boolean -> s.copy(setCoverImage = v) })
+            add(Triple(R.string.set_organized_flag, sel.setOrganized) { s: IdentifySelection, v: Boolean -> s.copy(setOrganized = v) })
+            add(Triple(R.string.skip_multiple_matches, sel.skipMultipleMatches) { s: IdentifySelection, v: Boolean -> s.copy(skipMultipleMatches = v) })
+            add(Triple(R.string.skip_single_name_performers, sel.skipSingleNamePerformers) { s: IdentifySelection, v: Boolean -> s.copy(skipSingleNamePerformers = v) })
+            if (!ServerCapabilities.supports031) add(Triple(R.string.include_male_performers, sel.includeMalePerformers) { s: IdentifySelection, v: Boolean -> s.copy(includeMalePerformers = v) })
         }
         settingsSection(
             header = tr(R.string.options), key = "options",
-            footer = if (plan.usesServerDefaults) tr(R.string.hint_identify_uses_server_setup) else tr(R.string.hint_identify_uses_fallback_setup),
+            footer = if (setup.skipMultipleMatchTag != null || setup.skipSingleNamePerformerTag != null) tr(R.string.hint_identify_skip_tags_from_server) else null,
         ) {
-            rows.forEachIndexed { i, (title, value) ->
-                NativeListItem(title, trailing = { MenuValueLabel(value) })
+            rows.forEachIndexed { i, (titleRes, checked, apply) ->
+                SettingsToggleRow(tr(titleRes), checked) { on -> update { s -> apply(s, on) } }
                 if (i < rows.lastIndex) SettingsDivider()
             }
         }
+        if (ServerCapabilities.supports031) {
+            val ticked = sel.performerGenders ?: IdentifySelection.allGenders
+            settingsSection(header = tr(R.string.performer_genders), footer = tr(R.string.hint_identify_genders), key = "genders") {
+                IdentifySelection.allGenders.forEachIndexed { i, gender ->
+                    val isOn = gender in ticked
+                    // Stash reads an empty list as "everyone": the last one stays on.
+                    SettingsToggleRow(genderTitle(gender), isOn, enabled = !(isOn && ticked.size == 1)) { on ->
+                        update { s -> s.copy(performerGenders = genders(ticked, gender, on)) }
+                    }
+                    if (i < IdentifySelection.allGenders.lastIndex) SettingsDivider()
+                }
+            }
+        }
+        settingsSection(
+            footer = if (setup.usesServerSetup) tr(R.string.hint_identify_prefilled_from_server) else tr(R.string.hint_identify_prefilled_fallback),
+            key = "reset",
+        ) {
+            NativeListItem(
+                tr(R.string.action_reset_to_server_defaults), icon = SF.counterclockwise, enabled = hasSaved,
+                headlineColor = if (hasSaved) Theme.palette.text else Theme.palette.secondaryText,
+                onClick = onReset,
+            )
+        }
     }
 
-    /** Stash field names with a key of their own; others are shown as the server names them. */
-    private fun fieldTitle(field: String): String = when (field) {
-        "title" -> tr(R.string.title)
-        "date" -> tr(R.string.date)
-        "details" -> tr(R.string.details)
-        "code" -> tr(R.string.code)
-        "director" -> tr(R.string.director)
-        "studio" -> tr(R.string.studio)
-        "performers" -> tr(R.string.performers)
-        "tags" -> tr(R.string.tags)
-        "url", "urls" -> tr(R.string.scene_urls)
-        else -> field.replace('_', ' ').replaceFirstChar { it.uppercase() }
-    }
-
-    private fun strategyTitle(strategy: String): String = when (strategy.uppercase()) {
-        "IGNORE" -> tr(R.string.strategy_ignore)
-        "MERGE" -> tr(R.string.action_merge)
-        "OVERWRITE" -> tr(R.string.strategy_overwrite)
-        else -> strategy
+    /** All genders ticked = null: Stash then also adds performers without a gender. */
+    private fun genders(ticked: List<String>, gender: String, on: Boolean): List<String>? {
+        val next = ticked.filter { it != gender } + if (on) listOf(gender) else emptyList()
+        val ordered = IdentifySelection.allGenders.filter { it in next }
+        return if (ordered.size == IdentifySelection.allGenders.size) null else ordered
     }
 
     private fun genderTitle(raw: String): String = when (raw) {

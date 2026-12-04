@@ -6,6 +6,8 @@ import de.letzgo.stashy.tr
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -184,3 +186,306 @@ object ServerTaskOptionsStore {
         }
     }
 }
+
+// region Identify
+
+/** iOS `IdentifyField`: a scene field Identify can set, as Stash's Identify dialog lists them. */
+data class IdentifyField(
+    val key: String,
+    @StringRes private val titleRes: Int,
+    /** Studio, performers and tags: Stash can create what does not exist yet. */
+    val canCreateMissing: Boolean = false,
+    /** `production_date` arrived with Stash 0.32. */
+    val needsStash032: Boolean = false,
+) {
+    val title: String get() = tr(titleRes)
+
+    companion object {
+        val all: List<IdentifyField>
+            get() = listOf(
+                IdentifyField("title", R.string.title),
+                IdentifyField("code", R.string.scene_code),
+                IdentifyField("date", R.string.date),
+                IdentifyField("production_date", R.string.production_date, needsStash032 = true),
+                IdentifyField("director", R.string.director),
+                IdentifyField("details", R.string.details),
+                IdentifyField("url", R.string.scene_urls),
+                IdentifyField("studio", R.string.studio, canCreateMissing = true),
+                IdentifyField("performers", R.string.performers, canCreateMissing = true),
+                IdentifyField("tags", R.string.tags, canCreateMissing = true),
+                IdentifyField("stash_ids", R.string.stash_ids),
+            ).filter { !it.needsStash032 || ServerCapabilities.supports032 }
+    }
+}
+
+/** Stash's `IdentifyFieldStrategy`. */
+enum class IdentifyStrategy(val raw: String, @StringRes private val titleRes: Int) {
+    Ignore("IGNORE", R.string.strategy_ignore),
+    Merge("MERGE", R.string.action_merge),
+    Overwrite("OVERWRITE", R.string.strategy_overwrite);
+
+    val title: String get() = tr(titleRes)
+
+    companion object {
+        fun of(raw: String?): IdentifyStrategy? = entries.firstOrNull { it.raw == raw }
+    }
+}
+
+/** iOS `IdentifySelection`: what the Identify page edits and the job sends. Same JSON as iOS. */
+data class IdentifySelection(
+    /** In the order they run; only the first source with a match is used. */
+    val sources: List<Source>,
+    val fields: Map<String, Field>,
+    val setCoverImage: Boolean,
+    val setOrganized: Boolean,
+    val skipMultipleMatches: Boolean,
+    val skipSingleNamePerformers: Boolean,
+    /** Stash 0.31+. Null = every performer, also those without a gender. */
+    val performerGenders: List<String>?,
+    /** Before 0.31. */
+    val includeMalePerformers: Boolean,
+) {
+    /** `box:<endpoint>` or `scraper:<id>`. */
+    data class Source(val id: String, val on: Boolean)
+    data class Field(val strategy: IdentifyStrategy, val createMissing: Boolean)
+
+    /** A field without its own setting runs in Stash as Merge, creating nothing. */
+    fun field(key: String): Field = fields[key] ?: Field(IdentifyStrategy.Merge, false)
+
+    val hasSourceOn: Boolean get() = sources.any { it.on }
+
+    fun toJson(): String = buildJsonObject {
+        put("sources", JsonArray(sources.map { buildJsonObject { put("id", JsonPrimitive(it.id)); put("on", JsonPrimitive(it.on)) } }))
+        put("fields", buildJsonObject {
+            fields.forEach { (k, f) ->
+                put(k, buildJsonObject { put("strategy", JsonPrimitive(f.strategy.raw)); put("createMissing", JsonPrimitive(f.createMissing)) })
+            }
+        })
+        put("setCoverImage", JsonPrimitive(setCoverImage))
+        put("setOrganized", JsonPrimitive(setOrganized))
+        put("skipMultipleMatches", JsonPrimitive(skipMultipleMatches))
+        put("skipSingleNamePerformers", JsonPrimitive(skipSingleNamePerformers))
+        performerGenders?.let { g -> put("performerGenders", JsonArray(g.map { JsonPrimitive(it) })) }
+        put("includeMalePerformers", JsonPrimitive(includeMalePerformers))
+    }.toString()
+
+    companion object {
+        /** iOS `StashGenderOption.allCases`. */
+        val allGenders = listOf("MALE", "FEMALE", "TRANSGENDER_MALE", "TRANSGENDER_FEMALE", "INTERSEX", "NON_BINARY")
+
+        fun fromJson(text: String): IdentifySelection? = runCatching {
+            val o = Json.parseToJsonElement(text).jsonObject
+            fun flag(k: String) = (o[k] as? JsonPrimitive)?.booleanOrNull
+            IdentifySelection(
+                sources = o["sources"].arr.orEmpty().mapNotNull { it.obj }.mapNotNull { s ->
+                    val id = s["id"].stringOrNull ?: return@mapNotNull null
+                    Source(id, (s["on"] as? JsonPrimitive)?.booleanOrNull ?: false)
+                },
+                fields = o["fields"].obj.orEmpty().mapNotNull { (k, v) ->
+                    val f = v.obj ?: return@mapNotNull null
+                    val strategy = IdentifyStrategy.of(f["strategy"].stringOrNull) ?: return@mapNotNull null
+                    k to Field(strategy, (f["createMissing"] as? JsonPrimitive)?.booleanOrNull ?: false)
+                }.toMap(),
+                setCoverImage = flag("setCoverImage") ?: true,
+                setOrganized = flag("setOrganized") ?: false,
+                skipMultipleMatches = flag("skipMultipleMatches") ?: true,
+                skipSingleNamePerformers = flag("skipSingleNamePerformers") ?: true,
+                performerGenders = o["performerGenders"].arr?.mapNotNull { it.stringOrNull },
+                includeMalePerformers = flag("includeMalePerformers") ?: true,
+            )
+        }.getOrNull()
+    }
+}
+
+/** iOS `IdentifyServerSetup`: every source the server can run, its saved setup (or the
+ *  fallback) and what goes through unedited. */
+class IdentifyServerSetup(
+    val sources: List<Source>,
+    val defaults: IdentifySelection,
+    val usesServerSetup: Boolean,
+    /** Tags for skipped scenes, from the server's setup; passed through. */
+    val skipMultipleMatchTag: String?,
+    val skipSingleNamePerformerTag: String?,
+) {
+    class Source(
+        val id: String,
+        val name: String,
+        val stashBoxEndpoint: String?,
+        val scraperId: String?,
+        /** Options the server's setup gives this source. Sent unchanged, never edited. */
+        val ownOptions: JsonObject?,
+    ) {
+        val isStashBox: Boolean get() = stashBoxEndpoint != null
+        val sourceInput: Map<String, Any?>
+            get() = if (stashBoxEndpoint != null) mapOf("stash_box_endpoint" to stashBoxEndpoint) else mapOf("scraper_id" to scraperId.orEmpty())
+    }
+
+    fun source(id: String): Source? = sources.firstOrNull { it.id == id }
+
+    /** A remembered selection lined up with today's sources: known ones keep place and switch,
+     *  new ones come last and off, vanished ones go. */
+    fun aligned(selection: IdentifySelection): IdentifySelection {
+        val known = sources.map { it.id }.toSet()
+        val kept = selection.sources.filter { it.id in known }
+        val listed = kept.map { it.id }.toSet()
+        return selection.copy(sources = kept + sources.filter { it.id !in listed }.map { IdentifySelection.Source(it.id, false) })
+    }
+
+    /** `IdentifyMetadataInput` for the whole library: exactly the selection. */
+    fun input(selection: IdentifySelection): Map<String, Any?> {
+        val sourcesInput = selection.sources.filter { it.on }.mapNotNull { choice ->
+            val source = source(choice.id) ?: return@mapNotNull null
+            buildMap<String, Any?> {
+                put("source", source.sourceInput)
+                source.ownOptions?.let { put("options", it) }
+            }
+        }
+        val options = buildMap<String, Any?> {
+            put("fieldOptions", IdentifyField.all.map { field ->
+                val value = selection.field(field.key)
+                buildMap<String, Any?> {
+                    put("field", field.key); put("strategy", value.strategy.raw)
+                    if (field.canCreateMissing) put("createMissing", value.strategy != IdentifyStrategy.Ignore && value.createMissing)
+                }
+            })
+            put("setCoverImage", selection.setCoverImage)
+            put("setOrganized", selection.setOrganized)
+            put("skipMultipleMatches", selection.skipMultipleMatches)
+            put("skipSingleNamePerformers", selection.skipSingleNamePerformers)
+            if (ServerCapabilities.supports031) {
+                selection.performerGenders?.takeIf { it.isNotEmpty() }?.let { put("performerGenders", it) }
+            } else put("includeMalePerformers", selection.includeMalePerformers)
+            if (selection.skipMultipleMatches) skipMultipleMatchTag?.let { put("skipMultipleMatchTag", it) }
+            if (selection.skipSingleNamePerformers) skipSingleNamePerformerTag?.let { put("skipSingleNamePerformerTag", it) }
+        }
+        return mapOf("sources" to sourcesInput, "options" to options, "paths" to emptyList<String>())
+    }
+
+    fun names(selection: IdentifySelection): List<String> = selection.sources.filter { it.on }.mapNotNull { source(it.id)?.name }
+
+    companion object {
+        fun boxId(endpoint: String) = "box:$endpoint"
+        fun scraperId(id: String) = "scraper:$id"
+
+        /** stashy's setup when the server has none saved (iOS `fallback(sources:)`). */
+        fun fallback(sources: List<Source>) = IdentifySelection(
+            sources = sources.map { IdentifySelection.Source(it.id, it.isStashBox) },
+            fields = mapOf(
+                "title" to IdentifySelection.Field(IdentifyStrategy.Overwrite, false),
+                "studio" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
+                "performers" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
+                "tags" to IdentifySelection.Field(IdentifyStrategy.Merge, true),
+            ),
+            setCoverImage = true, setOrganized = false, skipMultipleMatches = true, skipSingleNamePerformers = true,
+            performerGenders = IdentifySelection.allGenders.filter { it != "MALE" },
+            includeMalePerformers = false,
+        )
+
+        /** `configuration` JSON plus the scene scrapers (null when they could not be listed).
+         *  Null without a stash-box. */
+        fun make(configuration: JsonObject, scrapers: List<JsonObject>?): IdentifyServerSetup? {
+            val boxes = configuration["general"].obj?.get("stashBoxes").arr.orEmpty().mapNotNull { it.obj }
+            if (boxes.isEmpty()) return null
+            val identify = configuration["defaults"].obj?.get("identify").obj
+            val savedSources = identify?.get("sources").arr.orEmpty().mapNotNull { it.obj }
+
+            // Everything the server can identify with, in the web UI's order.
+            val available = mutableListOf<Source>()
+            boxes.forEach { box ->
+                val endpoint = box["endpoint"].stringOrNull ?: return@forEach
+                available += Source(boxId(endpoint), box["name"].stringOrNull?.ifEmpty { null } ?: endpoint, endpoint, null, null)
+            }
+            scrapers.orEmpty().forEach { s ->
+                val id = s["id"].stringOrNull ?: return@forEach
+                val supported = s["scene"].obj?.get("supported_scrapes").arr.orEmpty().mapNotNull { it.stringOrNull }
+                if ("FRAGMENT" in supported) available += Source(scraperId(id), s["name"].stringOrNull ?: id, null, id, null)
+            }
+
+            // The saved sources first, in their order and with their own options.
+            val ordered = mutableListOf<Source>()
+            savedSources.forEach { saved ->
+                val ref = saved["source"].obj
+                val own = saved["options"].obj?.let { withoutNulls(it) }
+                val endpoint = ref?.get("stash_box_endpoint").stringOrNull
+                val scraper = ref?.get("scraper_id").stringOrNull
+                if (endpoint != null) {
+                    available.firstOrNull { it.stashBoxEndpoint == endpoint }?.let { ordered += Source(it.id, it.name, endpoint, null, own) }
+                } else if (scraper != null) {
+                    // Kept even when the scraper list could not be read: the server set it up.
+                    val name = available.firstOrNull { it.scraperId == scraper }?.name ?: scraper
+                    ordered += Source(scraperId(scraper), name, null, scraper, own)
+                }
+            }
+            val orderedIds = ordered.map { it.id }.toSet()
+            val all = ordered + available.filter { it.id !in orderedIds }
+
+            val savedOptions = identify?.get("options").obj
+            val usesServerSetup = ordered.isNotEmpty() || savedOptions != null
+            val defaults = if (usesServerSetup) {
+                val base = savedOptions?.let { selection(it) } ?: fallback(all)
+                // Options saved without sources: Stash would have nothing to run; start like the fallback.
+                base.copy(sources = if (ordered.isEmpty()) fallback(all).sources else all.map { IdentifySelection.Source(it.id, it.id in orderedIds) })
+            } else fallback(all)
+            return IdentifyServerSetup(
+                all, defaults, usesServerSetup,
+                savedOptions?.get("skipMultipleMatchTag").stringOrNull?.ifEmpty { null },
+                savedOptions?.get("skipSingleNamePerformerTag").stringOrNull?.ifEmpty { null },
+            )
+        }
+
+        /** Saved options as a selection, with Stash's own defaults for what is not set. */
+        private fun selection(o: JsonObject): IdentifySelection {
+            fun flag(k: String) = (o[k] as? JsonPrimitive)?.booleanOrNull
+            val fields = o["fieldOptions"].arr.orEmpty().mapNotNull { it.obj }.mapNotNull { f ->
+                val key = f["field"].stringOrNull ?: return@mapNotNull null
+                val strategy = IdentifyStrategy.of(f["strategy"].stringOrNull) ?: return@mapNotNull null
+                key to IdentifySelection.Field(strategy, (f["createMissing"] as? JsonPrimitive)?.booleanOrNull ?: false)
+            }.toMap()
+            val includeMale = flag("includeMalePerformers")
+            var genders = o["performerGenders"].arr?.mapNotNull { it.stringOrNull }?.ifEmpty { null }
+            // Stash reads the legacy switch as "every gender but male".
+            if (genders == null && includeMale == false) genders = IdentifySelection.allGenders.filter { it != "MALE" }
+            return IdentifySelection(
+                sources = emptyList(), fields = fields,
+                setCoverImage = flag("setCoverImage") ?: true,
+                setOrganized = flag("setOrganized") ?: false,
+                skipMultipleMatches = flag("skipMultipleMatches") ?: true,
+                skipSingleNamePerformers = flag("skipSingleNamePerformers") ?: true,
+                performerGenders = genders,
+                includeMalePerformers = includeMale ?: true,
+            )
+        }
+
+        /** A source's own options as the server keeps them, minus unset (null) values. */
+        private fun withoutNulls(o: JsonObject): JsonObject = JsonObject(o.filterValues { it !is JsonNull }.mapValues { (_, v) ->
+            when (v) {
+                is JsonObject -> withoutNulls(v)
+                is JsonArray -> JsonArray(v.map { (it as? JsonObject)?.let(::withoutNulls) ?: it })
+                else -> v
+            }
+        })
+    }
+}
+
+/** iOS `IdentifySelectionStore`. */
+object IdentifySelectionStore {
+    /** `server_task_options_identify_<serverID>`, device-local like the other task options. */
+    private fun key(): String? = ServerConfigManager.activeConfig?.id?.let { "${ServerTaskOptionsStore.KEY_PREFIX}identify_$it" }
+
+    fun saved(): IdentifySelection? = key()?.let { Prefs.string(it) }?.let { IdentifySelection.fromJson(it) }
+    fun save(selection: IdentifySelection) { key()?.let { Prefs.setString(it, selection.toJson()) } }
+    fun clear() { key()?.let { Prefs.remove(it) } }
+
+    /** `configuration` reads `performerGenders`, which Stash only knows from 0.31. */
+    val configurationQuery: String get() = if (ServerCapabilities.supports031) "configuration" else "configurationLegacy"
+
+    /** Throws when the server could not be asked; null without a stash-box. */
+    suspend fun fetchSetup(): IdentifyServerSetup? {
+        val config = GraphQL.named(configurationQuery)["configuration"].obj ?: throw IllegalStateException("no configuration")
+        // Scrapers are optional: without the list the stash-boxes still work.
+        val scrapers = runCatching { GraphQL.named("listSceneScrapers")["listScrapers"].arr?.mapNotNull { it.obj } }.getOrNull()
+        return IdentifyServerSetup.make(config, scrapers)
+    }
+}
+
+// endregion

@@ -293,15 +293,23 @@ object SceneEditing {
      * iOS fallback options). Returns `(message, jobId)`; throws with the iOS message on failure.
      */
     suspend fun identify(sceneIds: List<String>): Pair<String, String?> {
-        val config = GraphQL.named("configuration")["configuration"].obj
+        val config = GraphQL.named(IdentifySelectionStore.configurationQuery)["configuration"].obj
         val boxes = config?.get("general").obj?.get("stashBoxes").arr.orEmpty().mapNotNull { it.obj }
         if (boxes.isEmpty()) throw GraphQLError.Query(tr(R.string.empty_stash_box_endpoints_configured_on))
         val identifyDefaults = config?.get("defaults").obj?.get("identify").obj
         val defaultSources = identifyDefaults?.get("sources").arr.orEmpty().mapNotNull { it.obj }
         val sources: List<Map<String, Any?>> = if (defaultSources.isNotEmpty()) {
             defaultSources.mapNotNull { src ->
-                val endpoint = src["source"].obj?.get("stash_box_endpoint").stringOrNull ?: return@mapNotNull null
-                val entry = mutableMapOf<String, Any?>("source" to mapOf("stash_box_endpoint" to endpoint))
+                // A stash-box or a scraper (the web UI's Identify can use both).
+                val ref = src["source"].obj
+                val endpoint = ref?.get("stash_box_endpoint").stringOrNull
+                val scraper = ref?.get("scraper_id").stringOrNull
+                val source = when {
+                    endpoint != null -> mapOf("stash_box_endpoint" to endpoint)
+                    scraper != null -> mapOf("scraper_id" to scraper)
+                    else -> return@mapNotNull null
+                }
+                val entry = mutableMapOf<String, Any?>("source" to source)
                 src["options"].obj?.let { entry["options"] = identifyOptions(it) }
                 entry
             }
@@ -338,7 +346,8 @@ object SceneEditing {
         bool("setCoverImage")?.let { dict["setCoverImage"] = it }
         bool("setOrganized")?.let { dict["setOrganized"] = it }
         val genders = o["performerGenders"].arr?.mapNotNull { it.stringOrNull }
-        if (!genders.isNullOrEmpty()) dict["performerGenders"] = genders else dict["includeMalePerformers"] = bool("includeMalePerformers") ?: false
+        // Only what is set: unset means Stash's default (every performer), never `false`.
+        if (!genders.isNullOrEmpty()) dict["performerGenders"] = genders else bool("includeMalePerformers")?.let { dict["includeMalePerformers"] = it }
         bool("skipMultipleMatches")?.let { dict["skipMultipleMatches"] = it }
         o["skipMultipleMatchTag"].stringOrNull?.let { dict["skipMultipleMatchTag"] = it }
         bool("skipSingleNamePerformers")?.let { dict["skipSingleNamePerformers"] = it }
