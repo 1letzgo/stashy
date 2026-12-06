@@ -1006,17 +1006,32 @@ final class SceneLiveTranscriptionController: ObservableObject {
     /// A fragmented MP4 original is the source Stash's `stream.mp4?start=…` fails on (400, and a
     /// panic in v0.32.0, #22): such a scene is never asked for a transcode. Reads the player's
     /// head-sniff verdicts (usually cached by the load); an original without one is read once
-    /// (≤ 3 s, then cached). Unknown keeps the prefetcher (`TranscodePrefetchSourceGate`).
+    /// (≤ 3 s, then cached). A failed read or no original at all closes the gate too, `unknown`
+    /// keeps it open (`TranscodePrefetchSourceGate`, review N2b).
     private func originalAllowsTranscodePrefetch() async -> Bool {
+        var originals = candidateURLs.filter { !$0.isFileURL && !Self.isLiveTranscodeURL($0) }
+        // Candidates of only the engine's HLS / transcode URL: read the scene's direct stream
+        // instead, so the gate decides on the file and not on nothing.
+        if originals.isEmpty, let sceneID, let direct = Self.directStreamURL(sceneID: sceneID) {
+            originals = [direct]
+        }
         var layouts: [MP4ContainerLayout] = []
-        for url in candidateURLs where !url.isFileURL && !Self.isLiveTranscodeURL(url) {
+        for url in originals {
             if let layout = await SourceContainerSniffer.layout(of: url) { layouts.append(layout) }
         }
         let allowed = TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: layouts)
         if !allowed {
-            AppLog.debug("💬 Transcode prefetch skipped: the original is a fragmented MP4")
+            AppLog.debug("💬 Transcode prefetch skipped: original \(layouts.isEmpty ? "not known" : "\(layouts)")")
         }
         return allowed
+    }
+
+    /// Stash's direct stream of a scene (`/scene/<id>/stream`), signed.
+    private static func directStreamURL(sceneID: String) -> URL? {
+        guard let config = ServerConfigManager.shared.activeConfig ?? ServerConfigManager.shared.loadConfig() else {
+            return nil
+        }
+        return signedURL(URL(string: "\(config.baseURL)/scene/\(sceneID)/stream"))
     }
 
     /// Live transcodes are piped without range support, so `AVAssetReader` can never seek them.

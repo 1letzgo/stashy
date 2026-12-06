@@ -6,20 +6,30 @@ import Foundation
 // Every request to `stream.mp4?start=…&resolution=LOW` starts an ffmpeg process on the Stash
 // server. Stash answers 400 when that process does not start (e.g. `-ss` on a fragmented iso5
 // source) and v0.32.0 has crashed with a nil-pointer panic on such a request, so the prefetcher
-// must never hammer a failing scene: a scene whose original is a fragmented MP4 is not asked at
-// all (`TranscodePrefetchSourceGate`), a 4xx stops it for the rest of the app session (401 / 403
+// must never hammer a failing scene: a scene whose original is a fragmented MP4, or whose head
+// could not be read, is not asked at all (`TranscodePrefetchSourceGate`), a 4xx stops it for the
+// rest of the app session (401 / 403
 // only for a cooldown or until the server config changes), server, timeout and transport errors
 // get two retries with growing backoff and then a cooldown.
 
 /// Whether the prefetcher may ask Stash for a transcode of a scene at all, from what the head
 /// sniff of the player (`SourceContainerSniffer`) knows about its original(s). A fragmented MP4
 /// is exactly the source Stash's `-ss` transcode fails on (400, and a panic in v0.32.0), so it is
-/// never asked. Fail-open otherwise: an unread or inconclusive head (`unknown`, no verdict) keeps
-/// the prefetcher, because most scenes need it (MKV, AVI, …) and a failing one is still limited
-/// to one request per app session by the 4xx block below.
+/// never asked.
+///
+/// The request needs at least one verdict read from the file's own bytes (review N2b): a
+/// progressive / other container, or `unknown` (the server sent the head, it is just unusual;
+/// the sniffer recognises a fragmented MP4 from its first boxes, so this is almost always a
+/// regular file, and a wrong guess still costs one request per app session through the 4xx
+/// block below). A failed read (`unreachable`, `rejected`) or no original at all says nothing
+/// about the container, so it closes the gate: the captions then run on the engine's audio tap,
+/// which works for every scene, instead of risking the panic request. The sniffer re-reads a
+/// failed head after a minute (or finishes it in the background), and the next caption start
+/// asks again.
 enum TranscodePrefetchSourceGate {
     static func allowsPrefetch(originalLayouts: [MP4ContainerLayout]) -> Bool {
-        !originalLayouts.contains(.fragmented)
+        if originalLayouts.contains(.fragmented) { return false }
+        return originalLayouts.contains { !$0.isReadFailure }
     }
 }
 

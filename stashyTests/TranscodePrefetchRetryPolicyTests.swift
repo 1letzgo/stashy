@@ -86,9 +86,27 @@ struct TranscodePrefetchRetryPolicyTests {
     @Test func otherOriginalsKeepThePrefetcher() {
         #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.progressive]))
         #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.notMP4]))
-        // Fail-open: nothing known, or the head could not be read.
-        #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: []))
+        // The head was read and tells nothing: fail-open.
         #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.unknown]))
+    }
+
+    // MARK: - A failed sniff closes the gate (review N2b)
+
+    @Test func aFailedHeadReadNeverSendsThePanicRequest() {
+        #expect(!TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.unreachable]))
+        #expect(!TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.rejected]))
+        #expect(!TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.unreachable, .rejected]))
+    }
+
+    @Test func noOriginalAtAllClosesTheGate() {
+        // Only the engine's HLS URL among the candidates, and no direct stream to read.
+        #expect(!TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: []))
+    }
+
+    @Test func oneReadOriginalOutweighsAFailedOne() {
+        #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.unreachable, .progressive]))
+        #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.rejected, .unknown]))
+        #expect(!TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.unreachable, .fragmented]))
     }
 
     // MARK: - 5xx / transport: bounded, growing backoff
