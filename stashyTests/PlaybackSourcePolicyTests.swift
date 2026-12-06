@@ -35,6 +35,14 @@ private enum Box {
         return data
     }
 
+    /// A box header with a 64-bit size (`size == 1`), only the 16 header bytes present.
+    static func largeHeader(_ type: String, size64: UInt64) -> Data {
+        var data = Data([0, 0, 0, 1])
+        data.append(contentsOf: Array(type.utf8))
+        data.append(contentsOf: withUnsafeBytes(of: size64.bigEndian, Array.init))
+        return data
+    }
+
     static func ftyp(major: String, compatible: [String]) -> Data {
         var body = Data(major.utf8)
         body.append(contentsOf: [0, 0, 2, 0])  // minor version
@@ -249,5 +257,300 @@ struct PlaybackSourcePlanTests {
         #expect(PlaybackSourceMode.stored(in: defaults) == .direct)
         defaults.set("bogus", forKey: PlaybackSourceMode.storageKey)
         #expect(PlaybackSourceMode.stored(in: defaults) == .automatic)
+    }
+}
+
+// MARK: - Hostile sizes (review M1)
+
+@Suite("Fragmented MP4 sniff: sizes near Int.max")
+struct FragmentedMP4SnifferOverflowTests {
+    private let ftyp = Box.ftyp(major: "isom", compatible: ["isom"])
+
+    @Test func topLevelBoxOfIntMaxDoesNotOverflow() {
+        // A `free` box (skipped, so the walk moves on) whose 64-bit size is Int.max.
+        let head = ftyp + Box.largeHeader("free", size64: UInt64(Int.max)) + Data(count: 64)
+        #expect(FragmentedMP4Sniffer.classify(head) == .unknown)
+    }
+
+    @Test func topLevelBoxJustBelowIntMaxAtAnOffsetDoesNotOverflow() {
+        let head = ftyp + Box.make("free", Data(count: 40))
+            + Box.largeHeader("skip", size64: UInt64(Int.max) - 3) + Data(count: 64)
+        #expect(FragmentedMP4Sniffer.classify(head) == .unknown)
+    }
+
+    @Test func sizesAboveIntMaxAreRejected() {
+        let head = ftyp + Box.largeHeader("free", size64: UInt64.max) + Data(count: 64)
+        #expect(FragmentedMP4Sniffer.classify(head) == .unknown)
+    }
+
+    @Test func moovOfIntMaxIsReadAsFarAsTheHeadGoes() {
+        let body = Box.make("mvhd", Data(count: 100)) + Box.make("mvex", Box.make("trex", Data(count: 24)))
+        let fragmented = ftyp + Box.largeHeader("moov", size64: UInt64(Int.max)) + body
+        #expect(FragmentedMP4Sniffer.classify(fragmented) == .fragmented)
+        let plain = ftyp + Box.largeHeader("moov", size64: UInt64(Int.max)) + Box.make("mvhd", Data(count: 100))
+        #expect(FragmentedMP4Sniffer.classify(plain) == .unknown)
+    }
+
+    @Test func moovChildOfIntMaxDoesNotOverflow() {
+        let children = Box.make("mvhd", Data(count: 100))
+            + Box.largeHeader("trak", size64: UInt64(Int.max))
+            + Box.make("mvex", Box.make("trex", Data(count: 24)))
+        let moov = Box.make("moov", children)
+        // The `mvex` behind a broken child cannot be reached; no crash, no fragmented verdict.
+        #expect(FragmentedMP4Sniffer.classify(ftyp + moov) == .progressive)
+    }
+
+    @Test func maximal32BitSizesDoNotOverflow() {
+        let head = ftyp + Box.header("free", declaredSize: .max) + Data(count: 64)
+        #expect(FragmentedMP4Sniffer.classify(head) == .unknown)
+        let moov = ftyp + Box.header("moov", declaredSize: .max) + Box.header("trak", declaredSize: .max)
+        #expect(FragmentedMP4Sniffer.classify(moov) == .unknown)
+    }
+
+    @Test func randomHeadsNeverCrash() {
+        var generator = SystemRandomNumberGenerator()
+        let types = ["free", "moov", "skip", "trak", "mvex", "uuid"]
+        for _ in 0..<2_000 {
+            var head = ftyp
+            for _ in 0..<Int.random(in: 1...6, using: &generator) {
+                let type = types.randomElement(using: &generator)!
+                if Bool.random(using: &generator) {
+                    head += Box.largeHeader(type, size64: UInt64.random(in: 0...UInt64.max, using: &generator))
+                } else {
+                    head += Box.header(type, declaredSize: UInt32.random(in: 0...UInt32.max, using: &generator))
+                }
+                let tail = (0..<Int.random(in: 0...40, using: &generator)).map { _ in
+                    UInt8.random(in: 0...255, using: &generator)
+                }
+                head += Data(tail)
+            }
+            _ = FragmentedMP4Sniffer.classify(head)
+            _ = FragmentedMP4Sniffer.brands(head)
+        }
+    }
+}
+
+// MARK: - Sniff request and response (review M11)
+
+@Suite("Container sniff request")
+struct ContainerSniffRequestTests {
+    private let url = URL(string: "https://stash.example.com/scene/42/stream?apikey=k")!
+
+    @Test func asksForTheHeadWithTheServerHeaders() {
+        let request = ContainerSniffRequest.make(
+            url: url,
+            headers: ["ApiKey": "secret", "X-Proxy-Auth": "token"],
+            timeout: 3
+        )
+        #expect(request.url == url)
+        #expect(request.timeoutInterval == 3)
+        #expect(request.value(forHTTPHeaderField: "Range") == "bytes=0-65535")
+        #expect(request.value(forHTTPHeaderField: "ApiKey") == "secret")
+        #expect(request.value(forHTTPHeaderField: "X-Proxy-Auth") == "token")
+    }
+
+    @Test func noConfiguredHeaderWidensTheRange() {
+        let request = ContainerSniffRequest.make(url: url, headers: ["Range": "bytes=0-"], timeout: 3)
+        #expect(request.value(forHTTPHeaderField: "Range") == "bytes=0-65535")
+    }
+
+    @Test func partialAndFullResponsesCarryTheHead() {
+        #expect(ContainerSniffRequest.accepts(status: 206))
+        #expect(ContainerSniffRequest.accepts(status: 200))  // Range ignored
+        #expect(ContainerSniffRequest.accepts(status: nil))
+    }
+
+    @Test func errorResponsesAreNotClassified() {
+        for status in [301, 401, 403, 404, 416, 500, 502, 503] {
+            #expect(!ContainerSniffRequest.accepts(status: status), "status \(status)")
+        }
+    }
+
+    @Test func aWholeFileIsCutAtTheHead() {
+        // A server that ignores Range sends the whole file: only the head is kept.
+        var head = HeadAccumulator(limit: FragmentedMP4Sniffer.headByteCount)
+        let chunk = [UInt8](repeating: 0xAB, count: 4096)
+        var chunks = 0
+        while !head.isFull {
+            head.append(chunk)
+            chunks += 1
+        }
+        head.append(chunk)  // more after full is ignored
+        #expect(head.data.count == FragmentedMP4Sniffer.headByteCount)
+        #expect(chunks == FragmentedMP4Sniffer.headByteCount / 4096)
+    }
+
+    @Test func aShortResponseIsKeptWhole() {
+        var head = HeadAccumulator(limit: 100)
+        head.append([1, 2, 3])
+        head.append([])
+        head.append(Array(repeating: 9, count: 200))
+        #expect(head.data.count == 100)
+        #expect(Array(head.data.prefix(3)) == [1, 2, 3])
+        var small = HeadAccumulator(limit: 100)
+        small.append([1, 2, 3])
+        #expect(!small.isFull)
+        #expect(small.data == Data([1, 2, 3]))
+    }
+
+    @Test func aFragmentedHeadInsideAWholeFileIsStillRecognised() {
+        let moov = Box.make("moov", Box.make("mvhd", Data(count: 100))
+                                  + Box.make("mvex", Box.make("trex", Data(count: 24))))
+        let file = Box.ftyp(major: "iso5", compatible: ["iso5"]) + moov + Box.header("moof", declaredSize: 1400)
+            + Data(count: 300_000)
+        var head = HeadAccumulator(limit: FragmentedMP4Sniffer.headByteCount)
+        let bytes = [UInt8](file)
+        var offset = 0
+        while offset < bytes.count, !head.isFull {
+            head.append(Array(bytes[offset..<min(bytes.count, offset + 4096)]))
+            offset += 4096
+        }
+        #expect(FragmentedMP4Sniffer.classify(head.data) == .fragmented)
+    }
+}
+
+// MARK: - Sniff verdict cache (review M6)
+
+@Suite("Container sniff cache")
+struct ContainerSniffCacheTests {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func conclusiveVerdictsLiveForHours() {
+        var cache = ContainerSniffCache<String>(capacity: 8, conclusiveLifetime: 3600, inconclusiveLifetime: 60)
+        cache.store(.fragmented, for: "a", now: t0)
+        #expect(cache.layout(for: "a", now: t0.addingTimeInterval(3599)) == .fragmented)
+        #expect(cache.layout(for: "a", now: t0.addingTimeInterval(3601)) == nil)
+        #expect(cache.entries.isEmpty)
+    }
+
+    @Test func unknownIsKeptBrieflySoRowsDoNotSniffAgain() {
+        var cache = ContainerSniffCache<String>(capacity: 8, conclusiveLifetime: 3600, inconclusiveLifetime: 60)
+        cache.store(.unknown, for: "u", now: t0)
+        #expect(cache.layout(for: "u", now: t0.addingTimeInterval(59)) == .unknown)
+        #expect(cache.layout(for: "u", now: t0.addingTimeInterval(61)) == nil)
+    }
+
+    @Test func growthIsBoundedByLeastRecentUse() {
+        var cache = ContainerSniffCache<Int>(capacity: 3, conclusiveLifetime: 3600, inconclusiveLifetime: 60)
+        cache.store(.progressive, for: 1, now: t0)
+        cache.store(.progressive, for: 2, now: t0.addingTimeInterval(1))
+        cache.store(.progressive, for: 3, now: t0.addingTimeInterval(2))
+        _ = cache.layout(for: 1, now: t0.addingTimeInterval(3))  // 1 used again: 2 is now the oldest
+        cache.store(.fragmented, for: 4, now: t0.addingTimeInterval(4))
+        #expect(cache.entries.count == 3)
+        #expect(cache.entries[2] == nil)
+        #expect(cache.layout(for: 1, now: t0.addingTimeInterval(5)) == .progressive)
+        #expect(cache.layout(for: 4, now: t0.addingTimeInterval(5)) == .fragmented)
+    }
+
+    @Test func expiredEntriesGoFirst() {
+        var cache = ContainerSniffCache<Int>(capacity: 2, conclusiveLifetime: 3600, inconclusiveLifetime: 60)
+        cache.store(.progressive, for: 1, now: t0)
+        cache.store(.unknown, for: 2, now: t0.addingTimeInterval(1))   // expires at +61
+        cache.store(.notMP4, for: 3, now: t0.addingTimeInterval(100))  // 2 expired: dropped, 1 stays
+        #expect(cache.entries.count == 2)
+        #expect(cache.entries[1] != nil)
+        #expect(cache.entries[2] == nil)
+    }
+
+    @Test func manyFeedsRowsNeverExceedTheCapacity() {
+        var cache = ContainerSniffCache<Int>(capacity: 256)
+        for i in 0..<5_000 {
+            cache.store(i % 3 == 0 ? .unknown : .progressive, for: i, now: t0.addingTimeInterval(Double(i)))
+        }
+        #expect(cache.entries.count == 256)
+    }
+}
+
+// MARK: - Load-hang watchdog (review M4) and rung switch gate (review M5)
+
+@Suite("Load-hang watchdog deadline")
+struct LoadHangWatchdogPolicyTests {
+    @Test func aKnownRegularOriginalGetsTheLongDeadline() {
+        #expect(LoadHangWatchdogPolicy.seconds(isOriginal: true, layout: .progressive) == 60)
+        #expect(LoadHangWatchdogPolicy.seconds(isOriginal: true, layout: .notMP4) == 60)
+    }
+
+    @Test func theHangClassAndUnknownKeepTwentyFiveSeconds() {
+        #expect(LoadHangWatchdogPolicy.seconds(isOriginal: true, layout: .fragmented) == 25)
+        #expect(LoadHangWatchdogPolicy.seconds(isOriginal: true, layout: .unknown) == 25)
+        #expect(LoadHangWatchdogPolicy.seconds(isOriginal: true, layout: nil) == 25)
+    }
+
+    @Test func transcodeRungsKeepTwentyFiveSeconds() {
+        for layout: MP4ContainerLayout? in [.progressive, .fragmented, .notMP4, .unknown, nil] {
+            #expect(LoadHangWatchdogPolicy.seconds(isOriginal: false, layout: layout) == 25)
+        }
+    }
+
+    @Test func theLongDeadlineIsStillBounded() {
+        #expect(LoadHangWatchdogPolicy.knownRegularSeconds > LoadHangWatchdogPolicy.standardSeconds)
+        #expect(LoadHangWatchdogPolicy.knownRegularSeconds <= 90)
+    }
+}
+
+@Suite("Rung switch gate")
+struct FallbackSwitchGateTests {
+    // Results are bound to locals first: `#expect` cannot call a mutating method itself.
+
+    @Test func oneSwitchAtATime() throws {
+        var gate = FallbackSwitchGate()
+        let begun = gate.begin()
+        let first = try #require(begun)
+        let second = gate.begin()  // engine error + playback error + load throw of the same rung
+        #expect(second == nil)
+        let finished = gate.finish(first)
+        #expect(finished)
+        let open = gate.isInFlight
+        #expect(!open)
+        let next = gate.begin()
+        #expect(next != nil)
+    }
+
+    @Test func aHangingSwitchIsSupersededAndCannotReportLate() throws {
+        // Original → HLS switch hangs; its watchdog moves on to the MP4 rung.
+        var gate = FallbackSwitchGate()
+        let hlsSwitch = gate.begin()
+        let toHLS = try #require(hlsSwitch)
+        let mp4Switch = gate.begin(supersedingHang: true)
+        let toMP4 = try #require(mp4Switch)
+        #expect(toMP4 != toHLS)
+        // The HLS switch returns late: it must neither open the gate nor report HLS.
+        let lateHLS = gate.finish(toHLS)
+        #expect(!lateHLS)
+        let stillRunning = gate.isInFlight
+        #expect(stillRunning)
+        // So no third switch can start while the MP4 switch runs.
+        let third = gate.begin()
+        #expect(third == nil)
+        let mp4Done = gate.finish(toMP4)
+        #expect(mp4Done)
+        let open = gate.isInFlight
+        #expect(!open)
+    }
+
+    @Test func aResetDropsEveryRunningSwitch() throws {
+        var gate = FallbackSwitchGate()
+        let oldSwitch = gate.begin()
+        let old = try #require(oldSwitch)
+        gate.reset()  // new host load or stop
+        let afterReset = gate.isInFlight
+        #expect(!afterReset)
+        let newSwitch = gate.begin()
+        let new = try #require(newSwitch)
+        let oldDone = gate.finish(old)
+        #expect(!oldDone)
+        let running = gate.isInFlight
+        #expect(running)
+        let newDone = gate.finish(new)
+        #expect(newDone)
+    }
+
+    @Test func aHangWatchdogWithoutASwitchStartsOne() throws {
+        var gate = FallbackSwitchGate()
+        let begun = gate.begin(supersedingHang: true)
+        let id = try #require(begun)
+        let done = gate.finish(id)
+        #expect(done)
     }
 }

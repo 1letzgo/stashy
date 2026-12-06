@@ -100,28 +100,55 @@ extension Scene {
 /// Reads the head of an original over HTTP and tells whether it is a fragmented MP4 (#22), so
 /// the engine can start such a file on Stash's HLS transcode instead of the direct stream.
 /// One small range request with a short timeout, authenticated like the engine's own requests
-/// (signed URL plus the server's headers). Any failure answers nil and playback starts as
-/// before. Verdicts are kept per URL for the app session.
+/// (signed URL plus the server's headers). A failed or inconclusive read answers `.unknown` and
+/// playback starts as before. Verdicts are kept per URL in a bounded cache
+/// (`ContainerSniffCache`): conclusive ones for hours, `.unknown` for minutes, so Feeds rows and
+/// reopened scenes do not pay the read again. Concurrent callers for the same URL share one read.
+/// The live caption prefetcher reads the same verdicts (`SceneLiveTranscriptionController`).
 @MainActor
 enum SourceContainerSniffer {
-    private static var cache: [URL: MP4ContainerLayout] = [:]
+    private static var cache = ContainerSniffCache<URL>()
+    private static var inFlight: [URL: Task<MP4ContainerLayout, Never>] = [:]
     private static let timeout: TimeInterval = 3
 
-    static func layout(of url: URL) async -> MP4ContainerLayout? {
+    /// The cache key of a URL that can be sniffed; nil for local files and other schemes.
+    private static func cacheKey(for url: URL) -> URL? {
         guard !url.isFileURL, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
             return nil
         }
-        let key = urlByRemovingApiKeyQuery(url)
-        if let cached = cache[key] { return cached }
+        return urlByRemovingApiKeyQuery(url)
+    }
+
+    /// The verdict an earlier sniff of this URL left, without any request.
+    static func cachedLayout(of url: URL) -> MP4ContainerLayout? {
+        guard let key = cacheKey(for: url) else { return nil }
+        return cache.layout(for: key)
+    }
+
+    /// nil for a URL that is never sniffed (local file, other scheme); `.unknown` when the head
+    /// could not be read or tells nothing.
+    static func layout(of url: URL) async -> MP4ContainerLayout? {
+        guard let key = cacheKey(for: url) else { return nil }
+        if let cached = cache.layout(for: key) { return cached }
+        if let running = inFlight[key] { return await running.value }
 
         let requestURL = signedURL(url) ?? url
-        var request = URLRequest(url: requestURL)
-        request.timeoutInterval = timeout
-        request.setValue("bytes=0-\(FragmentedMP4Sniffer.headByteCount - 1)", forHTTPHeaderField: "Range")
-        for (name, value) in ServerConfigManager.shared.activeConfig?.requestHeaders(for: requestURL) ?? [:] {
-            request.setValue(value, forHTTPHeaderField: name)
-        }
+        let request = ContainerSniffRequest.make(
+            url: requestURL,
+            headers: ServerConfigManager.shared.activeConfig?.requestHeaders(for: requestURL) ?? [:],
+            timeout: timeout
+        )
+        // Shared by every caller of this URL, so it is not cancelled with one of them; it ends
+        // at the latest after `timeout`.
+        let task = Task<MP4ContainerLayout, Never> { await readLayout(request, key: key) }
+        inFlight[key] = task
+        let layout = await task.value
+        inFlight[key] = nil
+        cache.store(layout, for: key)
+        return layout
+    }
 
+    private static func readLayout(_ request: URLRequest, key: URL) async -> MP4ContainerLayout {
         // `timeoutInterval` is an idle timeout only; a server that trickles is cut off here too.
         let read = Task.detached(priority: .userInitiated) { try await readHead(request) }
         let limit = UInt64(timeout * 1_000_000_000)
@@ -134,13 +161,11 @@ enum SourceContainerSniffer {
         do {
             head = try await read.value
         } catch {
-            AppLog.debug("Container sniff skipped: \(error.localizedDescription)")
-            return nil
+            AppLog.debug("Container sniff \(redactedURLString(key)) inconclusive: \(error.localizedDescription)")
+            return .unknown
         }
         let layout = FragmentedMP4Sniffer.classify(head)
         AppLog.debug("Container sniff \(redactedURLString(key)): \(layout), brands \(FragmentedMP4Sniffer.brands(head) ?? [])")
-        // `unknown` is not kept: a later attempt (better network) may still tell.
-        if layout != .unknown { cache[key] = layout }
         return layout
     }
 
@@ -149,23 +174,22 @@ enum SourceContainerSniffer {
     nonisolated private static func readHead(_ request: URLRequest) async throws -> Data {
         let (stream, response) = try await StashNetworking.session.bytes(for: request)
         defer { stream.task.cancel() }
-        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+        guard ContainerSniffRequest.accepts(status: (response as? HTTPURLResponse)?.statusCode) else {
             throw URLError(.badServerResponse)
         }
-        var data = Data()
-        data.reserveCapacity(FragmentedMP4Sniffer.headByteCount)
+        var head = HeadAccumulator(limit: FragmentedMP4Sniffer.headByteCount)
         var buffer = [UInt8]()
         buffer.reserveCapacity(4096)
         for try await byte in stream {
             buffer.append(byte)
             if buffer.count == 4096 {
-                data.append(contentsOf: buffer)
+                head.append(buffer)
                 buffer.removeAll(keepingCapacity: true)
+                if head.isFull { break }
             }
-            if data.count + buffer.count >= FragmentedMP4Sniffer.headByteCount { break }
         }
-        data.append(contentsOf: buffer)
-        return data
+        head.append(buffer)
+        return head.data
     }
 }
 

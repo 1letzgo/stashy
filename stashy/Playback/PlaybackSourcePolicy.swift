@@ -5,7 +5,9 @@
 //  Which source a scene starts on: the original file or Stash's HLS transcode (#22).
 //  Pure logic only (Foundation, no app types), so it can be tested outside the app target:
 //  the container sniff over the head of a file, the Settings › Playback source mode and the
-//  ladder plan built from both. The network read lives in `Scene+AetherPlayback.swift`.
+//  ladder plan built from both, the sniff verdict cache, the load-hang watchdog deadline and the
+//  rung switch gate. The network read lives in `Scene+AetherPlayback.swift`, the engine side in
+//  `AetherSceneEngine.swift`.
 //  `nonisolated`: the stashyTV target defaults to main-actor isolation, and this is plain data.
 //
 
@@ -45,8 +47,11 @@ nonisolated enum MP4ContainerLayout: Equatable, Sendable {
     case progressive
     /// Readable, but not an ISO BMFF file (Matroska / WebM, MPEG-TS, AVI, …).
     case notMP4
-    /// Too few bytes to tell.
+    /// Too few bytes to tell, or the head could not be read.
     case unknown
+
+    /// A verdict that holds as long as the file does; `unknown` may change on the next read.
+    var isConclusive: Bool { self != .unknown }
 }
 
 nonisolated enum FragmentedMP4Sniffer {
@@ -96,11 +101,14 @@ nonisolated enum FragmentedMP4Sniffer {
                 return .progressive
             case "moov":
                 let bodyStart = offset + header.headerSize
-                let end = header.size.map { offset + $0 } ?? bytes.count
-                if containsChild("mvex", bytes, from: bodyStart, to: min(end, bytes.count)) {
+                // Sizes come from the server: a 64-bit size near `Int.max` must not overflow.
+                // `offset <= bytes.count` here, so the subtraction cannot.
+                let remaining = bytes.count - offset
+                let end = header.size.map { $0 <= remaining ? offset + $0 : bytes.count } ?? bytes.count
+                if containsChild("mvex", bytes, from: bodyStart, to: end) {
                     return .fragmented
                 }
-                if let size = header.size, offset + size <= bytes.count {
+                if let size = header.size, size <= remaining {
                     // The whole `moov` is here and has no `mvex`: sample tables, not fragments.
                     return .progressive
                 }
@@ -113,6 +121,8 @@ nonisolated enum FragmentedMP4Sniffer {
             }
 
             guard let size = header.size else { return .unknown }  // box runs to the end of file
+            // The next box starts past the head (or the size is absurd): nothing more to read.
+            guard size <= bytes.count - offset else { return .unknown }
             offset += size
         }
         return .unknown
@@ -165,11 +175,12 @@ nonisolated enum FragmentedMP4Sniffer {
 
     /// Whether a direct child of the box body `[start, end)` has the given type.
     private static func containsChild(_ type: String, _ bytes: [UInt8], from start: Int, to end: Int) -> Bool {
+        let end = min(end, bytes.count)
         var cursor = start
         while cursor + 8 <= end {
             guard let child = boxHeader(bytes, at: cursor) else { return false }
             if child.type == type { return true }
-            guard let size = child.size else { return false }
+            guard let size = child.size, size <= end - cursor else { return false }
             cursor += size
         }
         return false
@@ -186,6 +197,51 @@ nonisolated enum FragmentedMP4Sniffer {
 
     private static func fourCC(_ bytes: [UInt8], at offset: Int) -> String {
         String(decoding: bytes[offset..<offset + 4], as: UTF8.self)
+    }
+}
+
+// MARK: - Sniff request
+
+/// The request and response rules of the head read (the read itself is in
+/// `Scene+AetherPlayback.swift`).
+nonisolated enum ContainerSniffRequest {
+    /// A range request for the head, with the server's headers (API key, custom headers). The
+    /// range is set last, so no configured header can widen it.
+    static func make(url: URL, headers: [String: String], timeout: TimeInterval) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = timeout
+        for (name, value) in headers {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        request.setValue("bytes=0-\(FragmentedMP4Sniffer.headByteCount - 1)", forHTTPHeaderField: "Range")
+        return request
+    }
+
+    /// 206 (range honoured) and 200 (range ignored: the whole file follows, of which only the
+    /// head is read) carry the head. Anything else (401, 404, 5xx, …) is no answer to classify.
+    /// nil (a non-HTTP response) is accepted.
+    static func accepts(status: Int?) -> Bool {
+        guard let status else { return true }
+        return (200..<300).contains(status)
+    }
+}
+
+/// Collects the head of a response and stops at `limit` bytes, whatever the server sends.
+nonisolated struct HeadAccumulator {
+    let limit: Int
+    private(set) var data = Data()
+
+    init(limit: Int) {
+        self.limit = max(0, limit)
+        data.reserveCapacity(self.limit)
+    }
+
+    var isFull: Bool { data.count >= limit }
+
+    mutating func append(_ bytes: [UInt8]) {
+        let room = limit - data.count
+        guard room > 0, !bytes.isEmpty else { return }
+        data.append(contentsOf: bytes.prefix(room))
     }
 }
 
@@ -238,5 +294,122 @@ nonisolated enum PlaybackSourcePlan {
         items.append(URLQueryItem(name: "start", value: String(format: "%.3f", max(0, seconds))))
         comps.queryItems = items
         return comps.url ?? url
+    }
+}
+
+// MARK: - Sniff verdict cache
+
+/// Verdicts of the container sniff, per original URL (without its API key). Bounded, because
+/// Feeds sniff a new URL per row: past `capacity` the expired entries go first, then the least
+/// recently used ones. Conclusive verdicts live for hours (a file replaced under the same URL is
+/// read again after that), an inconclusive one (`unknown`: short head, timeout, HTTP error) only
+/// for minutes, so a failing or slow server is not asked again per row but a better network
+/// still gets its chance.
+nonisolated struct ContainerSniffCache<Key: Hashable> {
+    struct Entry {
+        let layout: MP4ContainerLayout
+        let expires: Date
+        var lastUse: Date
+    }
+
+    let capacity: Int
+    let conclusiveLifetime: TimeInterval
+    let inconclusiveLifetime: TimeInterval
+    private(set) var entries: [Key: Entry] = [:]
+
+    init(capacity: Int = 256,
+         conclusiveLifetime: TimeInterval = 6 * 3600,
+         inconclusiveLifetime: TimeInterval = 10 * 60) {
+        self.capacity = max(1, capacity)
+        self.conclusiveLifetime = conclusiveLifetime
+        self.inconclusiveLifetime = inconclusiveLifetime
+    }
+
+    /// The verdict still valid at `now`; an expired one is dropped.
+    mutating func layout(for key: Key, now: Date = Date()) -> MP4ContainerLayout? {
+        guard var entry = entries[key] else { return nil }
+        guard entry.expires > now else {
+            entries[key] = nil
+            return nil
+        }
+        entry.lastUse = now
+        entries[key] = entry
+        return entry.layout
+    }
+
+    mutating func store(_ layout: MP4ContainerLayout, for key: Key, now: Date = Date()) {
+        let lifetime = layout.isConclusive ? conclusiveLifetime : inconclusiveLifetime
+        entries[key] = Entry(layout: layout, expires: now.addingTimeInterval(lifetime), lastUse: now)
+        guard entries.count > capacity else { return }
+        entries = entries.filter { $0.value.expires > now }
+        while entries.count > capacity,
+              let oldest = entries.min(by: { $0.value.lastUse < $1.value.lastUse })?.key {
+            entries[oldest] = nil
+        }
+    }
+
+    mutating func removeAll() { entries.removeAll() }
+}
+
+// MARK: - Load-hang watchdog
+
+/// How long the engine's `load` of a rung may take before the ladder moves on (#22).
+nonisolated enum LoadHangWatchdogPolicy {
+    /// The hang class of #22 (a fragmented MP4 on the native route, opened fragment by fragment
+    /// with a steady trickle of range requests), a transcode rung, or an original nothing is
+    /// known about.
+    static let standardSeconds: Double = 25
+    /// An original the head sniff read as a regular MP4 (or another container): not the class
+    /// that hangs, and a large file with its `moov` at the end can legitimately take this long to
+    /// open over a slow WAN. Still bounded, so a real hang reaches the ladder.
+    static let knownRegularSeconds: Double = 60
+
+    /// Request activity is no signal here: the #22 hang itself keeps issuing 206 range requests,
+    /// so a deadline that grew while bytes flow would never fire for it. The container decides.
+    static func seconds(isOriginal: Bool, layout: MP4ContainerLayout?) -> Double {
+        guard isOriginal else { return standardSeconds }
+        switch layout {
+        case .progressive?, .notMP4?:
+            return knownRegularSeconds
+        case .fragmented?, .unknown?, nil:
+            return standardSeconds
+        }
+    }
+}
+
+// MARK: - Rung switch gate
+
+/// One rung switch at a time (#22, review M5). A failing source usually fires several triggers at
+/// once (engine error, playback error, load throw); only the first may switch. The exception is
+/// the load-hang watchdog of the load an in-flight switch started: that switch is what hangs, so
+/// it must not block the next one. Each switch carries an id, and only the switch that is still
+/// current may end the in-flight state and report its rung, so a superseded switch that returns
+/// late cannot clear a newer one or show a stale badge / toast.
+nonisolated struct FallbackSwitchGate: Equatable, Sendable {
+    private(set) var inFlight: Int?
+    private var lastID = 0
+
+    var isInFlight: Bool { inFlight != nil }
+
+    /// A new switch id, or nil when a switch is in flight and this trigger may not supersede it.
+    mutating func begin(supersedingHang: Bool = false) -> Int? {
+        if inFlight != nil, !supersedingHang { return nil }
+        lastID &+= 1
+        inFlight = lastID
+        return lastID
+    }
+
+    /// The switch's load returned. `true` = it is still the current switch: the gate opens and
+    /// the caller reports the rung. `false` = superseded (or reset): report nothing.
+    mutating func finish(_ id: Int) -> Bool {
+        guard inFlight == id else { return false }
+        inFlight = nil
+        return true
+    }
+
+    /// A new host load or a stop: no switch is current any more. Ids keep counting, so a task of
+    /// an earlier switch can never match again.
+    mutating func reset() {
+        inFlight = nil
     }
 }

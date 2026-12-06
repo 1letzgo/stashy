@@ -367,8 +367,9 @@ final class AetherSceneEngine: ObservableObject {
     private var activeSourceBaseURL: URL?
     /// Rung the session is on: -1 is the original, 0… index into `fallbackSources`.
     private var fallbackRung: Int = -1
-    /// One escalation at a time; a failing source usually fires several triggers at once.
-    private var fallbackSwitchInFlight = false
+    /// One escalation at a time; a failing source usually fires several triggers at once. Ids per
+    /// switch, so a superseded switch never clears a newer one or reports its rung (#22, M5).
+    private var fallbackSwitchGate = FallbackSwitchGate()
     /// Playback intent the current source was loaded with, replayed on the next rung.
     private var lastAutoplayIntent = true
     /// `customizeOptions` of the host's load, replayed on every rung and internal reload.
@@ -383,8 +384,13 @@ final class AetherSceneEngine: ObservableObject {
     /// hangs over HTTP, e.g. a fragmented MP4 read fragment by fragment). The first-frame
     /// watchdog is armed only once `load` has returned, so without this a hanging open never
     /// reached the ladder.
+    /// Its deadline comes from `LoadHangWatchdogPolicy`: 25 s, 60 s for an original the head
+    /// sniff found to be a regular MP4.
     private var loadHangWatchdog: Task<Void, Never>?
-    private static let loadHangWatchdogSeconds: UInt64 = 25
+    /// The task running the engine's `load` of the current rung. Cancelling it is AetherEngine's
+    /// own way to end a load that is still in flight (Sodalite#173: the generation ends, a
+    /// blocking open is aborted, the native host is kept), used before the watchdog moves on.
+    private var engineLoadTask: Task<Void, Error>?
     /// Counts host loads, so a host load that waits for the container sniff can tell that a
     /// newer one took over meanwhile.
     private var hostLoadToken: Int = 0
@@ -824,12 +830,25 @@ final class AetherSceneEngine: ObservableObject {
             guard generation == loadGeneration else { return }
         }
 
-        armLoadHangWatchdog(generation: generation, url: requestURL)
+        armLoadHangWatchdog(generation: generation, url: requestURL, kind: kind)
         defer { if generation == loadGeneration { cancelLoadHangWatchdog() } }
+        let engine = self.engine
+        let loadURL = signedURL(requestURL) ?? requestURL
+        let loadStart = startPosition
+        let loadOptions = options
+        // Its own task, so the watchdog can end exactly this load; a cancelled caller still
+        // cancels it, as when the engine's `load` was awaited directly.
+        let engineLoad = Task { @MainActor in
+            _ = try await engine.load(url: loadURL, startPosition: loadStart, options: loadOptions)
+        }
+        engineLoadTask = engineLoad
+        defer { if engineLoadTask == engineLoad { engineLoadTask = nil } }
         do {
-            _ = try await engine.load(url: signedURL(requestURL) ?? requestURL,
-                                      startPosition: startPosition,
-                                      options: options)
+            try await withTaskCancellationHandler {
+                try await engineLoad.value
+            } onCancel: {
+                engineLoad.cancel()
+            }
             guard generation == loadGeneration else { return }
             cancelLoadHangWatchdog()
             applyRateState()
@@ -850,10 +869,13 @@ final class AetherSceneEngine: ObservableObject {
 
     /// Moves to the next rung, once per rung and only while the current source is the one that
     /// failed. Remembers the playhead and the transport intent.
-    private func escalateToFallback(reason: String) {
-        guard !fallbackSwitchInFlight else { return }
+    /// `supersedingHang`: the trigger is the load-hang watchdog of the current load; when a switch
+    /// started that load, the switch itself hangs and must not block the next rung.
+    private func escalateToFallback(reason: String, supersedingHang: Bool = false) {
+        guard !fallbackSwitchGate.isInFlight || supersedingHang else { return }
         let next = fallbackRung + 1
         guard next < fallbackSources.count else { return }
+        guard let switchID = fallbackSwitchGate.begin(supersedingHang: supersedingHang) else { return }
         let url = fallbackSources[next]
         let kind = Self.sourceKind(for: url)
         // A source that never played has no playhead yet: keep the start it was asked for
@@ -861,7 +883,6 @@ final class AetherSceneEngine: ObservableObject {
         let position = currentTime > 0.25 ? currentTime : (lastRequestedStart ?? 0)
         let autoplay = lastAutoplayIntent
 
-        fallbackSwitchInFlight = true
         cancelFirstFrameWatchdog()
         cancelLoadHangWatchdog()
         AppLog.error("Aether fallback → \(kind.rawValue): \(reason)")
@@ -874,7 +895,9 @@ final class AetherSceneEngine: ObservableObject {
                                    kind: kind,
                                    rung: next,
                                    preservesPresentedFrame: true)
-            self.fallbackSwitchInFlight = false
+            // A switch the watchdog superseded (or a new host load / stop reset) returns here
+            // late: it neither reopens the gate under the newer switch nor reports its rung.
+            guard self.fallbackSwitchGate.finish(switchID) else { return }
             self.onTranscodeFallback?(kind)
         }
     }
@@ -883,7 +906,7 @@ final class AetherSceneEngine: ObservableObject {
         cancelFirstFrameWatchdog()
         cancelLoadHangWatchdog()
         fallbackRung = -1
-        fallbackSwitchInFlight = false
+        fallbackSwitchGate.reset()
         sourceTimeOffset = 0
         activeSourceBaseURL = nil
         if activeSourceKind != .original {
@@ -918,17 +941,26 @@ final class AetherSceneEngine: ObservableObject {
 
     /// Armed before the engine's `load` and cancelled when it returns: a load that hangs in its
     /// open / probe never reports an error and never arms the first-frame watchdog (#22).
-    private func armLoadHangWatchdog(generation: Int, url: URL) {
+    /// The deadline depends on what the head sniff knows about an original
+    /// (`LoadHangWatchdogPolicy`): a regular MP4 may open slowly over WAN, a fragmented one is
+    /// the case that hangs.
+    private func armLoadHangWatchdog(generation: Int, url: URL, kind: SourceKind) {
         cancelLoadHangWatchdog()
         guard !url.isFileURL, fallbackRung + 1 < fallbackSources.count else { return }
+        let isOriginal = kind == .original
+        let seconds = LoadHangWatchdogPolicy.seconds(
+            isOriginal: isOriginal,
+            layout: isOriginal ? SourceContainerSniffer.cachedLayout(of: url) : nil
+        )
         loadHangWatchdog = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: Self.loadHangWatchdogSeconds * 1_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled, let self else { return }
             guard generation == self.loadGeneration, !self.hasFirstFrame else { return }
-            // The switch that started this load is what hangs: it cannot count as a second
-            // trigger for the same rung, so it must not block the next one.
-            self.fallbackSwitchInFlight = false
-            self.escalateToFallback(reason: "load did not return within \(Self.loadHangWatchdogSeconds)s")
+            // End the hanging load first (AetherEngine's cancel path), so the next rung does not
+            // start beside it; then move on even if a switch started this load.
+            self.engineLoadTask?.cancel()
+            self.escalateToFallback(reason: "load did not return within \(Int(seconds))s",
+                                    supersedingHang: true)
         }
     }
 
@@ -1346,6 +1378,9 @@ final class AetherSceneEngine: ObservableObject {
         loadGeneration &+= 1
         // A host load still waiting for its container sniff must not start after the stop.
         hostLoadToken &+= 1
+        // `engine.stop()` below ends its generation anyway; this lets the awaiting caller go.
+        engineLoadTask?.cancel()
+        engineLoadTask = nil
         pendingSeek = nil
         queuedSeekTarget = nil
         resetSourceLadder()
