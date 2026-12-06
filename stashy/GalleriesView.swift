@@ -2413,8 +2413,10 @@ struct FullScreenImageView: View {
                     // on screen (the gallery page's header) swapped to an image that failed.
                     let base = ServerConfigManager.shared.loadConfig()?.baseURL ?? ""
                     let bustedUrl = "\(base)/performer/\(performer.id)/image?t=\(Int(Date().timeIntervalSince1970 * 1000))"
-                    // Invalidate first, then notify: loaders refetch, lists take the new path.
-                    ImageCache.shared.invalidatePerformerProfileImage(
+                    // New revision + invalidate first, then notify: every loader of this
+                    // performer refetches past every cache (`PerformerImageRevisions`), lists
+                    // take the new path.
+                    ImageCache.shared.performerImageChanged(
                         performerId: performer.id,
                         newImagePath: bustedUrl
                     )
