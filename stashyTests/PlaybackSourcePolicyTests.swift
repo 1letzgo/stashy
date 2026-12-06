@@ -748,6 +748,60 @@ struct FallbackSwitchGateTests {
         let done = gate.complete(second, outcome: .failed)
         #expect(done == .moveOn)
     }
+
+    // MARK: Review N11: the last rung
+
+    @Test func theLastRungLoadedShowsNoBadgeAndKeepsWatching() throws {
+        // HLS → stream.mp4; the mp4 load returns. AetherEngine's `load` comes back before the
+        // first frame, so a healthy load is left to the first-frame watchdog, without a badge.
+        var gate = FallbackSwitchGate()
+        let begun = gate.begin()
+        let toMP4 = try #require(begun)
+        let completion = gate.complete(toMP4, outcome: .loaded, isLastRung: true)
+        #expect(completion == .keepWatching)
+        let open = gate.isInFlight
+        #expect(!open)
+    }
+
+    @Test func theLastRungFailedGivesUpAtOnceWithoutABadge() throws {
+        var gate = FallbackSwitchGate()
+        let begun = gate.begin()
+        let toMP4 = try #require(begun)
+        let blockedTrigger = gate.begin()  // the mp4 load's own error trigger inside the switch
+        #expect(blockedTrigger == nil)
+        let completion = gate.complete(toMP4, outcome: .failed, isLastRung: true)
+        #expect(completion == .giveUp)
+        let open = gate.isInFlight
+        #expect(!open)
+    }
+
+    @Test func aSupersededOrResetLastRungStaysQuiet() throws {
+        var gate = FallbackSwitchGate()
+        let begun = gate.begin()
+        let id = try #require(begun)
+        let superseded = gate.complete(id, outcome: .superseded, isLastRung: true)
+        #expect(superseded == FallbackSwitchGate.Completion.none)
+        for outcome: RungLoadOutcome in [.loaded, .failed, .superseded] {
+            var resetGate = FallbackSwitchGate()
+            let started = resetGate.begin()
+            let switchID = try #require(started)
+            resetGate.reset()
+            let late = resetGate.complete(switchID, outcome: outcome, isLastRung: true)
+            #expect(late == FallbackSwitchGate.Completion.none)
+        }
+    }
+
+    @Test func middleRungsKeepTheirBadgeAndMoveOn() throws {
+        var gate = FallbackSwitchGate()
+        let firstSwitch = gate.begin()
+        let first = try #require(firstSwitch)
+        let loaded = gate.complete(first, outcome: .loaded, isLastRung: false)
+        #expect(loaded == .reportRung)
+        let secondSwitch = gate.begin()
+        let second = try #require(secondSwitch)
+        let failed = gate.complete(second, outcome: .failed, isLastRung: false)
+        #expect(failed == .moveOn)
+    }
 }
 
 // MARK: - Review N1: watchdogs on the last rung
@@ -772,5 +826,23 @@ struct LadderWatchdogPolicyTests {
         #expect(LadderWatchdogPolicy.expiry(isFileURL: false, rung: -1, rungCount: 0) == .notArmed)
         #expect(LadderWatchdogPolicy.expiry(isFileURL: true, rung: -1, rungCount: 2) == .notArmed)
         #expect(LadderWatchdogPolicy.expiry(isFileURL: true, rung: 1, rungCount: 2) == .notArmed)
+    }
+
+    // MARK: Review N11: a failure on the last rung after its load came back
+
+    @Test func aFailureOnTheLastRungBeforeAPictureGivesUp() {
+        #expect(LadderWatchdogPolicy.failureGivesUp(isFileURL: false, rung: 1, rungCount: 2, hasFirstFrame: false))
+        #expect(LadderWatchdogPolicy.failureGivesUp(isFileURL: false, rung: 0, rungCount: 1, hasFirstFrame: false))
+    }
+
+    @Test func aFailureAfterThePictureKeepsTheEnginesMessage() {
+        #expect(!LadderWatchdogPolicy.failureGivesUp(isFileURL: false, rung: 1, rungCount: 2, hasFirstFrame: true))
+    }
+
+    @Test func aFailureOnAnEarlierRungOrWithoutALadderDoesNotGiveUp() {
+        #expect(!LadderWatchdogPolicy.failureGivesUp(isFileURL: false, rung: -1, rungCount: 2, hasFirstFrame: false))
+        #expect(!LadderWatchdogPolicy.failureGivesUp(isFileURL: false, rung: 0, rungCount: 2, hasFirstFrame: false))
+        #expect(!LadderWatchdogPolicy.failureGivesUp(isFileURL: false, rung: -1, rungCount: 0, hasFirstFrame: false))
+        #expect(!LadderWatchdogPolicy.failureGivesUp(isFileURL: true, rung: 1, rungCount: 2, hasFirstFrame: false))
     }
 }

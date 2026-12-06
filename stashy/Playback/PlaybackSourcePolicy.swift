@@ -491,18 +491,27 @@ nonisolated struct FallbackSwitchGate: Equatable, Sendable {
         /// Superseded or reset (a newer switch, a host load, a reload of the same source): report
         /// nothing and start nothing.
         case none
+        /// The last rung loaded (#22, review N11): no badge / toast for it. AetherEngine's `load`
+        /// returns before the first frame is up, so a healthy load cannot be told from one that
+        /// shows nothing yet; the first-frame watchdog stays armed and gives up if no picture comes.
+        case keepWatching
+        /// The last rung's own load failed (#22, review N11): nothing left to switch to, so the
+        /// caller ends it with "Unable to play this scene" now, not after the 20 s watchdog.
+        case giveUp
     }
 
     /// `finish` plus the outcome of the switch's load. Only the current switch may open the gate,
-    /// and only a load that really came up reports its rung. A failure inside the switch would
-    /// otherwise be swallowed: every trigger it fires meets the closed gate of its own switch.
-    /// A load another load overtook (same URL, reload, loop) also closes the gate, quietly, so the
-    /// ladder is not stuck behind a switch nobody finishes.
-    mutating func complete(_ id: Int, outcome: RungLoadOutcome) -> Completion {
+    /// and only a load that really came up on a middle rung reports its rung. A failure inside the
+    /// switch would otherwise be swallowed: every trigger it fires meets the closed gate of its own
+    /// switch. A load another load overtook (same URL, reload, loop) also closes the gate, quietly,
+    /// so the ladder is not stuck behind a switch nobody finishes.
+    /// `isLastRung`: the switch loaded the last rung of the ladder; it never reports a badge and a
+    /// failure there gives up instead of moving on (#22, review N11).
+    mutating func complete(_ id: Int, outcome: RungLoadOutcome, isLastRung: Bool = false) -> Completion {
         guard finish(id) else { return .none }
         switch outcome {
-        case .loaded: return .reportRung
-        case .failed: return .moveOn
+        case .loaded: return isLastRung ? .keepWatching : .reportRung
+        case .failed: return isLastRung ? .giveUp : .moveOn
         case .superseded: return .none
         }
     }
@@ -536,5 +545,15 @@ nonisolated enum LadderWatchdogPolicy {
     static func expiry(isFileURL: Bool, rung: Int, rungCount: Int) -> Expiry {
         guard !isFileURL, rungCount > 0 else { return .notArmed }
         return rung + 1 < rungCount ? .nextRung : .giveUp
+    }
+
+    /// A failure trigger (engine error, playback error, load throw) that arrives on the last rung
+    /// after its load came back (#22, review N11). Before the first frame it is clear no picture
+    /// is coming, so the engine gives up at once instead of letting the first-frame watchdog run
+    /// out. Once a picture was up it is a mid-playback error and keeps the engine's own message;
+    /// without a ladder (downloads, markers, clips, previews) nothing changes either.
+    static func failureGivesUp(isFileURL: Bool, rung: Int, rungCount: Int, hasFirstFrame: Bool) -> Bool {
+        guard !hasFirstFrame else { return false }
+        return expiry(isFileURL: isFileURL, rung: rung, rungCount: rungCount) == .giveUp
     }
 }
