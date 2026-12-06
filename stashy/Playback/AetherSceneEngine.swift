@@ -397,6 +397,9 @@ final class AetherSceneEngine: ObservableObject {
     /// Counts host loads, so a host load that waits for the container sniff can tell that a
     /// newer one took over meanwhile.
     private var hostLoadToken: Int = 0
+    /// The task of the latest rung switch. `stop()` cancels it, so a switch that has not run yet
+    /// starts no load after the stop (#22, review N9).
+    private var fallbackSwitchTask: Task<Void, Never>?
     /// Start position the current rung was loaded with (file time), handed on by a fallback
     /// that happens before any playhead exists.
     private var lastRequestedStart: Double?
@@ -713,12 +716,17 @@ final class AetherSceneEngine: ObservableObject {
         hostCustomizeOptions = customizeOptions
         hostLoadToken &+= 1
         let token = hostLoadToken
+        // The load starts here, not in `performLoad`: the head sniff below can take up to 3 s
+        // (#22, review N7). A newer host load sets it again, a stop clears it, and every path
+        // past the guard ends in `performLoad`, which clears it for its generation.
+        isLoading = true
 
         // Settings › Playback › Source, and a fragmented MP4 in "Automatic", start on Stash's
         // HLS transcode instead (#22). Only where the host gave a ladder: local downloads,
         // markers, clips and previews always play the original.
         let rung = await startRung(forOriginal: url)
-        guard token == hostLoadToken else { return }  // a newer host load took over meanwhile
+        // A newer host load or a stop took over meanwhile; `isLoading` is theirs now.
+        guard PendingLoadCheck.hostLoadMayStart(token: token, currentToken: hostLoadToken) else { return }
         if rung >= 0, rung < fallbackSources.count {
             let source = fallbackSources[rung]
             AppLog.debug("Aether starts on \(Self.sourceKind(for: source).rawValue) (source mode \(PlaybackSourceMode.stored().rawValue))")
@@ -922,13 +930,25 @@ final class AetherSceneEngine: ObservableObject {
         // (the resume point), instead of restarting the transcode at zero.
         let position = currentTime > 0.25 ? currentTime : (lastRequestedStart ?? 0)
         let autoplay = lastAutoplayIntent
+        // The load the switch replaces. Any load started before the task runs makes it stale.
+        let generation = loadGeneration
 
         cancelFirstFrameWatchdog()
         cancelLoadHangWatchdog()
         AppLog.error("Aether fallback → \(kind.rawValue): \(reason)")
 
-        Task { [weak self] in
+        fallbackSwitchTask = Task { [weak self] in
             guard let self else { return }
+            // A stop, a host load or another load came in between creating this task and running
+            // it: start nothing and only hand the gate back if it is still this switch's (#22, N9).
+            guard PendingLoadCheck.switchMayStart(switchID: switchID,
+                                                  inFlight: self.fallbackSwitchGate.inFlight,
+                                                  generation: generation,
+                                                  currentGeneration: self.loadGeneration,
+                                                  isCancelled: Task.isCancelled) else {
+                _ = self.fallbackSwitchGate.complete(switchID, outcome: .superseded)
+                return
+            }
             let outcome = await self.performLoad(url: url,
                                                  startAt: position > 0.25 ? position : nil,
                                                  autoplay: autoplay,
@@ -1477,6 +1497,12 @@ final class AetherSceneEngine: ObservableObject {
         // `engine.stop()` below ends its generation anyway; this lets the awaiting caller go.
         engineLoadTask?.cancel()
         engineLoadTask = nil
+        // A rung switch whose task has not run yet starts nothing after the stop (#22, N9).
+        fallbackSwitchTask?.cancel()
+        fallbackSwitchTask = nil
+        // No load is running any more; the generation bump keeps a cancelled load from clearing
+        // it itself (#22, N7: also a host load stopped during its head sniff).
+        isLoading = false
         pendingSeek = nil
         queuedSeekTarget = nil
         resetSourceLadder()
