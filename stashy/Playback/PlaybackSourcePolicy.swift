@@ -47,11 +47,27 @@ nonisolated enum MP4ContainerLayout: Equatable, Sendable {
     case progressive
     /// Readable, but not an ISO BMFF file (Matroska / WebM, MPEG-TS, AVI, …).
     case notMP4
-    /// Too few bytes to tell, or the head could not be read.
+    /// The head was read, but it tells nothing (too few bytes, an unusual box order).
     case unknown
+    /// The head read did not finish: the time limit ran out or the connection failed. Nothing is
+    /// known about the file; the network or the server is slow or down (#22, review N2).
+    case unreachable
+    /// The server answered the head read with an error status (401, 403, 404, 5xx, …). Nothing
+    /// is known about the file (review N2).
+    case rejected
 
-    /// A verdict that holds as long as the file does; `unknown` may change on the next read.
-    var isConclusive: Bool { self != .unknown }
+    /// A verdict that holds as long as the file does; the others may change on the next read.
+    var isConclusive: Bool {
+        switch self {
+        case .fragmented, .progressive, .notMP4: return true
+        case .unknown, .unreachable, .rejected: return false
+        }
+    }
+
+    /// The read itself failed, so not even the head's first bytes were seen. Unlike `unknown`
+    /// (the server sent the file's bytes, they are just unusual) this says nothing about the
+    /// container, and the next read may well succeed.
+    var isReadFailure: Bool { self == .unreachable || self == .rejected }
 }
 
 nonisolated enum FragmentedMP4Sniffer {
@@ -113,8 +129,12 @@ nonisolated enum FragmentedMP4Sniffer {
                     return .progressive
                 }
                 // A `moov` that runs past the head: a fragmented file's `moov` describes no
-                // samples and is a few KB, so one this large carries sample tables.
-                if bytes.count >= headByteCount / 2 { return .progressive }
+                // samples and is a few KB, so one this large carries sample tables. The `moov`'s
+                // own size decides (review N4): a small one that merely starts late in the head
+                // (a large `free` before it) is not read far enough to tell. A full head is
+                // required too, so an absurd size in a few bytes of junk decides nothing.
+                let moovIsLarge = header.size.map { $0 >= headByteCount / 2 } ?? true
+                if moovIsLarge, bytes.count >= headByteCount / 2 { return .progressive }
                 return .unknown
             default:
                 break
@@ -224,6 +244,17 @@ nonisolated enum ContainerSniffRequest {
         guard let status else { return true }
         return (200..<300).contains(status)
     }
+
+    /// The verdict of a read that threw: an error status of the server is `rejected`, anything
+    /// else (time limit, transport error, cancellation by the read's own deadline) `unreachable`.
+    static func failureLayout(for error: Error) -> MP4ContainerLayout {
+        error is ContainerSniffHTTPError ? .rejected : .unreachable
+    }
+}
+
+/// The head read got an answer `ContainerSniffRequest.accepts` does not take.
+nonisolated struct ContainerSniffHTTPError: Error, Equatable {
+    let status: Int
 }
 
 /// Collects the head of a response and stops at `limit` bytes, whatever the server sends.
@@ -282,6 +313,10 @@ nonisolated enum PlaybackSourcePlan {
         case .hls:
             return hlsIndex
         case .automatic:
+            // A failed read (`unreachable`, `rejected`) keeps the original too: a progressive
+            // file is the common case, the ladder catches the rest (an error status fails the
+            // original's own load at once, a hang meets the watchdog), and the failed verdict is
+            // cached for a minute only, so the next open reads the head again (review N2a).
             return layout == .fragmented ? hlsIndex : -1
         }
     }
@@ -302,9 +337,12 @@ nonisolated enum PlaybackSourcePlan {
 /// Verdicts of the container sniff, per original URL (without its API key). Bounded, because
 /// Feeds sniff a new URL per row: past `capacity` the expired entries go first, then the least
 /// recently used ones. Conclusive verdicts live for hours (a file replaced under the same URL is
-/// read again after that), an inconclusive one (`unknown`: short head, timeout, HTTP error) only
-/// for minutes, so a failing or slow server is not asked again per row but a better network
-/// still gets its chance.
+/// read again after that); `unknown` (the head was read and tells nothing, which a second read
+/// will not change) for minutes; a failed read (`unreachable`, `rejected`) only for a minute
+/// (review N2): long enough that the engine's load, its watchdog and the caption prefetcher of
+/// the same open share it, short enough that the next open after a timeout, a network change or
+/// a corrected API key reads the head again instead of starting a fragmented MP4 on the
+/// original for ten minutes. A failed read never replaces a valid answer from the file.
 nonisolated struct ContainerSniffCache<Key: Hashable> {
     struct Entry {
         let layout: MP4ContainerLayout
@@ -315,14 +353,22 @@ nonisolated struct ContainerSniffCache<Key: Hashable> {
     let capacity: Int
     let conclusiveLifetime: TimeInterval
     let inconclusiveLifetime: TimeInterval
+    let failedReadLifetime: TimeInterval
     private(set) var entries: [Key: Entry] = [:]
 
     init(capacity: Int = 256,
          conclusiveLifetime: TimeInterval = 6 * 3600,
-         inconclusiveLifetime: TimeInterval = 10 * 60) {
+         inconclusiveLifetime: TimeInterval = 10 * 60,
+         failedReadLifetime: TimeInterval = 60) {
         self.capacity = max(1, capacity)
         self.conclusiveLifetime = conclusiveLifetime
         self.inconclusiveLifetime = inconclusiveLifetime
+        self.failedReadLifetime = failedReadLifetime
+    }
+
+    func lifetime(of layout: MP4ContainerLayout) -> TimeInterval {
+        if layout.isConclusive { return conclusiveLifetime }
+        return layout.isReadFailure ? failedReadLifetime : inconclusiveLifetime
     }
 
     /// The verdict still valid at `now`; an expired one is dropped.
@@ -338,8 +384,13 @@ nonisolated struct ContainerSniffCache<Key: Hashable> {
     }
 
     mutating func store(_ layout: MP4ContainerLayout, for key: Key, now: Date = Date()) {
-        let lifetime = layout.isConclusive ? conclusiveLifetime : inconclusiveLifetime
-        entries[key] = Entry(layout: layout, expires: now.addingTimeInterval(lifetime), lastUse: now)
+        // A verdict from the file's bytes (stored by a read that finished late, or by another
+        // caller) outranks a failed read that arrives after it.
+        if layout.isReadFailure, let existing = entries[key], existing.expires > now,
+           !existing.layout.isReadFailure {
+            return
+        }
+        entries[key] = Entry(layout: layout, expires: now.addingTimeInterval(lifetime(of: layout)), lastUse: now)
         guard entries.count > capacity else { return }
         entries = entries.filter { $0.value.expires > now }
         while entries.count > capacity,
@@ -349,6 +400,13 @@ nonisolated struct ContainerSniffCache<Key: Hashable> {
     }
 
     mutating func removeAll() { entries.removeAll() }
+
+    /// Drops every verdict that may change on the next read (`unknown`, failed reads) and keeps
+    /// the conclusive ones: after a server config change (API key, headers) the head is read
+    /// again at once (review N6), while a file's container does not change with the key.
+    mutating func removeInconclusive() {
+        entries = entries.filter { $0.value.layout.isConclusive }
+    }
 }
 
 // MARK: - Load-hang watchdog
@@ -362,16 +420,26 @@ nonisolated enum LoadHangWatchdogPolicy {
     /// An original the head sniff read as a regular MP4 (or another container): not the class
     /// that hangs, and a large file with its `moov` at the end can legitimately take this long to
     /// open over a slow WAN. Still bounded, so a real hang reaches the ladder.
+    /// Also an original whose head read did not finish in time or lost its connection
+    /// (`unreachable`, review N2c): the link is then too slow (or the server's disk still spinning
+    /// up) for 25 s to tell a slow open from a hang, and a regular file must not be switched to a
+    /// transcode for that. A fragmented MP4 in that state reaches the ladder after this instead of
+    /// 25 s, once per open; the failed verdict lives a minute, so the next open reads again.
     static let knownRegularSeconds: Double = 60
 
     /// Request activity is no signal here: the #22 hang itself keeps issuing 206 range requests,
     /// so a deadline that grew while bytes flow would never fire for it. The container decides.
+    /// `rejected` keeps 25 s: the network answered quickly, and the original's own load meets the
+    /// same error status and fails on its own long before.
+    /// `notMP4` keeps 60 s (review N5, deliberate): Matroska with its Cues and AVI with its `idx1`
+    /// at the end need a read at the end of the file like a `moov` at the end, and neither is the
+    /// class that hangs.
     static func seconds(isOriginal: Bool, layout: MP4ContainerLayout?) -> Double {
         guard isOriginal else { return standardSeconds }
         switch layout {
-        case .progressive?, .notMP4?:
+        case .progressive?, .notMP4?, .unreachable?:
             return knownRegularSeconds
-        case .fragmented?, .unknown?, nil:
+        case .fragmented?, .unknown?, .rejected?, nil:
             return standardSeconds
         }
     }

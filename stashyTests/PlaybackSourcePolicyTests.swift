@@ -127,6 +127,28 @@ struct FragmentedMP4SnifferTests {
         #expect(FragmentedMP4Sniffer.classify(Data("<html><body>404</body></html>".utf8)) == .notMP4)
     }
 
+    @Test func smallMoovStartingLateInAFullHeadIsUndecided() {
+        // Review N4: a 5 KB `moov` behind a large `free` box, cut off by the end of the head. Its
+        // `mvex` may well follow; a full head alone does not make it progressive.
+        var head = Box.ftyp(major: "isom", compatible: ["isom"])
+        head.append(Box.make("free", Data(count: FragmentedMP4Sniffer.headByteCount - head.count - 300)))
+        head.append(Box.header("moov", declaredSize: 5000))
+        head.append(Box.make("mvhd", Data(count: 100)))
+        head.append(Data(count: FragmentedMP4Sniffer.headByteCount - head.count))
+        #expect(head.count == FragmentedMP4Sniffer.headByteCount)
+        #expect(FragmentedMP4Sniffer.classify(head) == .unknown)
+    }
+
+    @Test func largeMoovStartingLateInAFullHeadIsStillProgressive() {
+        var head = Box.ftyp(major: "isom", compatible: ["isom"])
+        head.append(Box.make("free", Data(count: 40_000)))
+        head.append(Box.header("moov", declaredSize: 2_000_000))
+        head.append(Box.make("mvhd", Data(count: 100)))
+        head.append(Box.header("trak", declaredSize: 1_000_000))
+        head.append(Data(count: FragmentedMP4Sniffer.headByteCount - head.count))
+        #expect(FragmentedMP4Sniffer.classify(head) == .progressive)
+    }
+
     @Test func largeSizeBoxHeaderIsRead() {
         // `size == 1`: 64-bit size follows the type.
         var mdat = Data([0, 0, 0, 1])
@@ -206,7 +228,7 @@ struct PlaybackSourcePlanTests {
 
     @Test func automaticStartsFragmentedOnHLSAndEverythingElseOnTheOriginal() {
         #expect(PlaybackSourcePlan.startRung(mode: .automatic, layout: .fragmented, fallbackSources: ladder) == 0)
-        for layout: MP4ContainerLayout? in [.progressive, .notMP4, .unknown, nil] {
+        for layout: MP4ContainerLayout? in [.progressive, .notMP4, .unknown, .unreachable, .rejected, nil] {
             #expect(PlaybackSourcePlan.startRung(mode: .automatic, layout: layout, fallbackSources: ladder) == -1)
         }
         #expect(PlaybackSourcePlan.needsContainerSniff(mode: .automatic))
@@ -453,6 +475,86 @@ struct ContainerSniffCacheTests {
         #expect(cache.entries[2] == nil)
     }
 
+    // Review N2: a failed read is no verdict about the file.
+
+    @Test func aFailedReadIsKeptForAMinuteOnly() {
+        var cache = ContainerSniffCache<String>(capacity: 8, conclusiveLifetime: 3600,
+                                                inconclusiveLifetime: 600, failedReadLifetime: 60)
+        cache.store(.unreachable, for: "t", now: t0)
+        cache.store(.rejected, for: "r", now: t0)
+        cache.store(.unknown, for: "u", now: t0)
+        #expect(cache.layout(for: "t", now: t0.addingTimeInterval(59)) == .unreachable)
+        #expect(cache.layout(for: "r", now: t0.addingTimeInterval(59)) == .rejected)
+        #expect(cache.layout(for: "t", now: t0.addingTimeInterval(61)) == nil)
+        #expect(cache.layout(for: "r", now: t0.addingTimeInterval(61)) == nil)
+        // A head that was read and tells nothing keeps its ten minutes.
+        #expect(cache.layout(for: "u", now: t0.addingTimeInterval(61)) == .unknown)
+    }
+
+    @Test func theDefaultsKeepAFailedReadFarShorterThanUnknown() {
+        let cache = ContainerSniffCache<String>()
+        #expect(cache.lifetime(of: .unreachable) == 60)
+        #expect(cache.lifetime(of: .rejected) == 60)
+        #expect(cache.lifetime(of: .unknown) == 600)
+        #expect(cache.lifetime(of: .fragmented) == 6 * 3600)
+    }
+
+    @Test func aLateVerdictIsNotOverwrittenByTheFailedRead() {
+        // The background read stored the real verdict before the caller's `.unreachable` arrived.
+        var cache = ContainerSniffCache<String>(capacity: 8, conclusiveLifetime: 3600, inconclusiveLifetime: 600)
+        cache.store(.fragmented, for: "a", now: t0)
+        cache.store(.unreachable, for: "a", now: t0.addingTimeInterval(1))
+        #expect(cache.layout(for: "a", now: t0.addingTimeInterval(2)) == .fragmented)
+        cache.store(.unknown, for: "b", now: t0)
+        cache.store(.rejected, for: "b", now: t0.addingTimeInterval(1))
+        #expect(cache.layout(for: "b", now: t0.addingTimeInterval(2)) == .unknown)
+    }
+
+    @Test func aLateVerdictReplacesTheFailedRead() {
+        var cache = ContainerSniffCache<String>(capacity: 8, conclusiveLifetime: 3600, inconclusiveLifetime: 600)
+        cache.store(.unreachable, for: "a", now: t0)
+        cache.store(.progressive, for: "a", now: t0.addingTimeInterval(5))
+        #expect(cache.layout(for: "a", now: t0.addingTimeInterval(120)) == .progressive)
+        // A newer failure replaces an older failure, and an expired verdict is no obstacle.
+        cache.store(.unreachable, for: "c", now: t0)
+        cache.store(.rejected, for: "c", now: t0.addingTimeInterval(1))
+        #expect(cache.layout(for: "c", now: t0.addingTimeInterval(2)) == .rejected)
+        cache.store(.fragmented, for: "d", now: t0)
+        cache.store(.unreachable, for: "d", now: t0.addingTimeInterval(3601))
+        #expect(cache.layout(for: "d", now: t0.addingTimeInterval(3602)) == .unreachable)
+    }
+
+    @Test func aServerConfigChangeDropsOnlyWhatMayChange() {
+        // Review N6: after a corrected API key the head is read again at once.
+        var cache = ContainerSniffCache<String>(capacity: 8, conclusiveLifetime: 3600, inconclusiveLifetime: 600)
+        cache.store(.rejected, for: "r", now: t0)
+        cache.store(.unreachable, for: "t", now: t0)
+        cache.store(.unknown, for: "u", now: t0)
+        cache.store(.fragmented, for: "f", now: t0)
+        cache.store(.progressive, for: "p", now: t0)
+        cache.removeInconclusive()
+        #expect(Set(cache.entries.keys) == ["f", "p"])
+    }
+
+    @Test func verdictClasses() {
+        for layout: MP4ContainerLayout in [.fragmented, .progressive, .notMP4] {
+            #expect(layout.isConclusive && !layout.isReadFailure)
+        }
+        #expect(!MP4ContainerLayout.unknown.isConclusive && !MP4ContainerLayout.unknown.isReadFailure)
+        for layout: MP4ContainerLayout in [.unreachable, .rejected] {
+            #expect(!layout.isConclusive && layout.isReadFailure)
+        }
+    }
+
+    @Test func readErrorsMapToTheirVerdict() {
+        #expect(ContainerSniffRequest.failureLayout(for: ContainerSniffHTTPError(status: 401)) == .rejected)
+        #expect(ContainerSniffRequest.failureLayout(for: ContainerSniffHTTPError(status: 503)) == .rejected)
+        #expect(ContainerSniffRequest.failureLayout(for: URLError(.timedOut)) == .unreachable)
+        #expect(ContainerSniffRequest.failureLayout(for: URLError(.networkConnectionLost)) == .unreachable)
+        #expect(ContainerSniffRequest.failureLayout(for: URLError(.cancelled)) == .unreachable)
+        #expect(ContainerSniffRequest.failureLayout(for: CancellationError()) == .unreachable)
+    }
+
     @Test func manyFeedsRowsNeverExceedTheCapacity() {
         var cache = ContainerSniffCache<Int>(capacity: 256)
         for i in 0..<5_000 {
@@ -477,8 +579,17 @@ struct LoadHangWatchdogPolicyTests {
         #expect(LoadHangWatchdogPolicy.seconds(isOriginal: true, layout: nil) == 25)
     }
 
+    @Test func aSniffThatTimedOutGetsTheSlowNetworkDeadline() {
+        // Review N2c: the link was too slow for the head read itself.
+        #expect(LoadHangWatchdogPolicy.seconds(isOriginal: true, layout: .unreachable) == 60)
+    }
+
+    @Test func aSniffTheServerRejectedKeepsTwentyFiveSeconds() {
+        #expect(LoadHangWatchdogPolicy.seconds(isOriginal: true, layout: .rejected) == 25)
+    }
+
     @Test func transcodeRungsKeepTwentyFiveSeconds() {
-        for layout: MP4ContainerLayout? in [.progressive, .fragmented, .notMP4, .unknown, nil] {
+        for layout: MP4ContainerLayout? in [.progressive, .fragmented, .notMP4, .unknown, .unreachable, .rejected, nil] {
             #expect(LoadHangWatchdogPolicy.seconds(isOriginal: false, layout: layout) == 25)
         }
     }

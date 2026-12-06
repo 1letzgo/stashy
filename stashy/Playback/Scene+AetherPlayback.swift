@@ -100,16 +100,37 @@ extension Scene {
 /// Reads the head of an original over HTTP and tells whether it is a fragmented MP4 (#22), so
 /// the engine can start such a file on Stash's HLS transcode instead of the direct stream.
 /// One small range request with a short timeout, authenticated like the engine's own requests
-/// (signed URL plus the server's headers). A failed or inconclusive read answers `.unknown` and
-/// playback starts as before. Verdicts are kept per URL in a bounded cache
-/// (`ContainerSniffCache`): conclusive ones for hours, `.unknown` for minutes, so Feeds rows and
-/// reopened scenes do not pay the read again. Concurrent callers for the same URL share one read.
+/// (signed URL plus the server's headers). A head that tells nothing answers `.unknown`, a read
+/// that failed `.unreachable` (time limit, transport error) or `.rejected` (error status); the
+/// playback start treats all three like before (original first), the watchdog and the caption
+/// prefetcher do not (review N2, see `LoadHangWatchdogPolicy`, `TranscodePrefetchSourceGate`).
+/// Verdicts are kept per URL in a bounded cache (`ContainerSniffCache`): conclusive ones for
+/// hours, `.unknown` for minutes, a failed read for a minute, so Feeds rows and reopened scenes do
+/// not pay the read again. Concurrent callers for the same URL share one read.
 /// The live caption prefetcher reads the same verdicts (`SceneLiveTranscriptionController`).
 @MainActor
 enum SourceContainerSniffer {
     private static var cache = ContainerSniffCache<URL>()
     private static var inFlight: [URL: Task<MP4ContainerLayout, Never>] = [:]
+    /// How long a caller (the playback start) waits for the verdict.
     private static let timeout: TimeInterval = 3
+    /// How long a read that missed `timeout` may go on in the background. Its late verdict
+    /// replaces the cached `.unreachable` (a server waking its disk, a slow link), so the caption
+    /// prefetcher and the next open get the real answer.
+    private static let lateReadLimit: TimeInterval = 15
+    private static var configObserver: NSObjectProtocol?
+
+    /// Drops `unknown` and failed-read verdicts on a server config change (API key, headers,
+    /// server): a 401 sniff must not outlive the corrected key (review N6). Conclusive verdicts
+    /// stay; a file's container does not change with the key.
+    private static func observeConfigChangesOnce() {
+        guard configObserver == nil else { return }
+        configObserver = NotificationCenter.default.addObserver(
+            forName: NSNotification.Name("ServerConfigChanged"), object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { cache.removeInconclusive() }
+        }
+    }
 
     /// The cache key of a URL that can be sniffed; nil for local files and other schemes.
     private static func cacheKey(for url: URL) -> URL? {
@@ -126,9 +147,10 @@ enum SourceContainerSniffer {
     }
 
     /// nil for a URL that is never sniffed (local file, other scheme); `.unknown` when the head
-    /// could not be read or tells nothing.
+    /// tells nothing, `.unreachable` / `.rejected` when it could not be read.
     static func layout(of url: URL) async -> MP4ContainerLayout? {
         guard let key = cacheKey(for: url) else { return nil }
+        observeConfigChangesOnce()
         if let cached = cache.layout(for: key) { return cached }
         if let running = inFlight[key] { return await running.value }
 
@@ -136,37 +158,71 @@ enum SourceContainerSniffer {
         let request = ContainerSniffRequest.make(
             url: requestURL,
             headers: ServerConfigManager.shared.activeConfig?.requestHeaders(for: requestURL) ?? [:],
-            timeout: timeout
+            timeout: lateReadLimit
         )
-        // Shared by every caller of this URL, so it is not cancelled with one of them; it ends
+        // Shared by every caller of this URL, so it is not cancelled with one of them; it answers
         // at the latest after `timeout`.
         let task = Task<MP4ContainerLayout, Never> { await readLayout(request, key: key) }
         inFlight[key] = task
         let layout = await task.value
         inFlight[key] = nil
+        // A late verdict stored meanwhile is kept: the cache never lets a failed read replace it.
         cache.store(layout, for: key)
         return layout
     }
 
     private static func readLayout(_ request: URLRequest, key: URL) async -> MP4ContainerLayout {
-        // `timeoutInterval` is an idle timeout only; a server that trickles is cut off here too.
-        let read = Task.detached(priority: .userInitiated) { try await readHead(request) }
-        let limit = UInt64(timeout * 1_000_000_000)
-        let deadline = Task.detached {
-            try? await Task.sleep(nanoseconds: limit)
+        // `timeoutInterval` is an idle timeout only; a server that trickles is cut off by the
+        // background limit too.
+        let read = Task.detached(priority: .userInitiated) { () -> MP4ContainerLayout in
+            let layout: MP4ContainerLayout
+            let detail: String
+            do {
+                let head = try await readHead(request)
+                layout = FragmentedMP4Sniffer.classify(head)
+                detail = "brands \(FragmentedMP4Sniffer.brands(head) ?? [])"
+            } catch {
+                layout = ContainerSniffRequest.failureLayout(for: error)
+                detail = error.localizedDescription
+            }
+            await MainActor.run {
+                AppLog.debug("Container sniff \(redactedURLString(key)): \(layout), \(detail)")
+            }
+            return layout
+        }
+        let backgroundLimit = UInt64(lateReadLimit * 1_000_000_000)
+        let backgroundDeadline = Task.detached {
+            try? await Task.sleep(nanoseconds: backgroundLimit)
             read.cancel()
         }
-        defer { deadline.cancel() }
-        let head: Data
-        do {
-            head = try await read.value
-        } catch {
-            AppLog.debug("Container sniff \(redactedURLString(key)) inconclusive: \(error.localizedDescription)")
-            return .unknown
+
+        // Whichever comes first: the verdict, or the caller's time limit. Neither child cancels
+        // `read` (an unstructured task), so a late read goes on.
+        let callerLimit = UInt64(timeout * 1_000_000_000)
+        let first: MP4ContainerLayout? = await withTaskGroup(of: MP4ContainerLayout?.self) { group in
+            group.addTask { await read.value }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: callerLimit)
+                return nil
+            }
+            let result = await group.next() ?? nil
+            group.cancelAll()
+            return result
         }
-        let layout = FragmentedMP4Sniffer.classify(head)
-        AppLog.debug("Container sniff \(redactedURLString(key)): \(layout), brands \(FragmentedMP4Sniffer.brands(head) ?? [])")
-        return layout
+        if let first {
+            backgroundDeadline.cancel()
+            return first
+        }
+
+        AppLog.debug("Container sniff \(redactedURLString(key)) unreachable after \(Int(timeout))s, reading on in the background")
+        Task { @MainActor in
+            let late = await read.value
+            backgroundDeadline.cancel()
+            // Only an answer from the file; a late failure leaves the `.unreachable` in place.
+            guard !late.isReadFailure else { return }
+            cache.store(late, for: key)
+        }
+        return .unreachable
     }
 
     /// Streams at most `headByteCount` bytes and stops: a server that ignores `Range` answers 200
@@ -174,8 +230,9 @@ enum SourceContainerSniffer {
     nonisolated private static func readHead(_ request: URLRequest) async throws -> Data {
         let (stream, response) = try await StashNetworking.session.bytes(for: request)
         defer { stream.task.cancel() }
-        guard ContainerSniffRequest.accepts(status: (response as? HTTPURLResponse)?.statusCode) else {
-            throw URLError(.badServerResponse)
+        let status = (response as? HTTPURLResponse)?.statusCode
+        guard ContainerSniffRequest.accepts(status: status) else {
+            throw ContainerSniffHTTPError(status: status ?? 0)
         }
         var head = HeadAccumulator(limit: FragmentedMP4Sniffer.headByteCount)
         var buffer = [UInt8]()
