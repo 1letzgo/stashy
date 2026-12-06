@@ -92,11 +92,80 @@ extension Scene {
         if LocalDownloadStore.videoURL(sceneID: id) != nil { return [] }
         guard let config = ServerConfigManager.shared.activeConfig
                 ?? ServerConfigManager.shared.loadConfig() else { return [] }
-        let base = config.baseURL
-        return [
-            URL(string: "\(base)/scene/\(id)/stream.m3u8"),
-            URL(string: "\(base)/scene/\(id)/stream.mp4")
-        ].compactMap { signedURL($0) }
+        return PlaybackSourcePlan.transcodeFallbackURLs(baseURL: config.baseURL, sceneID: id)
+            .compactMap { signedURL($0) }
+    }
+}
+
+/// Reads the head of an original over HTTP and tells whether it is a fragmented MP4 (#22), so
+/// the engine can start such a file on Stash's HLS transcode instead of the direct stream.
+/// One small range request with a short timeout, authenticated like the engine's own requests
+/// (signed URL plus the server's headers). Any failure answers nil and playback starts as
+/// before. Verdicts are kept per URL for the app session.
+@MainActor
+enum SourceContainerSniffer {
+    private static var cache: [URL: MP4ContainerLayout] = [:]
+    private static let timeout: TimeInterval = 3
+
+    static func layout(of url: URL) async -> MP4ContainerLayout? {
+        guard !url.isFileURL, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            return nil
+        }
+        let key = urlByRemovingApiKeyQuery(url)
+        if let cached = cache[key] { return cached }
+
+        let requestURL = signedURL(url) ?? url
+        var request = URLRequest(url: requestURL)
+        request.timeoutInterval = timeout
+        request.setValue("bytes=0-\(FragmentedMP4Sniffer.headByteCount - 1)", forHTTPHeaderField: "Range")
+        for (name, value) in ServerConfigManager.shared.activeConfig?.requestHeaders(for: requestURL) ?? [:] {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+
+        // `timeoutInterval` is an idle timeout only; a server that trickles is cut off here too.
+        let read = Task.detached(priority: .userInitiated) { try await readHead(request) }
+        let limit = UInt64(timeout * 1_000_000_000)
+        let deadline = Task.detached {
+            try? await Task.sleep(nanoseconds: limit)
+            read.cancel()
+        }
+        defer { deadline.cancel() }
+        let head: Data
+        do {
+            head = try await read.value
+        } catch {
+            AppLog.debug("Container sniff skipped: \(error.localizedDescription)")
+            return nil
+        }
+        let layout = FragmentedMP4Sniffer.classify(head)
+        AppLog.debug("Container sniff \(redactedURLString(key)): \(layout), brands \(FragmentedMP4Sniffer.brands(head) ?? [])")
+        // `unknown` is not kept: a later attempt (better network) may still tell.
+        if layout != .unknown { cache[key] = layout }
+        return layout
+    }
+
+    /// Streams at most `headByteCount` bytes and stops: a server that ignores `Range` answers 200
+    /// with the whole file, which must not be downloaded.
+    nonisolated private static func readHead(_ request: URLRequest) async throws -> Data {
+        let (stream, response) = try await StashNetworking.session.bytes(for: request)
+        defer { stream.task.cancel() }
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
+        }
+        var data = Data()
+        data.reserveCapacity(FragmentedMP4Sniffer.headByteCount)
+        var buffer = [UInt8]()
+        buffer.reserveCapacity(4096)
+        for try await byte in stream {
+            buffer.append(byte)
+            if buffer.count == 4096 {
+                data.append(contentsOf: buffer)
+                buffer.removeAll(keepingCapacity: true)
+            }
+            if data.count + buffer.count >= FragmentedMP4Sniffer.headByteCount { break }
+        }
+        data.append(contentsOf: buffer)
+        return data
     }
 }
 

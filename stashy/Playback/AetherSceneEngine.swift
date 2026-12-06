@@ -379,6 +379,18 @@ final class AetherSceneEngine: ObservableObject {
     /// Fires when a load never shows a frame.
     private var firstFrameWatchdog: Task<Void, Never>?
     private static let firstFrameWatchdogSeconds: UInt64 = 20
+    /// Fires when the engine's `load` itself never returns (#22: an original whose open / probe
+    /// hangs over HTTP, e.g. a fragmented MP4 read fragment by fragment). The first-frame
+    /// watchdog is armed only once `load` has returned, so without this a hanging open never
+    /// reached the ladder.
+    private var loadHangWatchdog: Task<Void, Never>?
+    private static let loadHangWatchdogSeconds: UInt64 = 25
+    /// Counts host loads, so a host load that waits for the container sniff can tell that a
+    /// newer one took over meanwhile.
+    private var hostLoadToken: Int = 0
+    /// Start position the current rung was loaded with (file time), handed on by a fallback
+    /// that happens before any playhead exists.
+    private var lastRequestedStart: Double?
 
     // MARK: - Lifecycle
 
@@ -684,6 +696,25 @@ final class AetherSceneEngine: ObservableObject {
         if url != primarySourceURL { resetSourceLadder() }
         primarySourceURL = url
         hostCustomizeOptions = customizeOptions
+        hostLoadToken &+= 1
+        let token = hostLoadToken
+
+        // Settings › Playback › Source, and a fragmented MP4 in "Automatic", start on Stash's
+        // HLS transcode instead (#22). Only where the host gave a ladder: local downloads,
+        // markers, clips and previews always play the original.
+        let rung = await startRung(forOriginal: url)
+        guard token == hostLoadToken else { return }  // a newer host load took over meanwhile
+        if rung >= 0, rung < fallbackSources.count {
+            let source = fallbackSources[rung]
+            AppLog.debug("Aether starts on \(Self.sourceKind(for: source).rawValue) (source mode \(PlaybackSourceMode.stored().rawValue))")
+            await performLoad(url: source,
+                              startAt: startAt,
+                              autoplay: autoplay,
+                              kind: Self.sourceKind(for: source),
+                              rung: rung,
+                              preservesPresentedFrame: false)
+            return
+        }
         await performLoad(url: url,
                           startAt: startAt,
                           autoplay: autoplay,
@@ -725,7 +756,7 @@ final class AetherSceneEngine: ObservableObject {
         var requestURL = url
         var startPosition = startAt
         if kind == .mp4Transcode, let target = startAt, target > 0.25 {
-            requestURL = Self.appendingStartQuery(seconds: target, to: url)
+            requestURL = PlaybackSourcePlan.appendingStartQuery(seconds: target, to: url)
             startPosition = nil
             sourceTimeOffset = target
         } else {
@@ -747,6 +778,7 @@ final class AetherSceneEngine: ObservableObject {
         activeSourceBaseURL = url
         fallbackRung = rung
         lastAutoplayIntent = autoplay
+        lastRequestedStart = startAt
         if activeSourceKind != kind {
             activeSourceKind = kind
             isUsingTranscodeFallback = kind.isTranscode
@@ -792,11 +824,14 @@ final class AetherSceneEngine: ObservableObject {
             guard generation == loadGeneration else { return }
         }
 
+        armLoadHangWatchdog(generation: generation, url: requestURL)
+        defer { if generation == loadGeneration { cancelLoadHangWatchdog() } }
         do {
             _ = try await engine.load(url: signedURL(requestURL) ?? requestURL,
                                       startPosition: startPosition,
                                       options: options)
             guard generation == loadGeneration else { return }
+            cancelLoadHangWatchdog()
             applyRateState()
             applyVolumeState()
             armFirstFrameWatchdog(generation: generation, url: requestURL)
@@ -820,12 +855,15 @@ final class AetherSceneEngine: ObservableObject {
         let next = fallbackRung + 1
         guard next < fallbackSources.count else { return }
         let url = fallbackSources[next]
-        let kind: SourceKind = url.pathExtension.lowercased() == "m3u8" ? .hlsTranscode : .mp4Transcode
-        let position = currentTime
+        let kind = Self.sourceKind(for: url)
+        // A source that never played has no playhead yet: keep the start it was asked for
+        // (the resume point), instead of restarting the transcode at zero.
+        let position = currentTime > 0.25 ? currentTime : (lastRequestedStart ?? 0)
         let autoplay = lastAutoplayIntent
 
         fallbackSwitchInFlight = true
         cancelFirstFrameWatchdog()
+        cancelLoadHangWatchdog()
         AppLog.error("Aether fallback → \(kind.rawValue): \(reason)")
 
         Task { [weak self] in
@@ -843,6 +881,7 @@ final class AetherSceneEngine: ObservableObject {
 
     private func resetSourceLadder() {
         cancelFirstFrameWatchdog()
+        cancelLoadHangWatchdog()
         fallbackRung = -1
         fallbackSwitchInFlight = false
         sourceTimeOffset = 0
@@ -877,13 +916,43 @@ final class AetherSceneEngine: ObservableObject {
         firstFrameWatchdog = nil
     }
 
-    /// Stash serves a shifted progressive transcode as `?start=<seconds>`.
-    private static func appendingStartQuery(seconds: Double, to url: URL) -> URL {
-        guard var comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
-        var items = (comps.queryItems ?? []).filter { $0.name != "start" }
-        items.append(URLQueryItem(name: "start", value: String(format: "%.3f", max(0, seconds))))
-        comps.queryItems = items
-        return comps.url ?? url
+    /// Armed before the engine's `load` and cancelled when it returns: a load that hangs in its
+    /// open / probe never reports an error and never arms the first-frame watchdog (#22).
+    private func armLoadHangWatchdog(generation: Int, url: URL) {
+        cancelLoadHangWatchdog()
+        guard !url.isFileURL, fallbackRung + 1 < fallbackSources.count else { return }
+        loadHangWatchdog = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.loadHangWatchdogSeconds * 1_000_000_000)
+            guard !Task.isCancelled, let self else { return }
+            guard generation == self.loadGeneration, !self.hasFirstFrame else { return }
+            // The switch that started this load is what hangs: it cannot count as a second
+            // trigger for the same rung, so it must not block the next one.
+            self.fallbackSwitchInFlight = false
+            self.escalateToFallback(reason: "load did not return within \(Self.loadHangWatchdogSeconds)s")
+        }
+    }
+
+    private func cancelLoadHangWatchdog() {
+        loadHangWatchdog?.cancel()
+        loadHangWatchdog = nil
+    }
+
+    /// The ladder rung a fallback URL stands for.
+    private static func sourceKind(for url: URL) -> SourceKind {
+        PlaybackSourcePlan.isHLS(url) ? .hlsTranscode : .mp4Transcode
+    }
+
+    /// The rung a host load starts on (Settings › Playback › Source): -1 is the original.
+    /// "Automatic" reads the head of the original first, and only a fragmented MP4 starts on
+    /// HLS; a failed or inconclusive read keeps the original.
+    private func startRung(forOriginal url: URL) async -> Int {
+        guard !fallbackSources.isEmpty, !url.isFileURL else { return -1 }
+        let mode = PlaybackSourceMode.stored()
+        var layout: MP4ContainerLayout?
+        if PlaybackSourcePlan.needsContainerSniff(mode: mode) {
+            layout = await SourceContainerSniffer.layout(of: url)
+        }
+        return PlaybackSourcePlan.startRung(mode: mode, layout: layout, fallbackSources: fallbackSources)
     }
 
     // MARK: - Transport
@@ -1275,6 +1344,8 @@ final class AetherSceneEngine: ObservableObject {
         audioOutputRestart = nil
         cancellables.removeAll()
         loadGeneration &+= 1
+        // A host load still waiting for its container sniff must not start after the stop.
+        hostLoadToken &+= 1
         pendingSeek = nil
         queuedSeekTarget = nil
         resetSourceLadder()
