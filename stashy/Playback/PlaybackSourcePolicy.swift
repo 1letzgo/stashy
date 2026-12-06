@@ -412,4 +412,61 @@ nonisolated struct FallbackSwitchGate: Equatable, Sendable {
     mutating func reset() {
         inFlight = nil
     }
+
+    /// What the switch's task does once its load is back (#22, review N3).
+    enum Completion: Equatable, Sendable {
+        /// The rung loaded: report it (badge / toast).
+        case reportRung
+        /// The rung's own load failed: the gate is open again and the ladder moves on, if there
+        /// is a next rung. Nothing is reported for the failed rung.
+        case moveOn
+        /// Superseded or reset (a newer switch, a host load, a reload of the same source): report
+        /// nothing and start nothing.
+        case none
+    }
+
+    /// `finish` plus the outcome of the switch's load. Only the current switch may open the gate,
+    /// and only a load that really came up reports its rung. A failure inside the switch would
+    /// otherwise be swallowed: every trigger it fires meets the closed gate of its own switch.
+    /// A load another load overtook (same URL, reload, loop) also closes the gate, quietly, so the
+    /// ladder is not stuck behind a switch nobody finishes.
+    mutating func complete(_ id: Int, outcome: RungLoadOutcome) -> Completion {
+        guard finish(id) else { return .none }
+        switch outcome {
+        case .loaded: return .reportRung
+        case .failed: return .moveOn
+        case .superseded: return .none
+        }
+    }
+}
+
+/// How a rung's load ended, as the engine sees it once `load` is back (#22, review N3).
+nonisolated enum RungLoadOutcome: Equatable, Sendable {
+    /// `load` returned and the engine is not in its error state.
+    case loaded
+    /// `load` threw, the engine reports an error, or a watchdog gave up on it.
+    case failed
+    /// A newer load (or a stop) took over; this load has nothing more to say.
+    case superseded
+}
+
+// MARK: - Watchdog expiry on the ladder
+
+/// What the load-hang and first-frame watchdogs do when they expire (#22, review N1).
+nonisolated enum LadderWatchdogPolicy {
+    enum Expiry: Equatable, Sendable {
+        /// No watchdog: a local file, or a load without a ladder (downloads, markers, clips,
+        /// previews), keeps waiting as before.
+        case notArmed
+        /// Move on to the next rung.
+        case nextRung
+        /// The last rung hangs too: end its load and show an error instead of waiting forever.
+        case giveUp
+    }
+
+    /// `rung` -1 is the original; `rungCount` is the number of fallback sources behind it.
+    static func expiry(isFileURL: Bool, rung: Int, rungCount: Int) -> Expiry {
+        guard !isFileURL, rungCount > 0 else { return .notArmed }
+        return rung + 1 < rungCount ? .nextRung : .giveUp
+    }
 }
