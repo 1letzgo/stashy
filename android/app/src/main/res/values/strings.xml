@@ -2313,4 +2313,8 @@
     <string name="hint_identify_prefilled_from_server">Starts from the setup saved on the server. Your changes are kept for this server on this device and sent with the job; the server\'s saved setup stays as it is.</string>
     <string name="hint_identify_prefilled_fallback">The server has no Identify setup saved, so this starts with Stash\'s own defaults: the first stash-box and Auto Tag. Your changes are kept for this server on this device.</string>
     <string name="empty_identify_sources">This server offers no source for Identify.</string>
+    <string name="playback_source">Stream Source</string>
+    <string name="playback_source_direct">Always Direct Stream</string>
+    <string name="playback_source_hls">Always HLS</string>
+    <string name="hint_playback_source">Automatic plays the original file, but starts fragmented MP4 files on the HLS transcode of the server. If a video cannot be played, HLS is tried first, then the MP4 transcode.</string>
 </resources>

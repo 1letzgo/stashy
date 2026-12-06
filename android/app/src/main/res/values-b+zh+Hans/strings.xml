@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">根据你的播放、O 计数和评分在此设备上挑选。</string>
   <string name="hint_pick_performer_to_start_rise">选择一位演员开始 Rise 回合</string>
   <string name="hint_play_count_history_resume_point">服务器上的播放次数、历史记录、续播位置和观看时长。可通过播放器菜单对单个短片暂停记录。</string>
+  <string name="hint_playback_source">“自动”播放原始文件，但分片 MP4 文件会使用服务器的 HLS 转码开始播放。如果视频无法播放，会先尝试 HLS，再尝试 MP4 转码。</string>
   <string name="hint_plays_scenes_back_to_back">连续播放主页某一行中的短片：最近发行、最近添加或你的已存短片过滤器。演员、工作室、标签和集合页面有各自的频道。</string>
   <string name="hint_please_configure_your_stash_server">请配置你的 Stash 服务器以开始使用。</string>
   <string name="hint_please_enable_dashboard_performers_studios">请在设置中启用 Dashboard、演员、工作室、标签、集合或标记</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">播放</string>
   <string name="playback_activity">播放活动</string>
   <string name="playback_engine_unavailable">播放引擎不可用</string>
+  <string name="playback_source">流来源</string>
+  <string name="playback_source_direct">始终使用直接流</string>
+  <string name="playback_source_hls">始终使用 HLS</string>
   <string name="playback_speed">播放速度</string>
   <string name="playback_speed_arg">播放速度（%1$s）</string>
   <string name="play_count">播放次数</string>

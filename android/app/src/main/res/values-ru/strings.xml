@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">Подобрано на этом устройстве по вашим воспроизведениям, O и рейтингам.</string>
   <string name="hint_pick_performer_to_start_rise">Выберите исполнителя, чтобы начать забег Rise</string>
   <string name="hint_play_count_history_resume_point">Число воспроизведений, история, точка продолжения и время просмотра на сервере. В меню плеера это можно приостановить для одной сцены.</string>
+  <string name="hint_playback_source">«Авто» воспроизводит исходный файл, но фрагментированные MP4 запускает через HLS-перекодирование сервера. Если видео не воспроизводится, сначала пробуется HLS, затем перекодирование в MP4.</string>
   <string name="hint_plays_scenes_back_to_back">Воспроизводит подряд сцены из ряда главной: недавно вышедшие, недавно добавленные или ваши сохраненные фильтры сцен. У страниц исполнителей, студий, тегов и групп — свой канал.</string>
   <string name="hint_please_configure_your_stash_server">Для начала настройте сервер Stash.</string>
   <string name="hint_please_enable_dashboard_performers_studios">Включите в настройках Dashboard, исполнителей, студии, теги, группы или маркеры</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">Воспроизведение</string>
   <string name="playback_activity">Активность воспроизведения</string>
   <string name="playback_engine_unavailable">Движок воспроизведения недоступен</string>
+  <string name="playback_source">Источник потока</string>
+  <string name="playback_source_direct">Всегда прямой поток</string>
+  <string name="playback_source_hls">Всегда HLS</string>
   <string name="playback_speed">Скорость воспроизведения</string>
   <string name="playback_speed_arg">Скорость воспроизведения (%1$s)</string>
   <string name="play_count">Число воспроизведений</string>

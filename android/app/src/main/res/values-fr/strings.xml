@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">Sélectionnées sur cet appareil à partir de vos lectures, compteurs O et notes.</string>
   <string name="hint_pick_performer_to_start_rise">Choisissez un performeur pour lancer la partie Rise</string>
   <string name="hint_play_count_history_resume_point">Nombre de lectures, historique, point de reprise et durée de visionnage sur le serveur. Le menu du lecteur permet de le suspendre pour une scène.</string>
+  <string name="hint_playback_source">Automatique lit le fichier original, mais lance les fichiers MP4 fragmentés via le transcodage HLS du serveur. Si une vidéo ne peut pas être lue, HLS est essayé en premier, puis le transcodage MP4.</string>
   <string name="hint_plays_scenes_back_to_back">Lit les scènes à la suite depuis une rangée de l\'accueil : sorties récentes, ajouts récents ou vos filtres de scènes enregistrés. Les pages de performeur, studio, étiquette et groupe ont leur propre chaîne.</string>
   <string name="hint_please_configure_your_stash_server">Configurez votre serveur Stash pour commencer.</string>
   <string name="hint_please_enable_dashboard_performers_studios">Activez Dashboard, Performeurs, Studios, Étiquettes, Groupes ou Marqueurs dans les réglages</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">Lecture</string>
   <string name="playback_activity">Activité de lecture</string>
   <string name="playback_engine_unavailable">Moteur de lecture indisponible</string>
+  <string name="playback_source">Source du flux</string>
+  <string name="playback_source_direct">Toujours le flux direct</string>
+  <string name="playback_source_hls">Toujours HLS</string>
   <string name="playback_speed">Vitesse de lecture</string>
   <string name="playback_speed_arg">Vitesse de lecture (%1$s)</string>
   <string name="play_count">Nombre de lectures</string>

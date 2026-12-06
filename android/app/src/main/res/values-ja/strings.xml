@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">再生、Oカウント、評価をもとにこのデバイスで選ばれます。</string>
   <string name="hint_pick_performer_to_start_rise">Riseランを開始する出演者を選択</string>
   <string name="hint_play_count_history_resume_point">再生回数、履歴、再開位置、再生時間をサーバーに記録します。プレーヤーメニューで1つのシーンだけ一時停止できます。</string>
+  <string name="hint_playback_source">自動では元のファイルを再生しますが、断片化MP4ファイルはサーバーのHLSトランスコードで開始します。再生できない動画は、まずHLS、次にMP4トランスコードを試します。</string>
   <string name="hint_plays_scenes_back_to_back">ホームの行からシーンを連続再生します：最近リリース、最近追加、または保存済みシーンフィルター。出演者、スタジオ、タグ、グループのページにはそれぞれ専用のチャンネルがあります。</string>
   <string name="hint_please_configure_your_stash_server">始めるにはStashサーバーを設定してください。</string>
   <string name="hint_please_enable_dashboard_performers_studios">設定でDashboard、出演者、スタジオ、タグ、グループ、マーカーのいずれかを有効にしてください</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">再生</string>
   <string name="playback_activity">再生アクティビティ</string>
   <string name="playback_engine_unavailable">再生エンジンを利用できません</string>
+  <string name="playback_source">ストリームのソース</string>
+  <string name="playback_source_direct">常にダイレクトストリーム</string>
+  <string name="playback_source_hls">常にHLS</string>
   <string name="playback_speed">再生速度</string>
   <string name="playback_speed_arg">再生速度（%1$s）</string>
   <string name="play_count">再生回数</string>

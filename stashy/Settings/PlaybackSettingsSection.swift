@@ -105,6 +105,17 @@ struct PlaybackSettingsSection: View {
             }
             .tint(appearanceManager.tintColor)
             .stashyGroupedBlockRow(index: 9, count: 10)
+
+            // Original or Stash's HLS transcode (#22); every surface with a transcode ladder.
+            Picker(selection: $tabManager.playerSourceMode) {
+                ForEach(PlaybackSourceMode.allCases) { mode in
+                    Text(TabManager.playerSourceModeLabel(mode)).tag(mode)
+                }
+            } label: {
+                Label(tr("playback_source"), systemImage: "antenna.radiowaves.left.and.right")
+            }
+            .stashyGroupedBlockRow(index: 0, count: 1)
+            stashyScrollingSectionFooter(tr("hint_playback_source"))
         }
     }
 

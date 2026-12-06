@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">Oynatmalarından, O Sayılarından ve puanlarından bu aygıtta seçildi.</string>
   <string name="hint_pick_performer_to_start_rise">Rise turunu başlatmak için bir oyuncu seç</string>
   <string name="hint_play_count_history_resume_point">Sunucudaki oynatma sayısı, geçmiş, devam noktası ve izleme süresi. Oynatıcı menüsü bunu bir sahne için duraklatabilir.</string>
+  <string name="hint_playback_source">Otomatik, orijinal dosyayı oynatır ancak parçalı MP4 dosyalarını sunucunun HLS dönüştürmesiyle başlatır. Bir video oynatılamazsa önce HLS, ardından MP4 dönüştürmesi denenir.</string>
   <string name="hint_plays_scenes_back_to_back">Ana Sayfa\'daki bir satırdan sahneleri art arda oynatır: son çıkanlar, son eklenenler veya kayıtlı sahne filtrelerin. Oyuncu, stüdyo, etiket ve grup sayfalarının kendi kanalı olur.</string>
   <string name="hint_please_configure_your_stash_server">Başlamak için Stash sunucunu yapılandır.</string>
   <string name="hint_please_enable_dashboard_performers_studios">Ayarlar\'da Dashboard, Oyuncular, Stüdyolar, Etiketler, Gruplar veya İşaretçiler\'i aç</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">Oynatma</string>
   <string name="playback_activity">Oynatma etkinliği</string>
   <string name="playback_engine_unavailable">Oynatma motoru kullanılamıyor</string>
+  <string name="playback_source">Akış kaynağı</string>
+  <string name="playback_source_direct">Her zaman doğrudan akış</string>
+  <string name="playback_source_hls">Her zaman HLS</string>
   <string name="playback_speed">Oynatma Hızı</string>
   <string name="playback_speed_arg">Oynatma Hızı (%1$s)</string>
   <string name="play_count">Oynatma Sayısı</string>

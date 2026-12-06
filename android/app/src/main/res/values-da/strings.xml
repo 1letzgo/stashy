@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">Udvalgt på denne enhed ud fra dine afspilninger, O-tællere og bedømmelser.</string>
   <string name="hint_pick_performer_to_start_rise">Vælg en kunstner for at starte Rise-runden</string>
   <string name="hint_play_count_history_resume_point">Antal afspilninger, historik, genoptagelsespunkt og afspilningstid på serveren. Afspillermenuen kan sætte det på pause for én scene.</string>
+  <string name="hint_playback_source">Automatisk afspiller den originale fil, men starter fragmenterede MP4-filer med serverens HLS-transkodning. Kan en video ikke afspilles, prøves HLS først og derefter MP4-transkodningen.</string>
   <string name="hint_plays_scenes_back_to_back">Afspiller scener efter hinanden fra en række på Hjem: senest udgivet, senest tilføjet eller dine gemte scenefiltre. Sider for kunstnere, studier, tags og grupper får deres egen kanal.</string>
   <string name="hint_please_configure_your_stash_server">Konfigurer din Stash-server for at komme i gang.</string>
   <string name="hint_please_enable_dashboard_performers_studios">Slå Dashboard, Kunstnere, Studier, Tags, Grupper eller Markører til i Indstillinger</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">Afspilning</string>
   <string name="playback_activity">Afspilningsaktivitet</string>
   <string name="playback_engine_unavailable">Afspilningsmotor ikke tilgængelig</string>
+  <string name="playback_source">Streamkilde</string>
+  <string name="playback_source_direct">Altid direkte stream</string>
+  <string name="playback_source_hls">Altid HLS</string>
   <string name="playback_speed">Afspilningshastighed</string>
   <string name="playback_speed_arg">Afspilningshastighed (%1$s)</string>
   <string name="play_count">Afspilninger</string>

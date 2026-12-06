@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">Op dit apparaat gekozen uit je weergaven, O-tellers en beoordelingen.</string>
   <string name="hint_pick_performer_to_start_rise">Kies een performer om de Rise-run te starten</string>
   <string name="hint_play_count_history_resume_point">Afspeelaantal, geschiedenis, hervatpunt en kijktijd op de server. Het spelermenu kan dit voor één scène pauzeren.</string>
+  <string name="hint_playback_source">Automatisch speelt het originele bestand af, maar start gefragmenteerde MP4-bestanden via de HLS-transcode van de server. Kan een video niet worden afgespeeld, dan wordt eerst HLS geprobeerd en daarna de MP4-transcode.</string>
   <string name="hint_plays_scenes_back_to_back">Speelt scènes achter elkaar af uit een rij op Home: recent uitgebracht, recent toegevoegd of je bewaarde scènefilters. Pagina\'s van performers, studio\'s, labels en groepen krijgen hun eigen kanaal.</string>
   <string name="hint_please_configure_your_stash_server">Stel je Stash-server in om te beginnen.</string>
   <string name="hint_please_enable_dashboard_performers_studios">Schakel Dashboard, Performers, Studio\'s, Labels, Groepen of Markeringen in bij Instellingen</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">Afspelen</string>
   <string name="playback_activity">Afspeelactiviteit</string>
   <string name="playback_engine_unavailable">Afspeelengine niet beschikbaar</string>
+  <string name="playback_source">Streambron</string>
+  <string name="playback_source_direct">Altijd directe stream</string>
+  <string name="playback_source_hls">Altijd HLS</string>
   <string name="playback_speed">Afspeelsnelheid</string>
   <string name="playback_speed_arg">Afspeelsnelheid (%1$s)</string>
   <string name="play_count">Afspeelaantal</string>

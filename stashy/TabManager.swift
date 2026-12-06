@@ -752,6 +752,23 @@ class TabManager: ObservableObject {
         didSet { UserDefaults.standard.set(playerDolbyVisionEnabled, forKey: playerDolbyVisionEnabledKey) }
     }
 
+    /// Settings › Playback › Source (#22): the original first ("Automatic" sends fragmented MP4s
+    /// to HLS), always the original, or always Stash's HLS transcode. Read by `AetherSceneEngine`
+    /// at every host load that has a transcode ladder (`PlaybackSourceMode.stored()`).
+    @Published var playerSourceMode: PlaybackSourceMode = PlaybackSourceMode.stored() {
+        didSet { UserDefaults.standard.set(playerSourceMode.rawValue, forKey: PlaybackSourceMode.storageKey) }
+    }
+    #if !os(tvOS)
+    // No picker on Apple TV (it plays "Automatic"), so its catalog needs none of these keys.
+    static func playerSourceModeLabel(_ mode: PlaybackSourceMode) -> String {
+        switch mode {
+        case .automatic: return tr("automatic")
+        case .direct: return tr("playback_source_direct")
+        case .hls: return tr("playback_source_hls")
+        }
+    }
+    #endif
+
     // MARK: Subtitles (Settings → Playback → Subtitles)
 
     /// Pick the preferred subtitle track as soon as a scene's tracks are known.

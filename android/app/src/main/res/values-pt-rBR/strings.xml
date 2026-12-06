@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">Escolhidas neste dispositivo a partir das suas reproduções, contagens O e avaliações.</string>
   <string name="hint_pick_performer_to_start_rise">Escolha um artista para iniciar a rodada Rise</string>
   <string name="hint_play_count_history_resume_point">Contagem de reproduções, histórico, ponto de retomada e tempo assistido no servidor. O menu do player pode pausar isso para uma cena.</string>
+  <string name="hint_playback_source">Automático reproduz o arquivo original, mas inicia arquivos MP4 fragmentados pela transcodificação HLS do servidor. Se um vídeo não puder ser reproduzido, o HLS é tentado primeiro e depois a transcodificação MP4.</string>
   <string name="hint_plays_scenes_back_to_back">Reproduz cenas em sequência a partir de uma linha do Início: lançadas recentemente, adicionadas recentemente ou seus filtros salvos de cenas. Páginas de artistas, estúdios, etiquetas e grupos têm seu próprio canal.</string>
   <string name="hint_please_configure_your_stash_server">Configure seu servidor Stash para começar.</string>
   <string name="hint_please_enable_dashboard_performers_studios">Ative Dashboard, Artistas, Estúdios, Etiquetas, Grupos ou Marcadores em Ajustes</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">Reprodução</string>
   <string name="playback_activity">Atividade de reprodução</string>
   <string name="playback_engine_unavailable">Mecanismo de reprodução indisponível</string>
+  <string name="playback_source">Fonte do stream</string>
+  <string name="playback_source_direct">Sempre stream direto</string>
+  <string name="playback_source_hls">Sempre HLS</string>
   <string name="playback_speed">Velocidade de reprodução</string>
   <string name="playback_speed_arg">Velocidade de reprodução (%1$s)</string>
   <string name="play_count">Contagem de reproduções</string>

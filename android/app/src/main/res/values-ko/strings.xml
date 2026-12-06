@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">재생, O 카운트 및 별점을 바탕으로 이 기기에서 선택했습니다.</string>
   <string name="hint_pick_performer_to_start_rise">Rise 진행을 시작할 배우를 선택하세요</string>
   <string name="hint_play_count_history_resume_point">서버의 재생 횟수, 기록, 이어서 재생 위치 및 시청 시간입니다. 플레이어 메뉴에서 영상 하나에 대해 일시 중지할 수 있습니다.</string>
+  <string name="hint_playback_source">자동은 원본 파일을 재생하지만, 조각화된 MP4 파일은 서버의 HLS 트랜스코드로 시작합니다. 동영상을 재생할 수 없으면 먼저 HLS를, 그다음 MP4 트랜스코드를 시도합니다.</string>
   <string name="hint_plays_scenes_back_to_back">홈의 행(최근 공개, 최근 추가 또는 저장된 영상 필터)에서 영상을 연속으로 재생합니다. 배우, 스튜디오, 태그 및 그룹 페이지에는 자체 채널이 있습니다.</string>
   <string name="hint_please_configure_your_stash_server">시작하려면 Stash 서버를 구성하세요.</string>
   <string name="hint_please_enable_dashboard_performers_studios">설정에서 Dashboard, 배우, 스튜디오, 태그, 그룹 또는 마커를 활성화하세요</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">재생</string>
   <string name="playback_activity">재생 활동</string>
   <string name="playback_engine_unavailable">재생 엔진을 사용할 수 없음</string>
+  <string name="playback_source">스트림 소스</string>
+  <string name="playback_source_direct">항상 직접 스트림</string>
+  <string name="playback_source_hls">항상 HLS</string>
   <string name="playback_speed">재생 속도</string>
   <string name="playback_speed_arg">재생 속도(%1$s)</string>
   <string name="play_count">재생 횟수</string>

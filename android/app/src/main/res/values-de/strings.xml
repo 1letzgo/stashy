@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">Auf diesem Gerät aus deinen Wiedergaben, O-Zählern und Bewertungen ausgewählt.</string>
   <string name="hint_pick_performer_to_start_rise">Wähle einen Darsteller, um den Rise-Lauf zu starten</string>
   <string name="hint_play_count_history_resume_point">Wiedergaben, Verlauf, Fortsetzungspunkt und Wiedergabezeit auf dem Server. Im Player-Menü lässt es sich für eine Szene pausieren.</string>
+  <string name="hint_playback_source">Automatisch spielt die Originaldatei, startet fragmentierte MP4-Dateien aber über das HLS-Transcode des Servers. Lässt sich ein Video nicht abspielen, wird zuerst HLS versucht, dann das MP4-Transcode.</string>
   <string name="hint_plays_scenes_back_to_back">Spielt Szenen nacheinander aus einer Zeile auf Start: kürzlich erschienen, kürzlich hinzugefügt oder deine gespeicherten Szenenfilter. Darsteller-, Studio-, Tag- und Gruppenseiten haben einen eigenen Kanal.</string>
   <string name="hint_please_configure_your_stash_server">Richte deinen Stash-Server ein, um loszulegen.</string>
   <string name="hint_please_enable_dashboard_performers_studios">Aktiviere Dashboard, Darsteller, Studios, Tags, Gruppen oder Marker in den Einstellungen</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">Wiedergabe</string>
   <string name="playback_activity">Wiedergabeaktivität</string>
   <string name="playback_engine_unavailable">Wiedergabe-Engine nicht verfügbar</string>
+  <string name="playback_source">Stream-Quelle</string>
+  <string name="playback_source_direct">Immer Direktstream</string>
+  <string name="playback_source_hls">Immer HLS</string>
   <string name="playback_speed">Wiedergabegeschwindigkeit</string>
   <string name="playback_speed_arg">Wiedergabegeschwindigkeit (%1$s)</string>
   <string name="play_count">Wiedergaben</string>

@@ -1240,6 +1240,7 @@
   <string name="hint_picked_on_this_device_from">Wybierane na tym urządzeniu na podstawie Twoich odtworzeń, liczników O i ocen.</string>
   <string name="hint_pick_performer_to_start_rise">Wybierz aktora, aby rozpocząć rundę Rise</string>
   <string name="hint_play_count_history_resume_point">Liczba odtworzeń, historia, punkt wznowienia i czas oglądania na serwerze. Menu odtwarzacza może to wstrzymać dla jednej sceny.</string>
+  <string name="hint_playback_source">Automatycznie odtwarza oryginalny plik, ale pofragmentowane pliki MP4 uruchamia przez transkodowanie HLS serwera. Jeśli wideo nie da się odtworzyć, najpierw próbowane jest HLS, potem transkodowanie MP4.</string>
   <string name="hint_plays_scenes_back_to_back">Odtwarza sceny jedna po drugiej z wiersza ekranu Start: ostatnio wydane, ostatnio dodane lub Twoje zapisane filtry scen. Strony aktorów, studiów, tagów i grup mają własny kanał.</string>
   <string name="hint_please_configure_your_stash_server">Skonfiguruj serwer Stash, aby rozpocząć.</string>
   <string name="hint_please_enable_dashboard_performers_studios">Włącz w Ustawieniach Dashboard, Aktorów, Studia, Tagi, Grupy lub Znaczniki</string>
@@ -1803,6 +1804,9 @@
   <string name="playback">Odtwarzanie</string>
   <string name="playback_activity">Aktywność odtwarzania</string>
   <string name="playback_engine_unavailable">Silnik odtwarzania niedostępny</string>
+  <string name="playback_source">Źródło strumienia</string>
+  <string name="playback_source_direct">Zawsze strumień bezpośredni</string>
+  <string name="playback_source_hls">Zawsze HLS</string>
   <string name="playback_speed">Szybkość odtwarzania</string>
   <string name="playback_speed_arg">Szybkość odtwarzania (%1$s)</string>
   <string name="play_count">Liczba odtworzeń</string>
