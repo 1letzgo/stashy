@@ -50,6 +50,7 @@
 		372E2DA32F646B0100603361 /* SceneTranscriptionSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DA22F646B0100603361 /* SceneTranscriptionSupport.swift */; };
 		372E2DA52F646B0100603361 /* SceneLiveTranscriptionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DA42F646B0100603361 /* SceneLiveTranscriptionController.swift */; };
 		372E2DA92F646B0100603361 /* SceneTranscodeAudioPrefetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DA82F646B0100603361 /* SceneTranscodeAudioPrefetcher.swift */; };
+		F22B00022F646B0100603361 /* TranscodePrefetchRetryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F22B00012F646B0100603361 /* TranscodePrefetchRetryPolicy.swift */; };
 		372E2DAB2F646B0100603361 /* SceneCaptionTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DAA2F646B0100603361 /* SceneCaptionTranslator.swift */; };
 		372E2DB12F64C10000603361 /* OCountHeatmapLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DB02F64C10000603361 /* OCountHeatmapLoader.swift */; };
 		372E2DB42F64C11000603361 /* OCountHeatmapCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DB32F64C11000603361 /* OCountHeatmapCard.swift */; };
@@ -284,6 +285,7 @@
 		MAC000000000000000000020 /* SceneTranscriptionSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DA22F646B0100603361 /* SceneTranscriptionSupport.swift */; };
 		MAC000000000000000000021 /* SceneLiveTranscriptionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DA42F646B0100603361 /* SceneLiveTranscriptionController.swift */; };
 		MAC000000000000000000022 /* SceneTranscodeAudioPrefetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DA82F646B0100603361 /* SceneTranscodeAudioPrefetcher.swift */; };
+		F22B00032F646B0100603361 /* TranscodePrefetchRetryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F22B00012F646B0100603361 /* TranscodePrefetchRetryPolicy.swift */; };
 		MAC000000000000000000023 /* SceneCaptionTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DAA2F646B0100603361 /* SceneCaptionTranslator.swift */; };
 		MAC000000000000000000024 /* DefaultFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFST000122F30A0000000012 /* DefaultFilterView.swift */; };
 		MAC000000000000000000025 /* ServerStatisticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFST000142F30A0000000014 /* ServerStatisticsView.swift */; };
@@ -442,6 +444,7 @@
 		372E2DA22F646B0100603361 /* SceneTranscriptionSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneTranscriptionSupport.swift; sourceTree = "<group>"; };
 		372E2DA42F646B0100603361 /* SceneLiveTranscriptionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneLiveTranscriptionController.swift; sourceTree = "<group>"; };
 		372E2DA82F646B0100603361 /* SceneTranscodeAudioPrefetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneTranscodeAudioPrefetcher.swift; sourceTree = "<group>"; };
+		F22B00012F646B0100603361 /* TranscodePrefetchRetryPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscodePrefetchRetryPolicy.swift; sourceTree = "<group>"; };
 		372E2DAA2F646B0100603361 /* SceneCaptionTranslator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneCaptionTranslator.swift; sourceTree = "<group>"; };
 		372E2DB02F64C10000603361 /* OCountHeatmapLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCountHeatmapLoader.swift; sourceTree = "<group>"; };
 		372E2DB32F64C11000603361 /* OCountHeatmapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCountHeatmapCard.swift; sourceTree = "<group>"; };
@@ -714,6 +717,7 @@
 				372E2DA22F646B0100603361 /* SceneTranscriptionSupport.swift */,
 				372E2DA42F646B0100603361 /* SceneLiveTranscriptionController.swift */,
 				372E2DA82F646B0100603361 /* SceneTranscodeAudioPrefetcher.swift */,
+				F22B00012F646B0100603361 /* TranscodePrefetchRetryPolicy.swift */,
 				372E2DAA2F646B0100603361 /* SceneCaptionTranslator.swift */,
 			);
 			path = Subtitles;
@@ -1110,6 +1114,7 @@
 				372E2DA32F646B0100603361 /* SceneTranscriptionSupport.swift in Sources */,
 				372E2DA52F646B0100603361 /* SceneLiveTranscriptionController.swift in Sources */,
 				372E2DA92F646B0100603361 /* SceneTranscodeAudioPrefetcher.swift in Sources */,
+				F22B00022F646B0100603361 /* TranscodePrefetchRetryPolicy.swift in Sources */,
 				372E2DAB2F646B0100603361 /* SceneCaptionTranslator.swift in Sources */,
 				DFST000132F30A0000000013 /* DefaultFilterView.swift in Sources */,
 				DFST000152F30A0000000015 /* ServerStatisticsView.swift in Sources */,
@@ -1344,6 +1349,7 @@
 				MAC000000000000000000020 /* SceneTranscriptionSupport.swift in Sources */,
 				MAC000000000000000000021 /* SceneLiveTranscriptionController.swift in Sources */,
 				MAC000000000000000000022 /* SceneTranscodeAudioPrefetcher.swift in Sources */,
+				F22B00032F646B0100603361 /* TranscodePrefetchRetryPolicy.swift in Sources */,
 				MAC000000000000000000023 /* SceneCaptionTranslator.swift in Sources */,
 				MAC000000000000000000024 /* DefaultFilterView.swift in Sources */,
 				MAC000000000000000000025 /* ServerStatisticsView.swift in Sources */,

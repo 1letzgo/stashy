@@ -43,7 +43,9 @@ final class SceneTranscodeAudioPrefetcher {
     private static let targetChunkSeconds: Double = 45
     /// How close to the end of the scene counts as "nothing left to transcribe".
     private static let endOfMediaSlack: Double = 2.0
-    private static let maxConsecutiveFailures = 4
+    /// Retries, backoff and when to stop asking the server (#22).
+    private static let retryPolicy = TranscodePrefetchRetryPolicy.default
+    private static let inFlightPollNanoseconds: UInt64 = 150_000_000
     /// Requested a little early so an imprecise server-side seek still covers the boundary.
     private static let overlapSeconds: Double = 0.75
     /// Fed between chunks so the analyzer finalizes the sentence at the seam.
@@ -60,11 +62,6 @@ final class SceneTranscodeAudioPrefetcher {
         self.mediaDuration = (mediaDuration ?? 0) > 0 ? mediaDuration : nil
     }
 
-    /// `true` when the active server config can build transcode URLs for this scene.
-    static func isAvailable() -> Bool {
-        ServerConfigManager.shared.activeConfig != nil
-    }
-
     // MARK: - Feed loop
 
     func run(
@@ -77,7 +74,13 @@ final class SceneTranscodeAudioPrefetcher {
         var budget = Self.firstChunkByteBudget
         var bytesPerMediaSecond: Double?
         var isFirstChunk = true
-        var failures = 0
+        var failures = TranscodePrefetchFailureCounter(policy: Self.retryPolicy)
+        // A scene the server already refused (4xx) or that just ran out of retries is not
+        // asked again — also not after a seek, a CC restart or reopening the scene (#22).
+        guard let blockKey = await Self.blockKey(sceneID: sceneID),
+              !TranscodePrefetchBlocklist.shared.isBlocked(blockKey) else {
+            throw SceneLiveTranscriptionError.audioSourceUnavailable
+        }
 
         while !Task.isCancelled {
             switch await delegate.step(frontier) {
@@ -100,10 +103,21 @@ final class SceneTranscodeAudioPrefetcher {
             var downloaded = 0
             var chunk: ChunkResult?
 
+            // Without a server config there is nothing to retry: no request was sent.
+            let request = try await Self.makeChunkRequest(sceneID: sceneID, start: requestStart)
+            // At most one transcode request per scene: wait until a cancelled run's request
+            // (seek / restart) has really ended before the next one starts ffmpeg again.
+            while !TranscodePrefetchBlocklist.shared.beginRequest(blockKey) {
+                try await Task.sleep(nanoseconds: Self.inFlightPollNanoseconds)
+            }
+
             do {
-                let request = try await Self.makeChunkRequest(sceneID: sceneID, start: requestStart)
-                downloaded = try await SceneTranscodeChunkDownloader(fileURL: fileURL, byteBudget: usedBudget)
-                    .download(request: request, timeout: Self.downloadTimeout)
+                do {
+                    // Released as soon as the response is in; decoding is local.
+                    defer { TranscodePrefetchBlocklist.shared.endRequest(blockKey) }
+                    downloaded = try await SceneTranscodeChunkDownloader(fileURL: fileURL, byteBudget: usedBudget)
+                        .download(request: request, timeout: Self.downloadTimeout)
+                }
                 if downloaded > 0 {
                     chunk = try await feedChunk(
                         fileURL: fileURL,
@@ -120,9 +134,10 @@ final class SceneTranscodeAudioPrefetcher {
                 throw CancellationError()
             } catch {
                 try? FileManager.default.removeItem(at: fileURL)
-                failures += 1
-                guard failures < Self.maxConsecutiveFailures else { throw error }
-                try await Task.sleep(nanoseconds: Self.retryDelay(after: failures))
+                guard let failure = TranscodePrefetchFailure.classify(error) else {
+                    throw CancellationError()
+                }
+                try await backOffOrGiveUp(failure, counter: &failures, blockKey: blockKey)
                 continue
             }
             try? FileManager.default.removeItem(at: fileURL)
@@ -130,15 +145,11 @@ final class SceneTranscodeAudioPrefetcher {
             // A truncated response is normal (dropped connection, transcode hiccup) and must not
             // end the session — only the scene duration decides when there is nothing left.
             guard let chunk, chunk.mediaEnd - frontier >= 0.25 else {
-                failures += 1
-                guard failures < Self.maxConsecutiveFailures else {
-                    throw SceneLiveTranscriptionError.audioSourceUnavailable
-                }
-                try await Task.sleep(nanoseconds: Self.retryDelay(after: failures))
+                try await backOffOrGiveUp(.emptyChunk, counter: &failures, blockKey: blockKey)
                 continue
             }
 
-            failures = 0
+            failures.recordSuccess()
             frontier = chunk.mediaEnd
             isFirstChunk = false
 
@@ -155,8 +166,39 @@ final class SceneTranscodeAudioPrefetcher {
         throw CancellationError()
     }
 
-    private static func retryDelay(after failures: Int) -> UInt64 {
-        UInt64(min(4.0, pow(2.0, Double(failures - 1)) * 0.4) * 1_000_000_000)
+    /// Waits out the backoff of a failed chunk, or — when the policy says stop — remembers the
+    /// scene and throws, so the controller falls back to the engine tap (no further requests).
+    private func backOffOrGiveUp(
+        _ failure: TranscodePrefetchFailure,
+        counter: inout TranscodePrefetchFailureCounter,
+        blockKey: String
+    ) async throws {
+        // A run cancelled mid-request (seek, restart) is no failure and must not block the scene.
+        try Task.checkCancellation()
+        switch counter.record(failure, jitter: Double.random(in: 0.8...1.2)) {
+        case .retry(let seconds):
+            AppLog.debug("💬 Transcode chunk failed (\(failure)), retry in \(String(format: "%.1f", seconds))s")
+            try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        case .giveUp(let permanent):
+            AppLog.debug("💬 Transcode prefetch stopped for scene \(sceneID) after \(failure) (permanent: \(permanent))")
+            TranscodePrefetchBlocklist.shared.block(blockKey, permanent: permanent)
+            throw SceneLiveTranscriptionError.audioSourceUnavailable
+        }
+    }
+
+    /// Server-scoped key of this scene in `TranscodePrefetchBlocklist`; `nil` without a server.
+    @MainActor
+    private static func blockKey(sceneID: String) -> String? {
+        guard let config = ServerConfigManager.shared.activeConfig else { return nil }
+        return TranscodePrefetchBlocklist.key(serverID: config.id.uuidString, sceneID: sceneID)
+    }
+
+    /// `true` when the active server config can build transcode URLs for this scene and its
+    /// transcode has not failed in this app session (see `run`).
+    @MainActor
+    static func isAvailable(sceneID: String) -> Bool {
+        guard let key = blockKey(sceneID: sceneID) else { return false }
+        return !TranscodePrefetchBlocklist.shared.isBlocked(key)
     }
 
     private struct ChunkResult {
@@ -414,7 +456,11 @@ private final class SceneTranscodeChunkDownloader: NSObject, URLSessionDataDeleg
     ) {
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             completionHandler(.cancel)
-            finish(.failure(SceneLiveTranscriptionError.audioSourceUnavailable))
+            // The status decides between "stop for this scene" (4xx) and a bounded retry.
+            let retryAfter = TranscodePrefetchRetryPolicy.parseRetryAfter(
+                http.value(forHTTPHeaderField: "Retry-After")
+            )
+            finish(.failure(TranscodePrefetchHTTPError(status: http.statusCode, retryAfter: retryAfter)))
             return
         }
         completionHandler(.allow)

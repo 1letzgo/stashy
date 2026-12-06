@@ -996,7 +996,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         if #available(iOS 26.0, *),
            !transcodePrefetchFailed,
            let sceneID,
-           SceneTranscodeAudioPrefetcher.isAvailable() {
+           SceneTranscodeAudioPrefetcher.isAvailable(sceneID: sceneID) {
             return .transcodePrefetch(sceneID: sceneID)
         }
         return .engineTap
