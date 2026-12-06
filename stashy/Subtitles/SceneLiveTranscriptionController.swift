@@ -996,10 +996,27 @@ final class SceneLiveTranscriptionController: ObservableObject {
         if #available(iOS 26.0, *),
            !transcodePrefetchFailed,
            let sceneID,
-           SceneTranscodeAudioPrefetcher.isAvailable(sceneID: sceneID) {
+           SceneTranscodeAudioPrefetcher.isAvailable(sceneID: sceneID),
+           await originalAllowsTranscodePrefetch() {
             return .transcodePrefetch(sceneID: sceneID)
         }
         return .engineTap
+    }
+
+    /// A fragmented MP4 original is the source Stash's `stream.mp4?start=…` fails on (400, and a
+    /// panic in v0.32.0, #22): such a scene is never asked for a transcode. Reads the player's
+    /// head-sniff verdicts (usually cached by the load); an original without one is read once
+    /// (≤ 3 s, then cached). Unknown keeps the prefetcher (`TranscodePrefetchSourceGate`).
+    private func originalAllowsTranscodePrefetch() async -> Bool {
+        var layouts: [MP4ContainerLayout] = []
+        for url in candidateURLs where !url.isFileURL && !Self.isLiveTranscodeURL(url) {
+            if let layout = await SourceContainerSniffer.layout(of: url) { layouts.append(layout) }
+        }
+        let allowed = TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: layouts)
+        if !allowed {
+            AppLog.debug("💬 Transcode prefetch skipped: the original is a fragmented MP4")
+        }
+        return allowed
     }
 
     /// Live transcodes are piped without range support, so `AVAssetReader` can never seek them.

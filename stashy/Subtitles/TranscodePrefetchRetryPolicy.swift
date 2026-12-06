@@ -6,8 +6,22 @@ import Foundation
 // Every request to `stream.mp4?start=…&resolution=LOW` starts an ffmpeg process on the Stash
 // server. Stash answers 400 when that process does not start (e.g. `-ss` on a fragmented iso5
 // source) and v0.32.0 has crashed with a nil-pointer panic on such a request, so the prefetcher
-// must never hammer a failing scene: a 4xx stops it for the rest of the app session, server and
-// transport errors get a few retries with growing backoff and then a cooldown.
+// must never hammer a failing scene: a scene whose original is a fragmented MP4 is not asked at
+// all (`TranscodePrefetchSourceGate`), a 4xx stops it for the rest of the app session (401 / 403
+// only for a cooldown or until the server config changes), server, timeout and transport errors
+// get two retries with growing backoff and then a cooldown.
+
+/// Whether the prefetcher may ask Stash for a transcode of a scene at all, from what the head
+/// sniff of the player (`SourceContainerSniffer`) knows about its original(s). A fragmented MP4
+/// is exactly the source Stash's `-ss` transcode fails on (400, and a panic in v0.32.0), so it is
+/// never asked. Fail-open otherwise: an unread or inconclusive head (`unknown`, no verdict) keeps
+/// the prefetcher, because most scenes need it (MKV, AVI, …) and a failing one is still limited
+/// to one request per app session by the 4xx block below.
+enum TranscodePrefetchSourceGate {
+    static func allowsPrefetch(originalLayouts: [MP4ContainerLayout]) -> Bool {
+        !originalLayouts.contains(.fragmented)
+    }
+}
 
 /// A non-2xx answer to a transcode chunk request.
 struct TranscodePrefetchHTTPError: Error, Equatable {
@@ -48,16 +62,18 @@ enum TranscodePrefetchDecision: Equatable {
     /// Try the same chunk again after this many seconds.
     case retry(after: TimeInterval)
     /// Stop prefetching. `permanent` = the server rejected the request itself (4xx): never ask
-    /// again for this scene in this app session; otherwise only for a cooldown.
+    /// again for this scene in this app session; otherwise only for a cooldown (or until the
+    /// server config changes).
     case giveUp(permanent: Bool)
 }
 
 struct TranscodePrefetchRetryPolicy: Equatable {
-    /// Retries after a server error (5xx, 408, 429): the server said it is unhealthy, so fewer.
+    /// Retries after a server error (5xx, 408, 429).
     var maxServerErrorRetries = 2
-    /// Retries after a transport error, a truncated / empty chunk or a decode failure. Three, like
-    /// the loop allowed before, because dropped connections happen on healthy servers too.
-    var maxTransientRetries = 3
+    /// Retries after a timeout, another transport error, a truncated / empty chunk or a decode
+    /// failure: two, like a server error (#22). A panicking server shows up as a dropped
+    /// connection, so this is what limits the requests it gets.
+    var maxTransientRetries = 2
     /// First backoff; doubles per consecutive failure (1 s, 2 s, 4 s …).
     var baseDelay: TimeInterval = 1.0
     var maxDelay: TimeInterval = 8.0
@@ -66,12 +82,22 @@ struct TranscodePrefetchRetryPolicy: Equatable {
 
     static let `default` = TranscodePrefetchRetryPolicy()
 
-    /// Status codes that will not change on retry: every 4xx except 408 (timeout) and 429 (rate
-    /// limit), plus anything else outside 2xx and 5xx.
+    /// Status codes that will not change on retry or later in the session: every 4xx except
+    /// 408 (timeout), 429 (rate limit) and 401 / 403, plus anything else outside 2xx and 5xx.
+    /// 404 stays permanent: the scene or its file is gone on the server, and a rescan that
+    /// brings it back is rare enough to cost an app restart.
     static func isPermanent(status: Int) -> Bool {
         if (500...599).contains(status) { return false }
         if status == 408 || status == 429 { return false }
+        if isAuthFailure(status: status) { return false }
         return !(200...299).contains(status)
+    }
+
+    /// 401 / 403: wrong or missing API key. Not retried (the same key fails again), but blocked
+    /// only for the cooldown, and lifted at once when the server config (API key, headers)
+    /// changes (`TranscodePrefetchBlocklist.removeTemporaryBlocks`).
+    static func isAuthFailure(status: Int) -> Bool {
+        status == 401 || status == 403
     }
 
     /// `priorFailures` = consecutive failures before this one; `jitter` scales the backoff
@@ -88,6 +114,7 @@ struct TranscodePrefetchRetryPolicy: Equatable {
         switch failure {
         case .http(let status, let after):
             if Self.isPermanent(status: status) { return .giveUp(permanent: true) }
+            if Self.isAuthFailure(status: status) { return .giveUp(permanent: false) }
             retryLimit = maxServerErrorRetries
             if status == 429 || status == 503 { retryAfter = after }
         case .network, .emptyChunk, .decodeFailed:
@@ -139,16 +166,38 @@ struct TranscodePrefetchFailureCounter {
 /// Keyed by server and scene, since Stash ids repeat across servers. Not persisted: a server
 /// update may fix the source, and a relaunch is cheap to retry once.
 final class TranscodePrefetchBlocklist: @unchecked Sendable {
-    static let shared = TranscodePrefetchBlocklist()
+    /// Posted by `ServerConfigManager` when the server, its API key or its headers change.
+    static let serverConfigChanged = Notification.Name("ServerConfigChanged")
 
-    /// How long a scene rests after its retries ran out without a 4xx.
+    static let shared = TranscodePrefetchBlocklist(observing: .default)
+
+    /// How long a scene rests after its retries ran out, or after a 401 / 403.
     let cooldown: TimeInterval
     private let lock = NSLock()
     private var blockedUntil: [String: Date] = [:]
     private var inFlight: Set<String> = []
+    private let observedCenter: NotificationCenter?
+    private var configObserver: NSObjectProtocol?
 
-    init(cooldown: TimeInterval = 300) {
+    /// `observing`: lift the temporary blocks when that center posts a server config change
+    /// (a corrected API key must not wait for the cooldown).
+    init(cooldown: TimeInterval = 300, observing center: NotificationCenter? = nil) {
         self.cooldown = cooldown
+        observedCenter = center
+        configObserver = center?.addObserver(forName: Self.serverConfigChanged, object: nil, queue: nil) { [weak self] _ in
+            self?.removeTemporaryBlocks()
+        }
+    }
+
+    deinit {
+        if let configObserver { observedCenter?.removeObserver(configObserver) }
+    }
+
+    /// Drops every cooldown, keeps the session-long (permanent) blocks.
+    func removeTemporaryBlocks() {
+        lock.lock()
+        defer { lock.unlock() }
+        blockedUntil = blockedUntil.filter { $0.value == .distantFuture }
     }
 
     static func key(serverID: String, sceneID: String) -> String {

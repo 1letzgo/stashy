@@ -4,8 +4,9 @@
 //
 //  Failure handling of the live caption prefetcher (`TranscodePrefetchRetryPolicy`,
 //  `TranscodePrefetchFailureCounter`, `TranscodePrefetchBlocklist`), issue #22: a 400 on
-//  `stream.mp4?…&resolution=LOW` must stop the prefetcher for the scene, server errors get a
-//  bounded backoff.
+//  `stream.mp4?…&resolution=LOW` must stop the prefetcher for the scene, server, timeout and
+//  transport errors get two retries with backoff, 401 / 403 block only for a cooldown, and a
+//  scene whose original is a fragmented MP4 is never asked (`TranscodePrefetchSourceGate`).
 //  Note: wire into the stashyTests target in Xcode if it is not already compiled.
 
 import Foundation
@@ -29,14 +30,65 @@ struct TranscodePrefetchRetryPolicyTests {
         #expect(counter.consecutive == 1)
     }
 
-    @Test func other4xxArePermanentExcept408And429() {
-        for status in [401, 403, 404, 410, 415, 422] {
+    @Test func other4xxArePermanentExcept408And429AndAuth() {
+        for status in [404, 410, 415, 422] {
             #expect(TranscodePrefetchRetryPolicy.isPermanent(status: status), "status \(status)")
         }
+        #expect(!TranscodePrefetchRetryPolicy.isPermanent(status: 401))
+        #expect(!TranscodePrefetchRetryPolicy.isPermanent(status: 403))
         #expect(!TranscodePrefetchRetryPolicy.isPermanent(status: 408))
         #expect(!TranscodePrefetchRetryPolicy.isPermanent(status: 429))
         #expect(!TranscodePrefetchRetryPolicy.isPermanent(status: 500))
         #expect(!TranscodePrefetchRetryPolicy.isPermanent(status: 503))
+    }
+
+    // MARK: - 401 / 403: no retry, temporary block (review M7)
+
+    @Test func authFailuresGiveUpAtOnceButOnlyForTheCooldown() {
+        for status in [401, 403] {
+            var counter = TranscodePrefetchFailureCounter()
+            #expect(counter.record(.http(status: status, retryAfter: nil)) == .giveUp(permanent: false),
+                    "status \(status)")
+        }
+    }
+
+    @Test func aServerConfigChangeLiftsTemporaryBlocksOnly() {
+        let center = NotificationCenter()
+        let list = TranscodePrefetchBlocklist(cooldown: 300, observing: center)
+        let auth = TranscodePrefetchBlocklist.key(serverID: "s", sceneID: "401")
+        let badRequest = TranscodePrefetchBlocklist.key(serverID: "s", sceneID: "400")
+        list.block(auth, permanent: false)
+        list.block(badRequest, permanent: true)
+        #expect(list.isBlocked(auth))
+        center.post(name: TranscodePrefetchBlocklist.serverConfigChanged, object: nil)
+        #expect(!list.isBlocked(auth))
+        #expect(list.isBlocked(badRequest))
+    }
+
+    @Test func removeTemporaryBlocksKeepsPermanentOnes() {
+        let list = TranscodePrefetchBlocklist(cooldown: 300)
+        let temporary = TranscodePrefetchBlocklist.key(serverID: "s", sceneID: "1")
+        let permanent = TranscodePrefetchBlocklist.key(serverID: "s", sceneID: "2")
+        list.block(temporary, permanent: false)
+        list.block(permanent, permanent: true)
+        list.removeTemporaryBlocks()
+        #expect(!list.isBlocked(temporary))
+        #expect(list.isBlocked(permanent))
+    }
+
+    // MARK: - Fragmented originals are never asked (review M2)
+
+    @Test func aFragmentedOriginalIsNeverAsked() {
+        #expect(!TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.fragmented]))
+        #expect(!TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.unknown, .fragmented]))
+    }
+
+    @Test func otherOriginalsKeepThePrefetcher() {
+        #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.progressive]))
+        #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.notMP4]))
+        // Fail-open: nothing known, or the head could not be read.
+        #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: []))
+        #expect(TranscodePrefetchSourceGate.allowsPrefetch(originalLayouts: [.unknown]))
     }
 
     // MARK: - 5xx / transport: bounded, growing backoff
@@ -49,12 +101,25 @@ struct TranscodePrefetchRetryPolicyTests {
         #expect(counter.record(failure) == .giveUp(permanent: false))
     }
 
-    @Test func timeoutRetriesThreeTimesWithGrowingBackoffThenStops() {
+    @Test func timeoutRetriesTwiceWithGrowingBackoffThenStops() {
         var counter = TranscodePrefetchFailureCounter()
         #expect(counter.record(.network) == .retry(after: 1))
         #expect(counter.record(.network) == .retry(after: 2))
-        #expect(counter.record(.network) == .retry(after: 4))
         #expect(counter.record(.network) == .giveUp(permanent: false))
+    }
+
+    @Test func emptyChunksAndDecodeFailuresRetryTwiceToo() {
+        for failure in [TranscodePrefetchFailure.emptyChunk, .decodeFailed] {
+            var counter = TranscodePrefetchFailureCounter()
+            #expect(counter.record(failure) == .retry(after: 1))
+            #expect(counter.record(failure) == .retry(after: 2))
+            #expect(counter.record(failure) == .giveUp(permanent: false))
+        }
+    }
+
+    @Test func everyRetryableFailureGetsTheSameTwoRetries() {
+        #expect(policy.maxTransientRetries == 2)
+        #expect(policy.maxServerErrorRetries == 2)
     }
 
     @Test func backoffIsCappedAndJittered() {
