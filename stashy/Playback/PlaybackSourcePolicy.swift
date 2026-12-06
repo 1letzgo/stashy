@@ -409,6 +409,31 @@ nonisolated struct ContainerSniffCache<Key: Hashable> {
     }
 }
 
+// MARK: - Loads that waited
+
+/// Whether a load that had to wait before reaching the engine is still wanted (#22, review N7 /
+/// N9). Two loads wait: a host load behind its container sniff, and a rung switch whose task
+/// has not run yet. A stop, a newer host load or any other load in between makes them stale.
+nonisolated enum PendingLoadCheck {
+    /// A host load back from its sniff. Every host load and every stop counts the token up, so
+    /// only the newest host load goes on; a stale one leaves `isLoading` to whoever is current.
+    static func hostLoadMayStart(token: Int, currentToken: Int) -> Bool {
+        token == currentToken
+    }
+
+    /// A rung switch's task before its load: it starts only while its task is not cancelled
+    /// (stop), it is still the switch in flight (no stop / host-load reset, no newer switch) and
+    /// no other load started since the switch was decided (`generation`: a host load of the same
+    /// URL, a reload, a seek reload). A stale switch hands its gate back with `.superseded`.
+    static func switchMayStart(switchID: Int,
+                               inFlight: Int?,
+                               generation: Int,
+                               currentGeneration: Int,
+                               isCancelled: Bool) -> Bool {
+        !isCancelled && inFlight == switchID && generation == currentGeneration
+    }
+}
+
 // MARK: - Load-hang watchdog
 
 /// How long the engine's `load` of a rung may take before the ladder moves on (#22).
