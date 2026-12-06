@@ -553,4 +553,113 @@ struct FallbackSwitchGateTests {
         let done = gate.finish(id)
         #expect(done)
     }
+
+    // MARK: Review N3: how a switch ends
+
+    @Test func aSwitchThatLoadedReportsItsRung() throws {
+        var gate = FallbackSwitchGate()
+        let begun = gate.begin()
+        let id = try #require(begun)
+        let completion = gate.complete(id, outcome: .loaded)
+        #expect(completion == .reportRung)
+        let open = gate.isInFlight
+        #expect(!open)
+    }
+
+    @Test func aSwitchWhoseLoadThrewMovesOnWithoutABadge() throws {
+        // Original → HLS; the HLS load throws (Stash 500). Its own `load threw` trigger met the
+        // closed gate of this switch, so the switch itself must move on to stream.mp4.
+        var gate = FallbackSwitchGate()
+        let begun = gate.begin()
+        let toHLS = try #require(begun)
+        let blockedTrigger = gate.begin()  // the load-threw escalation inside the switch
+        #expect(blockedTrigger == nil)
+        let completion = gate.complete(toHLS, outcome: .failed)
+        #expect(completion == .moveOn)
+        // The gate is open, so the next rung can start right away.
+        let next = gate.begin()
+        #expect(next != nil)
+    }
+
+    @Test func aSwitchOvertakenByAnotherLoadReportsNothingButOpensTheGate() throws {
+        // A reload of the same source / a host load with the same URL / a loop overtook the
+        // switch without resetting the gate: no stale badge, and the ladder is not stuck.
+        var gate = FallbackSwitchGate()
+        let begun = gate.begin()
+        let id = try #require(begun)
+        let completion = gate.complete(id, outcome: .superseded)
+        #expect(completion == FallbackSwitchGate.Completion.none)
+        let open = gate.isInFlight
+        #expect(!open)
+        let next = gate.begin()
+        #expect(next != nil)
+    }
+
+    @Test func aSupersededSwitchStaysQuietWhateverItsOutcome() throws {
+        // M5 still holds: the watchdog superseded the hanging HLS switch with the MP4 switch.
+        for outcome: RungLoadOutcome in [.loaded, .failed, .superseded] {
+            var gate = FallbackSwitchGate()
+            let hlsSwitch = gate.begin()
+            let toHLS = try #require(hlsSwitch)
+            let mp4Switch = gate.begin(supersedingHang: true)
+            let toMP4 = try #require(mp4Switch)
+            let late = gate.complete(toHLS, outcome: outcome)
+            #expect(late == FallbackSwitchGate.Completion.none)
+            let running = gate.isInFlight
+            #expect(running)  // the MP4 switch keeps the gate
+            let mp4Done = gate.complete(toMP4, outcome: .loaded)
+            #expect(mp4Done == .reportRung)
+        }
+    }
+
+    @Test func aResetSwitchStaysQuietWhateverItsOutcome() throws {
+        for outcome: RungLoadOutcome in [.loaded, .failed, .superseded] {
+            var gate = FallbackSwitchGate()
+            let begun = gate.begin()
+            let id = try #require(begun)
+            gate.reset()  // new host load or stop
+            let completion = gate.complete(id, outcome: outcome)
+            #expect(completion == FallbackSwitchGate.Completion.none)
+        }
+    }
+
+    @Test func aFailedSwitchDoesNotOpenTheGateOfANewerSwitch() throws {
+        var gate = FallbackSwitchGate()
+        let firstSwitch = gate.begin()
+        let first = try #require(firstSwitch)
+        gate.reset()
+        let secondSwitch = gate.begin()
+        let second = try #require(secondSwitch)
+        let late = gate.complete(first, outcome: .failed)
+        #expect(late == FallbackSwitchGate.Completion.none)
+        let running = gate.isInFlight
+        #expect(running)
+        let done = gate.complete(second, outcome: .failed)
+        #expect(done == .moveOn)
+    }
+}
+
+// MARK: - Review N1: watchdogs on the last rung
+
+@Suite("Ladder watchdog expiry")
+struct LadderWatchdogPolicyTests {
+    @Test func theOriginalAndMiddleRungsMoveOn() {
+        // Ladder [HLS, stream.mp4]: original = -1, HLS = 0.
+        #expect(LadderWatchdogPolicy.expiry(isFileURL: false, rung: -1, rungCount: 2) == .nextRung)
+        #expect(LadderWatchdogPolicy.expiry(isFileURL: false, rung: 0, rungCount: 2) == .nextRung)
+    }
+
+    @Test func theLastRungGivesUpInsteadOfWaitingForever() {
+        #expect(LadderWatchdogPolicy.expiry(isFileURL: false, rung: 1, rungCount: 2) == .giveUp)
+        // A one-rung ladder: the original moves on, the only fallback gives up.
+        #expect(LadderWatchdogPolicy.expiry(isFileURL: false, rung: -1, rungCount: 1) == .nextRung)
+        #expect(LadderWatchdogPolicy.expiry(isFileURL: false, rung: 0, rungCount: 1) == .giveUp)
+    }
+
+    @Test func noLadderOrALocalFileArmsNothing() {
+        // Downloads, markers, clips, previews: no ladder, unchanged behaviour.
+        #expect(LadderWatchdogPolicy.expiry(isFileURL: false, rung: -1, rungCount: 0) == .notArmed)
+        #expect(LadderWatchdogPolicy.expiry(isFileURL: true, rung: -1, rungCount: 2) == .notArmed)
+        #expect(LadderWatchdogPolicy.expiry(isFileURL: true, rung: 1, rungCount: 2) == .notArmed)
+    }
 }

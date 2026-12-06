@@ -391,6 +391,9 @@ final class AetherSceneEngine: ObservableObject {
     /// own way to end a load that is still in flight (Sodalite#173: the generation ends, a
     /// blocking open is aborted, the native host is kept), used before the watchdog moves on.
     private var engineLoadTask: Task<Void, Error>?
+    /// Load generation a watchdog gave up on (the last rung hung or never showed a frame, #22 N1).
+    /// Its error stays up unless that load still presents a frame.
+    private var gaveUpGeneration: Int?
     /// Counts host loads, so a host load that waits for the container sniff can tell that a
     /// newer one took over meanwhile.
     private var hostLoadToken: Int = 0
@@ -487,6 +490,12 @@ final class AetherSceneEngine: ObservableObject {
                 if ready {
                     self.hasPresentedFrame = true
                     self.cancelFirstFrameWatchdog()
+                    // The first-frame watchdog gave up on the last rung, and the picture came
+                    // after all: the error was premature.
+                    if self.gaveUpGeneration == self.loadGeneration {
+                        self.gaveUpGeneration = nil
+                        self.errorMessage = nil
+                    }
                 }
                 if ready && !wasReady {
                     self.applyVolumeState()
@@ -743,14 +752,18 @@ final class AetherSceneEngine: ObservableObject {
 
     /// The single load path. `kind` decides the `LoadOptions` the rung needs; the host's
     /// `customizeOptions` still runs last, so it can override anything set here.
+    /// Returns how the load ended, which a rung switch needs to decide between reporting its rung
+    /// and moving on (#22, review N3).
+    @discardableResult
     private func performLoad(url: URL,
                              startAt: Double?,
                              autoplay: Bool,
                              kind: SourceKind,
                              rung: Int,
-                             preservesPresentedFrame: Bool) async {
+                             preservesPresentedFrame: Bool) async -> RungLoadOutcome {
         loadGeneration &+= 1
         let generation = loadGeneration
+        gaveUpGeneration = nil
 
         // No session work here: loading (and muted playback) must not interrupt other audio.
         // The claim follows `isPlaying` + mute (`updateAudioSessionClaim`).
@@ -827,7 +840,7 @@ final class AetherSceneEngine: ObservableObject {
         if let absorption = engineCategoryAbsorption {
             await absorption.value
             engineCategoryAbsorption = nil
-            guard generation == loadGeneration else { return }
+            guard generation == loadGeneration else { return .superseded }
         }
 
         armLoadHangWatchdog(generation: generation, url: requestURL, kind: kind)
@@ -843,26 +856,40 @@ final class AetherSceneEngine: ObservableObject {
         }
         engineLoadTask = engineLoad
         defer { if engineLoadTask == engineLoad { engineLoadTask = nil } }
+        var outcome: RungLoadOutcome
         do {
             try await withTaskCancellationHandler {
                 try await engineLoad.value
             } onCancel: {
                 engineLoad.cancel()
             }
-            guard generation == loadGeneration else { return }
+            guard generation == loadGeneration else { return .superseded }
             cancelLoadHangWatchdog()
             applyRateState()
             applyVolumeState()
             armFirstFrameWatchdog(generation: generation, url: requestURL)
+            // The engine may have reported the failure while `load` was still running; its
+            // trigger then met the gate of the switch that started this load (#22, N3).
+            // `errorInfo` is cleared whenever the engine leaves its error state, so it is this
+            // load's own.
+            outcome = engine.errorInfo != nil ? .failed : .loaded
+            if case .error = engine.playbackPhase { outcome = .failed }
         } catch is CancellationError {
-            // A newer load superseded this one; nothing to report.
+            // A newer load superseded this one, or the load-hang watchdog gave up on it.
+            guard generation == loadGeneration else { return .superseded }
+            outcome = gaveUpGeneration == generation ? .failed : .superseded
         } catch {
-            guard generation == loadGeneration else { return }
-            errorMessage = error.localizedDescription
-            AppLog.error("AetherSceneEngine load failed: \(error.localizedDescription)")
-            escalateToFallback(reason: "load threw: \(error.localizedDescription)")
+            guard generation == loadGeneration else { return .superseded }
+            if gaveUpGeneration != generation {
+                // A load the watchdog gave up on keeps the watchdog's message.
+                errorMessage = error.localizedDescription
+                AppLog.error("AetherSceneEngine load failed: \(error.localizedDescription)")
+                escalateToFallback(reason: "load threw: \(error.localizedDescription)")
+            }
+            outcome = .failed
         }
         if generation == loadGeneration { isLoading = false }
+        return outcome
     }
 
     // MARK: - Transcode fallback ladder
@@ -889,17 +916,38 @@ final class AetherSceneEngine: ObservableObject {
 
         Task { [weak self] in
             guard let self else { return }
-            await self.performLoad(url: url,
-                                   startAt: position > 0.25 ? position : nil,
-                                   autoplay: autoplay,
-                                   kind: kind,
-                                   rung: next,
-                                   preservesPresentedFrame: true)
-            // A switch the watchdog superseded (or a new host load / stop reset) returns here
-            // late: it neither reopens the gate under the newer switch nor reports its rung.
-            guard self.fallbackSwitchGate.finish(switchID) else { return }
-            self.onTranscodeFallback?(kind)
+            let outcome = await self.performLoad(url: url,
+                                                 startAt: position > 0.25 ? position : nil,
+                                                 autoplay: autoplay,
+                                                 kind: kind,
+                                                 rung: next,
+                                                 preservesPresentedFrame: true)
+            // A switch the watchdog superseded (or a new host load / stop reset, or another load
+            // that overtook it) returns here late: it neither reopens the gate under the newer
+            // switch nor reports its rung. A switch whose own load failed reports nothing and
+            // moves on: the failure's triggers all met this switch's closed gate (#22, N3).
+            switch self.fallbackSwitchGate.complete(switchID, outcome: outcome) {
+            case .reportRung:
+                self.onTranscodeFallback?(kind)
+            case .moveOn:
+                self.escalateToFallback(reason: "\(kind.rawValue) rung failed")
+            case .none:
+                break
+            }
         }
+    }
+
+    /// The last rung hung in its load or never showed a frame (#22, N1): there is nothing left to
+    /// switch to, so end the load the AetherEngine way and say so, instead of waiting forever.
+    private func giveUpOnLastRung(generation: Int, reason: String, cancelsLoad: Bool) {
+        guard generation == loadGeneration else { return }
+        AppLog.error("Aether gives up on the last source: \(reason)")
+        gaveUpGeneration = generation
+        cancelLoadHangWatchdog()
+        cancelFirstFrameWatchdog()
+        if cancelsLoad { engineLoadTask?.cancel() }
+        errorMessage = tr("error_play_this_scene")
+        isLoading = false
     }
 
     private func resetSourceLadder() {
@@ -917,9 +965,13 @@ final class AetherSceneEngine: ObservableObject {
 
     /// A load that reached the engine but never shows a picture is the silent failure mode the
     /// ladder exists for. Local files are excluded: nothing to fall back to.
+    /// On the last rung it gives up with an error instead (#22, N1).
     private func armFirstFrameWatchdog(generation: Int, url: URL) {
         cancelFirstFrameWatchdog()
-        guard !url.isFileURL, fallbackRung + 1 < fallbackSources.count else { return }
+        let expiry = LadderWatchdogPolicy.expiry(isFileURL: url.isFileURL,
+                                                 rung: fallbackRung,
+                                                 rungCount: fallbackSources.count)
+        guard expiry != .notArmed else { return }
         switch engine.playbackPhase {
         case .ended, .error:
             return
@@ -930,7 +982,14 @@ final class AetherSceneEngine: ObservableObject {
             try? await Task.sleep(nanoseconds: Self.firstFrameWatchdogSeconds * 1_000_000_000)
             guard !Task.isCancelled, let self else { return }
             guard generation == self.loadGeneration, !self.hasFirstFrame else { return }
-            self.escalateToFallback(reason: "no first frame within \(Self.firstFrameWatchdogSeconds)s")
+            let reason = "no first frame within \(Self.firstFrameWatchdogSeconds)s"
+            if expiry == .giveUp {
+                // The load is back and the engine may still bring the picture; it is not
+                // cancelled, and a late frame clears the error again.
+                self.giveUpOnLastRung(generation: generation, reason: reason, cancelsLoad: false)
+            } else {
+                self.escalateToFallback(reason: reason)
+            }
         }
     }
 
@@ -944,9 +1003,13 @@ final class AetherSceneEngine: ObservableObject {
     /// The deadline depends on what the head sniff knows about an original
     /// (`LoadHangWatchdogPolicy`): a regular MP4 may open slowly over WAN, a fragmented one is
     /// the case that hangs.
+    /// On the last rung it ends the hanging load and shows an error instead (#22, N1).
     private func armLoadHangWatchdog(generation: Int, url: URL, kind: SourceKind) {
         cancelLoadHangWatchdog()
-        guard !url.isFileURL, fallbackRung + 1 < fallbackSources.count else { return }
+        let expiry = LadderWatchdogPolicy.expiry(isFileURL: url.isFileURL,
+                                                 rung: fallbackRung,
+                                                 rungCount: fallbackSources.count)
+        guard expiry != .notArmed else { return }
         let isOriginal = kind == .original
         let seconds = LoadHangWatchdogPolicy.seconds(
             isOriginal: isOriginal,
@@ -956,11 +1019,17 @@ final class AetherSceneEngine: ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled, let self else { return }
             guard generation == self.loadGeneration, !self.hasFirstFrame else { return }
+            let reason = "load did not return within \(Int(seconds))s"
+            if expiry == .giveUp {
+                // Nothing left to switch to: end the hanging load and show the error. The
+                // switch that started it (if any) then reports nothing.
+                self.giveUpOnLastRung(generation: generation, reason: reason, cancelsLoad: true)
+                return
+            }
             // End the hanging load first (AetherEngine's cancel path), so the next rung does not
             // start beside it; then move on even if a switch started this load.
             self.engineLoadTask?.cancel()
-            self.escalateToFallback(reason: "load did not return within \(Int(seconds))s",
-                                    supersedingHang: true)
+            self.escalateToFallback(reason: reason, supersedingHang: true)
         }
     }
 
