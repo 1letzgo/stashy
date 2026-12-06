@@ -598,7 +598,7 @@ final class AetherSceneEngine: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] delivery in
                 guard let self, delivery == .droppedNoPipeline else { return }
-                self.escalateToFallback(reason: "audio dropped, no pipeline")
+                self.escalateToFallback(reason: "audio dropped, no pipeline", isFailure: false)
             }
             .store(in: &cancellables)
 
@@ -898,10 +898,23 @@ final class AetherSceneEngine: ObservableObject {
     /// failed. Remembers the playhead and the transport intent.
     /// `supersedingHang`: the trigger is the load-hang watchdog of the current load; when a switch
     /// started that load, the switch itself hangs and must not block the next rung.
-    private func escalateToFallback(reason: String, supersedingHang: Bool = false) {
+    /// `isFailure`: the trigger says the source cannot play (error, throw); false for a source that
+    /// plays without its audio, which on the last rung keeps playing silently.
+    private func escalateToFallback(reason: String, supersedingHang: Bool = false, isFailure: Bool = true) {
         guard !fallbackSwitchGate.isInFlight || supersedingHang else { return }
         let next = fallbackRung + 1
-        guard next < fallbackSources.count else { return }
+        guard next < fallbackSources.count else {
+            // The last rung failed after its load came back and before any picture (#22, N11):
+            // no picture is coming, so say so now instead of when the first-frame watchdog runs out.
+            if isFailure,
+               LadderWatchdogPolicy.failureGivesUp(isFileURL: currentURL?.isFileURL ?? false,
+                                                   rung: fallbackRung,
+                                                   rungCount: fallbackSources.count,
+                                                   hasFirstFrame: hasFirstFrame) {
+                giveUpOnLastRung(generation: loadGeneration, reason: reason, cancelsLoad: false)
+            }
+            return
+        }
         guard let switchID = fallbackSwitchGate.begin(supersedingHang: supersedingHang) else { return }
         let url = fallbackSources[next]
         let kind = Self.sourceKind(for: url)
@@ -926,12 +939,20 @@ final class AetherSceneEngine: ObservableObject {
             // that overtook it) returns here late: it neither reopens the gate under the newer
             // switch nor reports its rung. A switch whose own load failed reports nothing and
             // moves on: the failure's triggers all met this switch's closed gate (#22, N3).
-            switch self.fallbackSwitchGate.complete(switchID, outcome: outcome) {
+            // The last rung reports no badge; its failure gives up at once, and a load that came
+            // back healthy is left to the first-frame watchdog, since AetherEngine's `load` returns
+            // before the picture is up (#22, N11).
+            let isLastRung = next == self.fallbackSources.count - 1
+            switch self.fallbackSwitchGate.complete(switchID, outcome: outcome, isLastRung: isLastRung) {
             case .reportRung:
                 self.onTranscodeFallback?(kind)
             case .moveOn:
                 self.escalateToFallback(reason: "\(kind.rawValue) rung failed")
-            case .none:
+            case .giveUp:
+                self.giveUpOnLastRung(generation: self.loadGeneration,
+                                      reason: "\(kind.rawValue) rung failed",
+                                      cancelsLoad: false)
+            case .keepWatching, .none:
                 break
             }
         }
@@ -941,6 +962,12 @@ final class AetherSceneEngine: ObservableObject {
     /// switch to, so end the load the AetherEngine way and say so, instead of waiting forever.
     private func giveUpOnLastRung(generation: Int, reason: String, cancelsLoad: Bool) {
         guard generation == loadGeneration else { return }
+        // Several triggers of one failure (engine error, playback error) arrive one after the
+        // other, and each sets the engine's own message first: keep the give-up's text.
+        if gaveUpGeneration == generation {
+            errorMessage = tr("error_play_this_scene")
+            return
+        }
         AppLog.error("Aether gives up on the last source: \(reason)")
         gaveUpGeneration = generation
         cancelLoadHangWatchdog()
