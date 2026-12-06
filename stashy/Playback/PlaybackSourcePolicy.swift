@@ -421,6 +421,14 @@ nonisolated enum PendingLoadCheck {
         token == currentToken
     }
 
+    /// A host load of another item than the one the ladder holds (`primary`, nil after a stop or
+    /// on a fresh engine) takes the outgoing picture down before its head sniff, so the surfaces
+    /// show poster and spinner during the up to 3 s (#22, review N7). The same item again keeps
+    /// its picture until the new session replaces it.
+    static func hostLoadClearsPicture(requested: URL, primary: URL?) -> Bool {
+        requested != primary
+    }
+
     /// A rung switch's task before its load: it starts only while its task is not cancelled
     /// (stop), it is still the switch in flight (no stop / host-load reset, no newer switch) and
     /// no other load started since the switch was decided (`generation`: a host load of the same

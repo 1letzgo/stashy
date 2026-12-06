@@ -400,6 +400,9 @@ final class AetherSceneEngine: ObservableObject {
     /// The task of the latest rung switch. `stop()` cancels it, so a switch that has not run yet
     /// starts no load after the stop (#22, review N9).
     private var fallbackSwitchTask: Task<Void, Never>?
+    /// A host load is waiting for its head sniff (#22, review N7 / N9). The session still running
+    /// is the outgoing one: its frames, errors and end are not the new item's.
+    private var isAwaitingHostLoad = false
     /// Start position the current rung was loaded with (file time), handed on by a fallback
     /// that happens before any playhead exists.
     private var lastRequestedStart: Double?
@@ -488,6 +491,9 @@ final class AetherSceneEngine: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] ready in
                 guard let self else { return }
+                // A frame of the outgoing item while the next one waits for its sniff: the
+                // poster and spinner stay up (#22, review N7).
+                if ready && self.isAwaitingHostLoad { return }
                 let wasReady = self.hasFirstFrame
                 self.hasFirstFrame = ready
                 if ready {
@@ -588,7 +594,8 @@ final class AetherSceneEngine: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] info in
                 guard let self else { return }
-                if let info {
+                // The outgoing item's error while the next one sniffs is not shown.
+                if let info, !self.isAwaitingHostLoad {
                     self.errorMessage = info.message
                     self.escalateToFallback(reason: "engine error: \(info.message)")
                 }
@@ -654,6 +661,10 @@ final class AetherSceneEngine: ObservableObject {
             onPlayingChanged?(playing)
         }
         defer { updateAudioSessionClaim() }
+        // The outgoing session while a host load sniffs: its end, error or start does not touch
+        // the new load's state (`isLoading`, error, pending seek) and does not end the new item
+        // (#22, review N7 / N9).
+        if isAwaitingHostLoad { return }
 
         switch phase {
         case .loading:
@@ -710,6 +721,21 @@ final class AetherSceneEngine: ObservableObject {
               startAt: Double?,
               autoplay: Bool,
               customizeOptions: ((inout LoadOptions) -> Void)? = nil) async {
+        // A rung switch of the outgoing load starts nothing any more, and one whose load is
+        // already running is superseded: the generation bump makes it return `.superseded`, so it
+        // neither reports, moves on nor gives up, and it leaves `isLoading` alone (#22, review N9).
+        fallbackSwitchTask?.cancel()
+        fallbackSwitchTask = nil
+        loadGeneration &+= 1
+        // Another item: take the outgoing picture (and its error) down now, not after the head
+        // sniff below, so the surfaces show the poster and spinner meanwhile (#22, review N7).
+        // The same item again keeps its picture; `performLoad` decides that as before.
+        if PendingLoadCheck.hostLoadClearsPicture(requested: url, primary: primarySourceURL) {
+            hasFirstFrame = false
+            hasPresentedFrame = false
+            errorMessage = nil
+            gaveUpGeneration = nil
+        }
         // A host load always starts at the top of the ladder: it names the original.
         if url != primarySourceURL { resetSourceLadder() }
         primarySourceURL = url
@@ -720,6 +746,9 @@ final class AetherSceneEngine: ObservableObject {
         // (#22, review N7). A newer host load sets it again, a stop clears it, and every path
         // past the guard ends in `performLoad`, which clears it for its generation.
         isLoading = true
+        // Until the load below starts, the outgoing session's signals belong to the item being
+        // replaced: no frame of it counts, and no error or end of it starts a switch or a reload.
+        isAwaitingHostLoad = true
 
         // Settings › Playback › Source, and a fragmented MP4 in "Automatic", start on Stash's
         // HLS transcode instead (#22). Only where the host gave a ladder: local downloads,
@@ -727,6 +756,7 @@ final class AetherSceneEngine: ObservableObject {
         let rung = await startRung(forOriginal: url)
         // A newer host load or a stop took over meanwhile; `isLoading` is theirs now.
         guard PendingLoadCheck.hostLoadMayStart(token: token, currentToken: hostLoadToken) else { return }
+        isAwaitingHostLoad = false
         if rung >= 0, rung < fallbackSources.count {
             let source = fallbackSources[rung]
             AppLog.debug("Aether starts on \(Self.sourceKind(for: source).rawValue) (source mode \(PlaybackSourceMode.stored().rawValue))")
@@ -749,6 +779,8 @@ final class AetherSceneEngine: ObservableObject {
     /// Reloads the rung that is playing (loop, ended-seek), keeping its `LoadOptions` and its
     /// place on the ladder.
     private func reloadCurrentSource(startAt: Double?, autoplay: Bool) async {
+        // The host load waiting for its sniff replaces this source anyway.
+        guard !isAwaitingHostLoad else { return }
         guard let url = activeSourceBaseURL ?? currentURL else { return }
         await performLoad(url: url,
                           startAt: startAt,
@@ -909,6 +941,9 @@ final class AetherSceneEngine: ObservableObject {
     /// `isFailure`: the trigger says the source cannot play (error, throw); false for a source that
     /// plays without its audio, which on the last rung keeps playing silently.
     private func escalateToFallback(reason: String, supersedingHang: Bool = false, isFailure: Bool = true) {
+        // A trigger of the outgoing session while a host load sniffs: that load replaces it, so
+        // no switch (and no give-up) of the old ladder starts (#22, review N9).
+        guard !isAwaitingHostLoad else { return }
         guard !fallbackSwitchGate.isInFlight || supersedingHang else { return }
         let next = fallbackRung + 1
         guard next < fallbackSources.count else {
@@ -1503,6 +1538,7 @@ final class AetherSceneEngine: ObservableObject {
         // No load is running any more; the generation bump keeps a cancelled load from clearing
         // it itself (#22, N7: also a host load stopped during its head sniff).
         isLoading = false
+        isAwaitingHostLoad = false
         pendingSeek = nil
         queuedSeekTarget = nil
         resetSourceLadder()
