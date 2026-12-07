@@ -38,17 +38,27 @@ object ImageBusters {
         return s
     }
 
-    /** [url] with the entity's `bust` query item (unchanged when it has none). */
+    /**
+     * [url] with the entity's `bust` query item (unchanged when it has none). A performer's busted
+     * URL also drops Stash's `default=true`: Stash puts it on `image_path` of a performer without a
+     * picture and then serves the generated silhouette whatever is stored, so a snapshot holding
+     * that address (a list nobody patched, a performer handed to a screen) would reload the
+     * silhouette after "Set as performer image" (iOS `PerformerImageRevisions.busted`).
+     */
     fun apply(url: String?, kind: Kind, id: String): String? {
         if (url == null) return null
         val s = stamp(kind, id) ?: return url
-        return withQueryItem(url, PARAM, s)
+        val base = if (kind == Kind.Performer) withoutQueryItem(url, PLACEHOLDER_PARAM) else url
+        return withQueryItem(base, PARAM, s)
     }
 
     /** Busters are per server: a new server starts clean. */
     fun clear() = stamps.clear()
 
     const val PARAM = "bust"
+
+    /** Stash's "serve the silhouette" switch on a performer image address. */
+    const val PLACEHOLDER_PARAM = "default"
 
     /** Appends (or replaces) `name=value` in [url]'s query, before any fragment ([value] is URL-safe). */
     fun withQueryItem(url: String, name: String, value: String): String {
@@ -59,6 +69,18 @@ object ImageBusters {
         val path = if (q >= 0) base.substring(0, q) else base
         val items = if (q >= 0) base.substring(q + 1).split('&').filter { it.isNotEmpty() && it.substringBefore('=') != name } else emptyList()
         return path + "?" + (items + "$name=$value").joinToString("&") + tail
+    }
+
+    /** [url] without the query item [name] (the `?` goes when nothing is left). */
+    fun withoutQueryItem(url: String, name: String): String {
+        val hash = url.indexOf('#')
+        val base = if (hash >= 0) url.substring(0, hash) else url
+        val tail = if (hash >= 0) url.substring(hash) else ""
+        val q = base.indexOf('?')
+        if (q < 0) return url
+        val items = base.substring(q + 1).split('&').filter { it.isNotEmpty() && it.substringBefore('=') != name }
+        val query = if (items.isEmpty()) "" else "?" + items.joinToString("&")
+        return base.substring(0, q) + query + tail
     }
 }
 

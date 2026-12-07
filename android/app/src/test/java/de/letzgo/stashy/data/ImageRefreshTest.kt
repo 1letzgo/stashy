@@ -30,6 +30,46 @@ class ImageRefreshTest {
         assertNull(ImageBusters.stamp(ImageBusters.Kind.Performer, "42-none"))
     }
 
+    /**
+     * A performer without a picture: Stash's `image_path` is `…/image?t=…&default=true`, and with
+     * `default=true` Stash serves the silhouette whatever is stored. Snapshots that nobody patches
+     * keep that address; after "Set as performer image" the busted URL must drop it, or they
+     * reload the silhouette (iOS `PerformerImageRevisions.busted`).
+     */
+    @Test fun bustedPerformerUrlDropsStashPlaceholderSwitch() {
+        val placeholder = "https://stash.example/performer/4201/image?t=1700000000&default=true&width=200&apikey=k"
+        assertEquals(placeholder, ImageBusters.apply(placeholder, ImageBusters.Kind.Performer, "4201"))
+        val stamp = ImageBusters.bump(ImageBusters.Kind.Performer, "4201")
+        assertEquals(
+            "https://stash.example/performer/4201/image?t=1700000000&width=200&apikey=k&bust=$stamp",
+            ImageBusters.apply(placeholder, ImageBusters.Kind.Performer, "4201"),
+        )
+        // An older bust is replaced, the switch stays gone.
+        val again = ImageBusters.bump(ImageBusters.Kind.Performer, "4201")
+        val rebusted = ImageBusters.apply("https://s/performer/4201/image?default=true&bust=$stamp", ImageBusters.Kind.Performer, "4201")
+        assertEquals("https://s/performer/4201/image?bust=$again", rebusted)
+    }
+
+    @Test fun placeholderOfOtherPerformersAndKindsStays() {
+        ImageBusters.bump(ImageBusters.Kind.Performer, "4202")
+        val other = "https://s/performer/7/image?t=1&default=true&width=200"
+        assertEquals(other, ImageBusters.apply(other, ImageBusters.Kind.Performer, "7-unbumped"))
+        // Only performer images lose it: other kinds keep their query as it is.
+        ImageBusters.bump(ImageBusters.Kind.Marker, "4202")
+        val marker = "https://s/scene/1/scene_marker/4202/screenshot?default=true"
+        assertEquals(
+            "https://s/scene/1/scene_marker/4202/screenshot?default=true&bust=${ImageBusters.stamp(ImageBusters.Kind.Marker, "4202")}",
+            ImageBusters.apply(marker, ImageBusters.Kind.Marker, "4202"),
+        )
+    }
+
+    @Test fun withoutQueryItemKeepsTheRest() {
+        assertEquals("https://s/x?t=5#f", ImageBusters.withoutQueryItem("https://s/x?default=true&t=5#f", "default"))
+        assertEquals("https://s/x", ImageBusters.withoutQueryItem("https://s/x?default=true", "default"))
+        assertEquals("https://s/x?defaults=1", ImageBusters.withoutQueryItem("https://s/x?defaults=1", "default"))
+        assertEquals("https://s/x", ImageBusters.withoutQueryItem("https://s/x", "default"))
+    }
+
     @Test fun keyMatchingIsScopedToServerAndEntity() {
         val marker = ImageRefresh.pathFragments(ImageBusters.Kind.Marker, "42", "7")
         assertTrue(ImageRefresh.keyMatches("srv:S|https://h/scene/7/scene_marker/42/screenshot?bust=1", "S", marker))
