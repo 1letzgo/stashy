@@ -582,3 +582,62 @@ nonisolated enum LadderWatchdogPolicy {
         return expiry(isFileURL: isFileURL, rung: rung, rungCount: rungCount) == .giveUp
     }
 }
+
+// MARK: - Seeks while a load is running
+
+/// A seek that comes in before the engine can take it: a marker tapped while the scene is still
+/// loading, or while its load still waits for the head sniff. The newest target wins and is
+/// applied once: handed to the load that has not reached the engine yet as its start, otherwise
+/// sought to as soon as the engine reports playing / paused. A new host load and a stop drop it.
+/// Before this a seek during the head sniff was parked and then wiped by the load it waited for,
+/// so the scene started at the top instead of at the marker.
+nonisolated struct PendingStartSeek: Equatable, Sendable {
+    private(set) var target: Double?
+
+    /// A seek while loading. A later one replaces an earlier one (last marker tapped wins).
+    mutating func record(_ seconds: Double) {
+        guard seconds.isFinite else { return }
+        target = max(0, seconds)
+    }
+
+    /// The start a load hands to the engine: a seek that arrived while the load waited wins over
+    /// the start it was asked for (resume point, rung switch position). Consumes the seek.
+    mutating func takeStart(requested: Double?) -> Double? {
+        defer { target = nil }
+        return target ?? requested
+    }
+
+    /// The seek to run once the engine is ready; nil when none is waiting. Consumes it.
+    mutating func takeForReady() -> Double? {
+        defer { target = nil }
+        return target
+    }
+
+    mutating func clear() { target = nil }
+
+    /// Where a seek goes.
+    enum Route: Equatable, Sendable {
+        /// Parked until the load can take it (as its start, or once ready).
+        case holdForLoad
+        /// `.ended` is terminal: reload the current source at the target and play.
+        case reloadAfterEnd
+        /// The progressive transcode has no byte seeking: reload it with `?start=`.
+        case reloadTranscode
+        /// Straight to the engine.
+        case engineSeek
+    }
+
+    /// `hostLoadWaiting`: a host load has not reached the engine yet (head sniff). The source the
+    /// engine still names then is the previous one, so neither the ended nor the transcode
+    /// reload may run on it: the seek waits for the new load and becomes its start.
+    static func route(hostLoadWaiting: Bool,
+                      didEnd: Bool,
+                      isSequentialTranscode: Bool,
+                      isLoading: Bool) -> Route {
+        if hostLoadWaiting { return .holdForLoad }
+        if didEnd { return .reloadAfterEnd }
+        if isSequentialTranscode { return .reloadTranscode }
+        if isLoading { return .holdForLoad }
+        return .engineSeek
+    }
+}
