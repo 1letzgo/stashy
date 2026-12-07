@@ -260,7 +260,8 @@ struct UniversalSearchView: View {
             resultRow(tr("markers"), items: markersWithScene, showAll: {
                 coordinator.navigateToMarkers(search: searchText)
             }, destination: { marker in
-                SceneDetailView(scene: marker.scene!.toScene().withResumeTime(marker.seconds), autoPlay: true)
+                SceneDetailView(scene: marker.scene!.toScene().withResumeTime(marker.seconds), autoPlay: true,
+                                autoPlayStartAt: marker.seconds)
             }) { marker in
                 MarkerCardView(marker: marker)
                     .frame(width: landscapeCardWidth)

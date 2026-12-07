@@ -1828,6 +1828,13 @@ struct ReelsViewBody: View {
             }
         }
 
+        /// A marker's own time as the page's explicit start (wins over a mini player that runs
+        /// the same scene); nil for everything else.
+        var titleLinkStartAt: Double? {
+            if case .marker(let m) = self { return m.seconds }
+            return nil
+        }
+
         var titleLinkAutoPlays: Bool {
             if case .marker = self { return true }
             return false
@@ -5251,7 +5258,7 @@ struct ReelsViewBody: View {
                 let isCurrent = item.id == currentVisibleSceneId
                 NavigationLink(destination: LazyView {
                     let live: Double? = isCurrent ? scrubber.time : nil
-                    return SceneDetailView(scene: item.titleLinkScene(livePosition: live) ?? scene, autoPlay: item.titleLinkAutoPlays(livePosition: live))
+                    return SceneDetailView(scene: item.titleLinkScene(livePosition: live) ?? scene, autoPlay: item.titleLinkAutoPlays(livePosition: live), autoPlayStartAt: item.titleLinkStartAt)
                 }) {
                     Text(title)
                         .font(.subheadline.weight(.medium))
@@ -6698,7 +6705,7 @@ extension ReelItemView {
                     // Read when the page opens, not when this row was drawn.
                     NavigationLink(destination: LazyView {
                         let live: Double? = aetherCurrentTime ?? (isActive ? scrubberState.time : nil)
-                        return SceneDetailView(scene: item.titleLinkScene(livePosition: live) ?? scene, autoPlay: item.titleLinkAutoPlays(livePosition: live))
+                        return SceneDetailView(scene: item.titleLinkScene(livePosition: live) ?? scene, autoPlay: item.titleLinkAutoPlays(livePosition: live), autoPlayStartAt: item.titleLinkStartAt)
                     }) {
                         titleText(title, item: item)
                     }

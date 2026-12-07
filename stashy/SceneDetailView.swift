@@ -41,7 +41,8 @@ struct SceneDetailView: View {
     let autoPlay: Bool
     /// With `autoPlay`: start at the beginning instead of the saved position (Home hero's Play).
     let autoPlayFromStart: Bool
-    /// With `autoPlay`: start exactly here (`stashy://` links), also when the page takes over a
+    /// With `autoPlay`: start exactly here (`stashy://` links, a tapped marker in Markers, Search
+    /// or a Feeds marker's title), also when the page takes over a
     /// running engine of the same scene from the mini player, which otherwise keeps its position.
     let autoPlayStartAt: Double?
 
@@ -1171,14 +1172,18 @@ struct SceneDetailView: View {
 
         // The mini player still runs this scene: take its engine back instead of reloading.
         let adoptedFromMiniPlayer = takeEngineFromMiniPlayer()
+        // An explicit start wins over the resume point and the adopted engine's position:
+        // an external link's (`forcedStart`), then a tapped marker's / seek's (`startAt`).
+        // It goes into the load itself; a seek queued behind a load that has not started yet
+        // was lost, and the scene started at the top instead of at the marker.
+        let explicitStart = forcedStart ?? startAt
         let resumeTarget: Double? = {
-            // An explicit start (external link) wins over the adopted engine's position.
-            if let forcedStart { return forcedStart }
+            if let explicitStart { return max(0, explicitStart) }
             guard resume, !adoptedFromMiniPlayer, let time = activeScene.resumeTime, time > 0 else { return nil }
             return time
         }()
         // …and plays, even when the mini player held it paused.
-        if forcedStart != nil { adoptedPaused = false }
+        if explicitStart != nil { adoptedPaused = false }
 
         if aetherEngine == nil {
             let engine: AetherSceneEngine
@@ -1204,7 +1209,7 @@ struct SceneDetailView: View {
             aetherEngine = engine
             let scene = activeScene
             Task {
-                await engine.load(url: url, startAt: resumeTarget, autoplay: true)
+                await engine.load(url: url, startAt: (resumeTarget ?? 0) > 0 ? resumeTarget : nil, autoplay: true)
                 registerAetherCaptions(on: engine, scene: scene)
             }
         } else if let resumeTarget, let engine = aetherEngine {
@@ -1233,7 +1238,8 @@ struct SceneDetailView: View {
             aetherEngine?.play()
         }
 
-        let position = aetherEngine?.currentTime ?? resumeTarget ?? 0
+        // A fresh engine still reads 0 here: where it is about to start is the start target.
+        let position = resumeTarget ?? aetherEngine?.currentTime ?? 0
         if handyManager.isSyncing {
             handyManager.play(at: position)
         }
@@ -1442,8 +1448,16 @@ struct SceneDetailView: View {
 
     private func seekTo(_ seconds: Double) {
         if !isPlaybackStarted {
+            // Nothing loaded yet (a marker tapped on the cover): the load itself starts there,
+            // instead of loading from the top and seeking after it. Later taps while it is
+            // still loading take the path below; the engine keeps the newest one as the start.
+            pendingStart.item?.cancel()
+            pendingStart.item = nil
             startPlayback(resume: false, startAt: seconds)
-            if playsInNowPlaying { return }
+            if !playsInNowPlaying, isPlaybackStarted {
+                playbackActivityTracker.noteSeek(to: seconds)
+            }
+            return
         }
 
         guard let aether = aetherEngine else { return }

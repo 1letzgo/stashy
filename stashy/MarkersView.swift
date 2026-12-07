@@ -719,7 +719,9 @@ private struct MarkersViewContent: View {
                 ForEach(viewModel.sceneMarkers) { marker in
                     if let markerScene = marker.scene {
                         let mappedScene = markerScene.toScene().withResumeTime(marker.seconds)
-                        NavigationLink(destination: LazyView { SceneDetailView(scene: mappedScene, autoPlay: true) }) {
+                        // The marker's time is the page's explicit start: it wins over the resume
+                        // point and over a mini player that still runs this scene elsewhere.
+                        NavigationLink(destination: LazyView { SceneDetailView(scene: mappedScene, autoPlay: true, autoPlayStartAt: marker.seconds) }) {
                             MarkerCardView(marker: marker)
                         }
                         .buttonStyle(.plain)

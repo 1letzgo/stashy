@@ -348,7 +348,12 @@ final class AetherSceneEngine: ObservableObject {
     /// user. Compared against `loadGeneration`, so every new load starts undecided again and a
     /// manual pick (including "Off") is never overridden within the same playback.
     private var subtitleDecisionGeneration: Int?
-    private var pendingSeek: Double?
+    /// A seek that came in while a load was running (marker tapped before the scene played):
+    /// the start of a load still waiting for the engine, else applied once on ready.
+    private var pendingStartSeek = PendingStartSeek()
+    /// A host load is between `load(url:)` and its `performLoad` (the head sniff): the source the
+    /// engine names is still the previous one.
+    private var hostLoadWaiting = false
     /// `seek(to:)` coalescing: the newest target waiting behind the running seek.
     private var queuedSeekTarget: Double?
     private var isSeekRunning = false
@@ -742,6 +747,9 @@ final class AetherSceneEngine: ObservableObject {
         hostCustomizeOptions = customizeOptions
         hostLoadToken &+= 1
         let token = hostLoadToken
+        // A seek parked for an earlier load is not this one's start.
+        pendingStartSeek.clear()
+        hostLoadWaiting = true
         // The load starts here, not in `performLoad`: the head sniff below can take up to 3 s
         // (#22, review N7). A newer host load sets it again, a stop clears it, and every path
         // past the guard ends in `performLoad`, which clears it for its generation.
@@ -757,6 +765,8 @@ final class AetherSceneEngine: ObservableObject {
         // A newer host load or a stop took over meanwhile; `isLoading` is theirs now.
         guard PendingLoadCheck.hostLoadMayStart(token: token, currentToken: hostLoadToken) else { return }
         isAwaitingHostLoad = false
+        // From here the load names its own source; a seek that came in meanwhile is its start.
+        hostLoadWaiting = false
         if rung >= 0, rung < fallbackSources.count {
             let source = fallbackSources[rung]
             AppLog.debug("Aether starts on \(Self.sourceKind(for: source).rawValue) (source mode \(PlaybackSourceMode.stored().rawValue))")
@@ -810,6 +820,10 @@ final class AetherSceneEngine: ObservableObject {
 
         cancelFirstFrameWatchdog()
 
+        // A seek that came in before this load reached the engine (a marker tapped during the
+        // head sniff, or before a rung switch ran) is where it starts; used once.
+        let startAt = pendingStartSeek.takeStart(requested: startAt)
+
         // The sequential transcode has no byte seeking: a shifted start is a different URL,
         // and its clock is zero-based, so the offset is carried here.
         var requestURL = url
@@ -847,7 +861,6 @@ final class AetherSceneEngine: ObservableObject {
         errorMessage = nil
         currentSubtitleText = nil
         currentSubtitleImage = nil
-        pendingSeek = nil
         queuedSeekTarget = nil
         loopSeekInFlight = false
         isLoading = true
@@ -1303,31 +1316,34 @@ final class AetherSceneEngine: ObservableObject {
 
     /// `.ended` is terminal on the engine, so that case reloads instead.
     private func performSeek(to target: Double) async {
-        if didEnd {
+        switch PendingStartSeek.route(hostLoadWaiting: hostLoadWaiting,
+                                      didEnd: didEnd,
+                                      isSequentialTranscode: activeSourceKind == .mp4Transcode,
+                                      isLoading: isLoading) {
+        case .holdForLoad:
+            // Not loaded yet (marker tapped before the scene played): the newest target becomes
+            // the start of the waiting load, or runs once the engine is ready.
+            pendingStartSeek.record(target)
+        case .reloadAfterEnd:
             await reloadCurrentSource(startAt: target, autoplay: true)
-            return
-        }
-        // The progressive transcode comes off a sequential origin: there is no byte seeking,
-        // so a seek is a reload of `stream.mp4?start=<seconds>`.
-        if activeSourceKind == .mp4Transcode {
+        case .reloadTranscode:
+            // The progressive transcode comes off a sequential origin: there is no byte seeking,
+            // so a seek is a reload of `stream.mp4?start=<seconds>`.
             let wantsPlay = isPlaying || lastAutoplayIntent
             await reloadCurrentSource(startAt: target, autoplay: wantsPlay)
-            return
+        case .engineSeek:
+            currentTime = target
+            await engine.seek(to: target)
         }
-        if isLoading {
-            pendingSeek = target
-            return
-        }
-        currentTime = target
-        await engine.seek(to: target)
     }
 
+    /// The engine is ready: run the seek that waited for it, once. Through `seek(to:)`, so it
+    /// queues behind a running seek and a transcode rung reloads instead of byte-seeking.
     private func flushPendingSeekIfNeeded() {
-        guard let target = pendingSeek else { return }
-        pendingSeek = nil
+        guard let target = pendingStartSeek.takeForReady() else { return }
         Task { [weak self] in
             guard let self else { return }
-            await self.engine.seek(to: target)
+            await self.seek(to: target)
         }
     }
 
@@ -1539,7 +1555,8 @@ final class AetherSceneEngine: ObservableObject {
         // it itself (#22, N7: also a host load stopped during its head sniff).
         isLoading = false
         isAwaitingHostLoad = false
-        pendingSeek = nil
+        pendingStartSeek.clear()
+        hostLoadWaiting = false
         queuedSeekTarget = nil
         resetSourceLadder()
         primarySourceURL = nil
