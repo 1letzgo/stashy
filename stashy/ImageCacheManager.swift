@@ -24,6 +24,113 @@ extension UIImage {
     }
 }
 
+// MARK: - Performer image revisions
+
+/// A performer picture changed on the server while its address stayed the same
+/// (`/performer/<id>/image`, the `t` stamp is not part of the cache key). Each change gets a new
+/// revision for that performer (`bump`), and from then on:
+/// - a cache entry stored before the change no longer counts (`isCurrent`), whatever host or
+///   `width` its key has, so a loader that switches to the patched address cannot pick the old
+///   picture back up from memory or disk;
+/// - a download started before the change is not written to the cache (`revision(for:)` is
+///   compared again when it ends) and is not shared with loaders that start after it;
+/// - every request carries `bust=<revision>` (`busted`), so no HTTP cache or proxy between the
+///   app and Stash can answer with the old picture. Stash ignores the parameter; the cache key
+///   drops it;
+/// - the request drops Stash's `default=true` (`busted`). Stash puts it on `image_path` of a
+///   performer without a picture, and with it serves the generated silhouette whatever is stored.
+///   Views holding such an address in a snapshot (an image's or gallery's performers: the
+///   fullscreen viewer, Feeds › Pics, the gallery header) would otherwise reload the silhouette.
+/// Kept in memory for the session, cleared on a server change.
+nonisolated final class PerformerImageRevisions: @unchecked Sendable {
+    static let shared = PerformerImageRevisions()
+
+    static let bustParameter = "bust"
+    /// Stash's "serve the silhouette" switch on a performer image address.
+    static let placeholderParameter = "default"
+
+    private let lock = NSLock()
+    /// performer id → revision of its picture (milliseconds, strictly increasing).
+    private var revisions: [String: Int64] = [:]
+    /// stable cache key → revision of the picture stored under it.
+    private var storedRevisions: [String: Int64] = [:]
+    private var lastRevision: Int64 = 0
+
+    init() {}
+
+    /// The performer id of a Stash performer image address (`…/performer/<id>/image`), else nil.
+    static func performerId(in url: URL) -> String? {
+        let parts = url.path.split(separator: "/", omittingEmptySubsequences: true)
+        guard parts.count >= 3, parts[parts.count - 1] == "image",
+              parts[parts.count - 3] == "performer" else { return nil }
+        let id = String(parts[parts.count - 2])
+        return id.isEmpty ? nil : id
+    }
+
+    /// A new revision for this performer's picture; returns it.
+    @discardableResult
+    func bump(performerId: String, now: Date = Date()) -> Int64 {
+        lock.lock()
+        defer { lock.unlock() }
+        let millis = Int64(now.timeIntervalSince1970 * 1000)
+        lastRevision = millis > lastRevision ? millis : lastRevision + 1
+        revisions[performerId] = lastRevision
+        return lastRevision
+    }
+
+    /// The revision of the picture at `url`; nil when it is no performer image or never changed.
+    func revision(for url: URL) -> Int64? {
+        guard let id = Self.performerId(in: url) else { return nil }
+        lock.lock()
+        defer { lock.unlock() }
+        return revisions[id]
+    }
+
+    /// `url` with `bust=<revision>` (an older `bust` replaced) and without `default`: the picture
+    /// was just set, so the silhouette switch from an older `image_path` is wrong. Unchanged
+    /// without a revision.
+    func busted(_ url: URL) -> URL {
+        guard let revision = revision(for: url),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        var items = (components.queryItems ?? []).filter {
+            $0.name != Self.bustParameter && $0.name != Self.placeholderParameter
+        }
+        items.append(URLQueryItem(name: Self.bustParameter, value: String(revision)))
+        components.queryItems = items
+        return components.url ?? url
+    }
+
+    /// False when the picture at `url` changed after the entry under `cacheKey` was stored.
+    func isCurrent(cacheKey: String, url: URL) -> Bool {
+        guard let revision = revision(for: url) else { return true }
+        lock.lock()
+        defer { lock.unlock() }
+        return storedRevisions[cacheKey] == revision
+    }
+
+    /// An entry for `url` was just stored under `cacheKey` with the current picture.
+    func noteStored(cacheKey: String, url: URL) {
+        guard let revision = revision(for: url) else { return }
+        lock.lock()
+        storedRevisions[cacheKey] = revision
+        lock.unlock()
+    }
+
+    /// An entry under `cacheKey` was removed.
+    func noteRemoved(cacheKey: String) {
+        lock.lock()
+        storedRevisions[cacheKey] = nil
+        lock.unlock()
+    }
+
+    func reset() {
+        lock.lock()
+        revisions.removeAll()
+        storedRevisions.removeAll()
+        lock.unlock()
+    }
+}
+
 // MARK: - Image Cache (Memory + Disk)
 
 class ImageCache {
@@ -100,6 +207,7 @@ class ImageCache {
     
     @objc private func handleServerChange() {
         memoryCache.removeAllObjects()
+        PerformerImageRevisions.shared.reset()
         resetServerCachePath()
     }
     
@@ -197,14 +305,23 @@ class ImageCache {
         return (URL(string: keyString) ?? url as URL) as NSURL
     }
     
+    /// False when the entry for `key` holds a performer picture from before its last change
+    /// (`PerformerImageRevisions`): a lookup then misses, so the loader downloads again.
+    private func isEntryCurrent(_ stableKey: NSURL, for key: NSURL) -> Bool {
+        PerformerImageRevisions.shared.isCurrent(cacheKey: stableKey.absoluteString ?? "", url: key as URL)
+    }
+
     /// Memory-only lookup — synchronous, no disk I/O
     func memoryObject(forKey key: NSURL) -> UIImage? {
-        return memoryCache.object(forKey: stableMemoryCacheKey(for: key))
+        let stableKey = stableMemoryCacheKey(for: key)
+        guard isEntryCurrent(stableKey, for: key) else { return nil }
+        return memoryCache.object(forKey: stableKey)
     }
 
     func object(forKey key: NSURL) -> UIImage? {
         let stableKey = stableMemoryCacheKey(for: key)
-        
+        guard isEntryCurrent(stableKey, for: key) else { return nil }
+
         // 1. Memory Cache
         if let image = memoryCache.object(forKey: stableKey) {
             return image
@@ -224,6 +341,7 @@ class ImageCache {
     /// Memory + disk lookup with disk I/O off the calling thread.
     func loadObject(forKey key: NSURL) async -> UIImage? {
         let stableKey = stableMemoryCacheKey(for: key)
+        guard isEntryCurrent(stableKey, for: key) else { return nil }
         if let image = memoryCache.object(forKey: stableKey) {
             return image
         }
@@ -327,7 +445,8 @@ class ImageCache {
         if let image = decoded ?? UIImage(data: data) {
             memoryCache.setObject(image, forKey: stableKey, cost: imageCost(image))
         }
-        
+        PerformerImageRevisions.shared.noteStored(cacheKey: stableKey.absoluteString ?? "", url: key as URL)
+
         // Compute file URL on the current context (before detaching)
         let fileURL = cacheFileURL(for: key)
         let shouldCleanup: Bool
@@ -411,6 +530,7 @@ class ImageCache {
     func removeObject(forKey key: NSURL) {
         let stableKey = stableMemoryCacheKey(for: key)
         memoryCache.removeObject(forKey: stableKey)
+        PerformerImageRevisions.shared.noteRemoved(cacheKey: stableKey.absoluteString ?? "")
         let fileURL = cacheFileURL(for: key)
         if fileManager.fileExists(atPath: fileURL.path) {
             try? fileManager.removeItem(at: fileURL)
@@ -437,6 +557,14 @@ class ImageCache {
             variants.append("\(baseURLString)\(separator)width=\(width)")
         }
         return variants
+    }
+
+    /// A performer's picture was replaced on the server (call once, before posting
+    /// `PerformerImageUpdated`): a new revision for it, so no cache entry, running download or
+    /// HTTP cache from before the change can show the old picture, then the cache entries dropped.
+    func performerImageChanged(performerId: String, newImagePath: String?) {
+        PerformerImageRevisions.shared.bump(performerId: performerId)
+        invalidatePerformerProfileImage(performerId: performerId, newImagePath: newImagePath)
     }
 
     /// After a performer profile image mutation, drop cached `/performer/{id}/image` and the new image URL
@@ -717,7 +845,7 @@ class ImageLoader: ObservableObject {
     }
 
     static func prefetch(_ urls: [URL]) {
-        for url in urls where inFlight[url] == nil
+        for url in urls where inFlight[PerformerImageRevisions.shared.busted(url)] == nil
             && ImageCache.shared.memoryObject(forKey: url as NSURL) == nil {
             Task {
                 if await ImageCache.shared.loadObject(forKey: url as NSURL) != nil { return }
@@ -729,10 +857,17 @@ class ImageLoader: ObservableObject {
     /// Download, shrink (`downsampledForCache`), decode and cache — once per URL even when
     /// several loaders ask at the same time.
     private static func sharedDownload(_ url: URL) async throws -> (data: Data, image: UIImage?) {
-        if let running = Self.inFlight[url] {
+        // A changed performer picture: the request carries its revision (`bust=`), so loaders
+        // starting after the change neither join a download of the old picture nor get it from
+        // an HTTP cache on the way. Keyed by that request, a download from before the change
+        // keeps running for whoever waits on it, but never lands in the cache.
+        let revisions = PerformerImageRevisions.shared
+        let revision = revisions.revision(for: url)
+        let requestURL = revisions.busted(url)
+        if let running = Self.inFlight[requestURL] {
             return try await running.value
         }
-        let raw = Task { () throws -> Data in try await Self.loadImage(from: url) }
+        let raw = Task { () throws -> Data in try await Self.loadImage(from: requestURL) }
         let task = Task { () throws -> (data: Data, image: UIImage?) in
             let data = try await raw.value
             let prepared = await Task.detached(priority: .userInitiated) { () -> (data: Data, image: UIImage?) in
@@ -741,13 +876,13 @@ class ImageLoader: ObservableObject {
                 }
                 return (data, ImageCache.decodedForDisplay(data))
             }.value
-            if let image = prepared.image {
+            if let image = prepared.image, revisions.revision(for: url) == revision {
                 ImageCache.shared.setData(prepared.data, forKey: url as NSURL, decoded: image)
             }
             return prepared
         }
-        Self.inFlight[url] = task
-        defer { Self.inFlight[url] = nil }
+        Self.inFlight[requestURL] = task
+        defer { Self.inFlight[requestURL] = nil }
         return try await task.value
     }
 
