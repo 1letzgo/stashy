@@ -20,6 +20,7 @@ import de.letzgo.stashy.data.ImageRefresh
 import de.letzgo.stashy.data.PerformerEvent
 import de.letzgo.stashy.data.SceneEvents
 import de.letzgo.stashy.data.SceneStamps
+import de.letzgo.stashy.data.SceneStart
 import de.letzgo.stashy.data.ScenesRepository
 import de.letzgo.stashy.data.ServerConfigManager
 import de.letzgo.stashy.data.VideoCaption
@@ -111,7 +112,8 @@ class SceneDetailModel(
     /** Reopened from the mini player ("Details"): plays here like before. */
     private val openedFromMiniPlayer: Boolean = false,
     /**
-     * iOS `autoPlayStartAt`: with [autoPlay], start exactly here (`stashy://` links), also when
+     * iOS `autoPlayStartAt`: with [autoPlay], start exactly here (`stashy://` links, a marker
+     * tapped in Markers, Search, the Dashboard or a Feeds marker's title), also when
      * the page takes over the same scene's player from the mini player, which otherwise keeps
      * its position. Used once.
      */
@@ -318,8 +320,11 @@ class SceneDetailModel(
         // The mini player still runs this scene: take its player back instead of reloading.
         val wasPlayingInBar = MiniPlayerStore.session?.takeIf { it.scene.id == scene.id }?.player?.let { it.playWhenReady && !it.didEnd } ?: true
         val adopted = takeFromMiniPlayer()
-        // An explicit start (external link) wins over the adopted player's position.
-        val resumeTarget = forcedStart ?: scene.resumeTime?.takeIf { resume && !adopted && it > 0 }
+        // An explicit start wins over the resume point and the adopted player's position: a
+        // link's / marker page's (`forcedStart`), then a marker tapped before playback (`startAt`).
+        // It goes into the load itself; 0 s is a start too.
+        val resumeTarget = SceneStart.target(forcedStart, startAt, resume, adopted, scene.resumeTime)
+        val explicitStart = forcedStart != null || startAt != null
         val existing = player
         if (existing == null) {
             val p = StashPlayer(Prefs.appContext, StashPlayer.Role.Main)
@@ -331,7 +336,7 @@ class SceneDetailModel(
             p.nowPlaying = SceneNowPlaying.of(scene)
             p.enableMediaSession()
             player = p
-            p.load(url, resumeTarget, autoplay = true)
+            p.load(url, SceneStart.loadStart(resumeTarget), autoplay = true)
             registerCaptions(p)
         } else if (resumeTarget != null) {
             existing.seek(resumeTarget)
@@ -339,7 +344,7 @@ class SceneDetailModel(
         }
         isPlaybackStarted = true
         // Now Playing took a paused player from the bar: it stays paused.
-        if (forcedStart != null || !(playerOnly && adopted && !wasPlayingInBar)) player?.play()
+        if (explicitStart || !(playerOnly && adopted && !wasPlayingInBar)) player?.play()
         configureTracker()
         tracker.start()
         playCredit.thresholdSeconds = playCountThreshold
@@ -423,8 +428,14 @@ class SceneDetailModel(
     /** iOS: `seekTo` — starts playback first when needed. */
     fun seekTo(seconds: Double) {
         if (!isPlaybackStarted) {
+            // Nothing loaded yet (a marker tapped on the cover): the load itself starts there,
+            // instead of loading from the top and seeking after it. It replaces a start the page
+            // was opened with, so coming back later never jumps to that one.
+            linkStart.take()
+            resumeOnReturn = null
             startPlayback(false, startAt = seconds)
-            if (playsInNowPlaying) return
+            if (!playsInNowPlaying && isPlaybackStarted) tracker.noteSeek(seconds)
+            return
         }
         val p = player ?: return
         p.seek(seconds)

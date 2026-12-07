@@ -29,8 +29,12 @@ import de.letzgo.stashy.ui.scene.SceneDetailScreen
  */
 object DetailLinks {
     fun scene(s: Scene) = Nav.push(SceneDetailScreen(s.id, s))
-    /** iOS: marker → `SceneDetailView(scene, autoPlay: true)` at the marker's start. */
-    fun marker(m: SceneMarker) { m.scene?.let { Nav.push(SceneDetailScreen(it.id, it.copy(resumeTime = m.seconds), autoPlay = true)) } }
+    /**
+     * iOS: marker → `SceneDetailView(scene, autoPlay: true, autoPlayStartAt: marker.seconds)`. The
+     * marker's time is the page's explicit start: it wins over the resume point (also at 0 s) and
+     * over a mini player that still runs this scene.
+     */
+    fun marker(m: SceneMarker) { m.scene?.let { Nav.push(SceneDetailScreen(it.id, it.copy(resumeTime = m.seconds), autoPlay = true, startAt = m.seconds)) } }
     fun performer(p: Performer) = Nav.push(PerformerDetailScreen(p.id, p))
     fun studio(s: Studio) = Nav.push(StudioDetailScreen(s.id, s))
     fun tag(t: Tag) = Nav.push(TagDetailScreen(t.id, t))

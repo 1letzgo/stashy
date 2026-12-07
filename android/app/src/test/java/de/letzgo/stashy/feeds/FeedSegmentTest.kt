@@ -56,6 +56,13 @@ class FeedSegmentTest {
         assertEquals(15.0, item.duration!!, 1e-9)
     }
 
+    @Test fun markerTitleLinkStartsAtTheMarkerAlsoAtZero() {
+        val scene = Scene(id = "s1")
+        assertEquals(100.0, FeedItem.MarkerItem(SceneMarker(id = "m1", seconds = 100.0, scene = scene)).titleLinkStartAt!!, 1e-9)
+        assertEquals(0.0, FeedItem.MarkerItem(SceneMarker(id = "m0", seconds = 0.0, scene = scene)).titleLinkStartAt!!, 1e-9)
+        assertNull(FeedItem.SceneItem(scene).titleLinkStartAt)
+    }
+
     @Test fun onlyMarkersWithSceneHaveSegment() {
         assertNull(FeedItem.MarkerItem(SceneMarker(id = "m1", seconds = 5.0)).segment)
         assertNull(FeedItem.SceneItem(Scene(id = "s1")).segment)

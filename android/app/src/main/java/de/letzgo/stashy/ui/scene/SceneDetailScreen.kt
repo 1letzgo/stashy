@@ -94,11 +94,13 @@ class SceneDetailScreen(
     /** With [autoPlay]: exact start, also over a running player of this scene (iOS `autoPlayStartAt`). */
     startAt: Double? = null,
 ) : Screen {
-    // Own key when reopened from the bar or opened by a link: the same scene's page may already
-    // sit in the stack, or still be leaving it (its exit transition composes it with the same key).
+    // Own key when reopened from the bar, opened by a link or at a marker: the same scene's page
+    // may already sit in the stack, or still be leaving it (its exit transition composes it with
+    // the same key), and its model would never see this page's start.
     override val key = when {
         openedFromMiniPlayer -> "scene-$sceneId-mini-${System.nanoTime()}"
         fromLink -> "scene-$sceneId-link-${System.nanoTime()}"
+        startAt != null -> "scene-$sceneId-start-${System.nanoTime()}"
         else -> "scene-$sceneId"
     }
     private val model = SceneDetailModel(preview ?: Scene(id = sceneId), autoPlay, openedFromMiniPlayer = openedFromMiniPlayer, forcedStart = startAt)

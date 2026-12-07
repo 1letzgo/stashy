@@ -587,8 +587,10 @@ private fun FeedPager(
                                 val position = (pool.player(activeItem.id)?.currentPosition ?: 0L) / 1000.0
                                 if (position.isFinite() && position > 1.0) { scene = s.copy(resumeTime = position); continues = true }
                             }
-                            // With a live position the page continues playback instead of showing the cover.
-                            Nav.push(SceneDetailScreen(scene.id, scene, autoPlay = continues))
+                            // With a live position the page continues playback instead of showing the cover;
+                            // a marker plays from its own time at once.
+                            val startAt = activeItem.titleLinkStartAt
+                            Nav.push(SceneDetailScreen(scene.id, scene, autoPlay = continues || startAt != null, startAt = startAt))
                         }
                     },
                     onTag = { t -> model.toggleTag(t) },

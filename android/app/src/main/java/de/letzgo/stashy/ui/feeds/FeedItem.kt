@@ -208,6 +208,13 @@ sealed class FeedItem {
         is ClipItem -> null
     }
 
+    /**
+     * iOS: `titleLinkStartAt` — a marker's own time as the page's explicit start (wins over the
+     * resume point, also at 0 s, and over a mini player that runs the same scene); the page
+     * plays at once (iOS `titleLinkAutoPlays`). Null for everything else.
+     */
+    val titleLinkStartAt: Double? get() = (this as? MarkerItem)?.marker?.seconds
+
     val isVideo: Boolean get() = videoURL != null && !isAnimated
 
     /** Previews/clips loop muted-style feeds; scenes and markers count plays (iOS `tracksPlaybackActivity`). */

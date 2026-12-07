@@ -159,7 +159,9 @@ fun MarkersCatalog() {
         var menuOpen by remember(marker.id) { mutableStateOf(false) }
         Box {
             MarkerCard(marker, onLongClick = { menuOpen = true }, onClick = {
-                marker.scene?.let { scene -> Nav.push(SceneDetailScreen(scene.id, scene.copy(resumeTime = marker.seconds), autoPlay = true)) }
+                // The marker's time is the page's explicit start: it wins over the resume point
+                // (also at 0 s) and over a mini player that still runs this scene elsewhere.
+                marker.scene?.let { scene -> Nav.push(SceneDetailScreen(scene.id, scene.copy(resumeTime = marker.seconds), autoPlay = true, startAt = marker.seconds)) }
             })
             de.letzgo.stashy.ui.components.MarkerDeleteMenu(menuOpen, onDismiss = { menuOpen = false }) { markerToDelete = marker }
         }
