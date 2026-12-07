@@ -3,7 +3,8 @@
 //  stashyTests
 //
 //  #22, review N7 / N9: a host load back from its head sniff and a rung switch whose task runs
-//  late must not start a load once a stop, a newer host load or another load took over.
+//  late must not start a load once a stop, a newer host load or another load took over. A host
+//  load of another item takes the outgoing picture down before its sniff (N7 rest).
 //  Covers `PendingLoadCheck` and its use with `FallbackSwitchGate` in
 //  `stashy/Playback/PlaybackSourcePolicy.swift` (Foundation only). The engine wiring itself
 //  (`AetherSceneEngine.load`, `escalateToFallback`, `stop`) is checked on the device.
@@ -26,6 +27,19 @@ struct PendingLoadCheckTests {
         // `load` and `stop()` both count the token up.
         #expect(!PendingLoadCheck.hostLoadMayStart(token: 4, currentToken: 5))
         #expect(!PendingLoadCheck.hostLoadMayStart(token: Int.max, currentToken: Int.max &+ 1))
+    }
+
+    @Test func anotherItemTakesTheOutgoingPictureDownBeforeTheSniff() {
+        let old = URL(string: "https://stash.example/scene/1/stream")!
+        let new = URL(string: "https://stash.example/scene/2/stream")!
+        #expect(PendingLoadCheck.hostLoadClearsPicture(requested: new, primary: old))
+        // Fresh engine or after `stop()`: nothing to keep.
+        #expect(PendingLoadCheck.hostLoadClearsPicture(requested: new, primary: nil))
+    }
+
+    @Test func theSameItemAgainKeepsItsPicture() {
+        let url = URL(string: "https://stash.example/scene/1/stream")!
+        #expect(!PendingLoadCheck.hostLoadClearsPicture(requested: url, primary: URL(string: url.absoluteString)))
     }
 
     // MARK: Rung switch task (N9)
@@ -82,5 +96,49 @@ struct PendingLoadCheckTests {
         // The ladder is not stuck behind a switch nobody finishes.
         #expect(!gate.isInFlight)
         #expect(gate.begin() != nil)
+    }
+
+    // MARK: Host load without a stop (N9 rest)
+
+    @Test func hostLoadOfAnotherItemStopsAPendingSwitch() {
+        // `load(url:)` of another item: task cancelled, generation counted up, ladder reset.
+        var gate = FallbackSwitchGate()
+        let id = gate.begin()!
+        gate.reset()
+        #expect(!PendingLoadCheck.switchMayStart(switchID: id, inFlight: gate.inFlight,
+                                                 generation: 7, currentGeneration: 8,
+                                                 isCancelled: true))
+        #expect(gate.complete(id, outcome: .superseded, isLastRung: true) == .none)
+        #expect(!gate.isInFlight)
+    }
+
+    @Test func hostLoadOfTheSameItemStopsAPendingSwitch() {
+        // Same URL: no ladder reset, so the gate still names the switch; the cancel and the
+        // generation bump alone hold it back, and its gate opens quietly.
+        var gate = FallbackSwitchGate()
+        let id = gate.begin()!
+        #expect(!PendingLoadCheck.switchMayStart(switchID: id, inFlight: gate.inFlight,
+                                                 generation: 7, currentGeneration: 8,
+                                                 isCancelled: true))
+        #expect(gate.complete(id, outcome: .superseded, isLastRung: true) == .none)
+        #expect(!gate.isInFlight)
+    }
+
+    @Test func aRunningSwitchOvertakenByAHostLoadReportsAndGivesUpNothing() {
+        // The switch's load was already running when the host load came: the generation bump
+        // makes `performLoad` return `.superseded`, whatever the engine did meanwhile.
+        for isLastRung in [false, true] {
+            var gate = FallbackSwitchGate()
+            let id = gate.begin()!
+            #expect(gate.complete(id, outcome: .superseded, isLastRung: isLastRung) == .none)
+            #expect(!gate.isInFlight)
+        }
+        // After a ladder reset (another item) a newer switch of the new item stays untouched.
+        var gate = FallbackSwitchGate()
+        let stale = gate.begin()!
+        gate.reset()
+        let fresh = gate.begin()!
+        #expect(gate.complete(stale, outcome: .failed, isLastRung: true) == .none)
+        #expect(gate.inFlight == fresh)
     }
 }
