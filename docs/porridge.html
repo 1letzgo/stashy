@@ -3,59 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>porridge — notes, meetings and dictation · KommSchon</title>
-  <meta name="description" content="Porridge records meetings, transcribes them with speaker names on your device and turns them into summaries with tasks. For iPhone, iPad and Mac.">
+  <title>Porridge – Meeting notes, transcripts and dictation for iPhone, iPad and Mac · KommSchon</title>
+  <meta name="description" content="Porridge records your meetings, tells the speakers apart and turns them into a summary with tasks. Dictate into any Mac app. Speech recognition runs on your device. Free beta on TestFlight.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="icons/porridge.png">
-  <link rel="apple-touch-icon" href="icons/porridge.png">
+  <link rel="icon" href="porridge/img/icon-64.png">
+  <link rel="apple-touch-icon" href="porridge/img/icon-180.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="porridge/porridge.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body style="--a: var(--rot)">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-app" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.5 1h9A2.5 2.5 0 0 1 19 3.5v17a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 20.5v-17A2.5 2.5 0 0 1 7.5 1zM7 4v14h10V4zm3 16v1.2h4V20z"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M11 2h2v11.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6z"/><path d="M3 17h2v3h14v-3h2v5H3z"/></symbol>
   <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.6 5.6 10 7l-5 5 5 5-1.4 1.4L2.2 12zm6.8 0L21.8 12l-6.4 6.4L14 17l5-5-5-5z"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5.5 4v-4H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/></symbol>
-  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M2 4h20v2.4l-10 6-10-6z"/><path d="M2 8.7l10 6 10-6V20H2z"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM9.5 7.5v9l7-4.5z"/></symbol>
-  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></symbol>
-  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 1h2v6H8zm6 0h2v6h-2zM5 8h14v3a7 7 0 0 1-6 6.9V23h-2v-5.1A7 7 0 0 1 5 11z"/></symbol>
-  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M1 9c2.75 0 2.75-2 5.5-2S9.25 9 12 9s2.75-2 5.5-2S20.25 9 23 9v3c-2.75 0-2.75-2-5.5-2S14.75 12 12 12s-2.75-2-5.5-2S3.75 12 1 12z"/><path d="M1 16c2.75 0 2.75-2 5.5-2s2.75 2 5.5 2 2.75-2 5.5-2 2.75 2 5.5 2v3c-2.75 0-2.75-2-5.5-2s-2.75 2-5.5 2-2.75-2-5.5-2S3.75 19 1 19z"/></symbol>
-  <symbol id="i-pin" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
-  <symbol id="i-server" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3h18v7H3zm0 11h18v7H3zm3-8v2h2V6zm0 11v2h2v-2z"/></symbol>
-  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2zm0 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></symbol>
-  <symbol id="i-feed" viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v7H4V4a2 2 0 0 1 2-2zM4 13h16v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></symbol>
-  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 5h8v2H3zm12 0h6v2h-6zm-2-2h2v6h-2zM3 11h4v2H3zm8 0h10v2H11zM7 9h2v6H7zm-4 8h10v2H3zm14 0h4v2h-4zm-2-2h2v6h-2z"/></symbol>
-  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 1 4 14h6l-1 9 9-13h-6z"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z"/></symbol>
-  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 3 1.4V21a3 3 0 0 0-3-1.5H2zm20 0h-6a4 4 0 0 0-3 1.4V21a3 3 0 0 1 3-1.5h6z"/></symbol>
-  <symbol id="i-car" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6.5 4h11l2.5 6.5 2 1V19h-3v2h-3v-2H8.5v2h-3v-2h-3v-7.5l2-1zM7.9 6.5 6.4 10.5h11.2l-1.5-4zM6.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></symbol>
-  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 17a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/><path d="M12 11.5c2.3 0 4.4.9 6 2.4l-1.8 1.8a6 6 0 0 0-8.4 0L6 13.9a8.5 8.5 0 0 1 6-2.4z"/><path d="M12 6c3.8 0 7.3 1.5 9.9 4l-1.8 1.8A11.5 11.5 0 0 0 12 8.5a11.5 11.5 0 0 0-8.1 3.3L2.1 10A14 14 0 0 1 12 6z"/></symbol>
-  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 1.5a7 7 0 0 1 4 12.8V17H8v-2.7A7 7 0 0 1 12 1.5z"/><path d="M8.5 18.5h7V20a2.5 2.5 0 0 1-2.5 2.5h-2A2.5 2.5 0 0 1 8.5 20z"/></symbol>
-  <symbol id="i-ferry" viewBox="0 0 24 24"><path d="M11 1h2v3h4v5.2l3 1.1L18 17H6L4 10.3l3-1.1V4h4zM9 6v2.5l3-1.1 3 1.1V6z"/><path d="M1 20c2.75 0 2.75-1.5 5.5-1.5S9.25 20 12 20s2.75-1.5 5.5-1.5S20.25 20 23 20v2.5c-2.75 0-2.75-1.5-5.5-1.5S14.75 22.5 12 22.5 9.25 21 6.5 21 3.75 22.5 1 22.5z"/></symbol>
-  <symbol id="i-weather" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M8 21a5 5 0 0 1 .6-10 6 6 0 0 1 11.2 2.3A4 4 0 0 1 19 21z"/></symbol>
-  <symbol id="i-fork" viewBox="0 0 24 24"><path d="M5 2h1.8v6H8V2h1.8v6H11V2h1.8v7.5A3.5 3.5 0 0 1 10 13v9H7.8v-9A3.5 3.5 0 0 1 5 9.5zm10.5 0H17a2 2 0 0 1 2 2v18h-2.2v-7H14V6.5A4.5 4.5 0 0 1 15.5 2z"/></symbol>
-  <symbol id="i-cal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 6v10h16V10z"/><path d="M7 2h2v4H7zm8 0h2v4h-2zM6 12h3v3H6zm5 0h3v3h-3z"/></symbol>
-  <symbol id="i-map" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5l6-3 8 3 6-3v17l-6 3-8-3-6 3zM7.25 4.2v13.6h1.5V4.2zm8 2.2v13.6h1.5V6.4z"/></symbol>
-  <symbol id="i-train" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zM6 6v5h12V6zm2 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/><path d="M8 18h2l-2 4H6zm6 0h2l2 4h-2z"/></symbol>
-  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M9 2h6v2H9zM4 5h16v2H4zm2 3h12l-1 14H7z"/></symbol>
-  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="8" cy="7" r="3.5"/><circle cx="16.5" cy="8" r="3"/><path d="M1 20c0-3.9 3.1-7 7-7s7 3.1 7 7z"/><path d="M14.6 13.2c.6-.1 1.2-.2 1.9-.2 3.6 0 6.5 2.9 6.5 6.5v.5h-6.4c0-2.6-.7-5-2-6.8z"/></symbol>
-  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M3 4h5v5H3zm8 1h10v3H11zM3 15h5v5H3zm8 1h10v3H11z"/></symbol>
-  <symbol id="i-poll" viewBox="0 0 24 24"><path d="M3 13h4v8H3zm7-9h4v17h-4zm7 5h4v12h-4z"/></symbol>
-  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 1 6 6v5l2 3v1H4v-1l2-3V8a6 6 0 0 1 6-6zm-2.5 17h5a2.5 2.5 0 0 1-5 0z"/></symbol>
-  <symbol id="i-info" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 8v7h2v-7zm0-4v2h2V6z"/></symbol>
-  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V21h3v2H8v-2h3v-3.1A7 7 0 0 1 5 11z"/></symbol>
-  <symbol id="i-waveform" viewBox="0 0 24 24"><path d="M11 2h2v20h-2zM7 6h2v12H7zm8 0h2v12h-2zM3 10h2v4H3zm16 0h2v4h-2z"/></symbol>
-  <symbol id="i-note" viewBox="0 0 24 24"><path d="M3 5h18v2.5H3zm0 5.5h18V13H3zM3 16h12v2.5H3z"/></symbol>
-  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.6 13.4a4 4 0 0 0 5.7 0l3.5-3.5a4 4 0 0 0-5.7-5.7l-1.2 1.2 1.4 1.4 1.2-1.2a2 2 0 0 1 2.9 2.9l-3.5 3.5a2 2 0 0 1-2.9 0z"/><path d="M13.4 10.6a4 4 0 0 0-5.7 0l-3.5 3.5a4 4 0 0 0 5.7 5.7l1.2-1.2-1.4-1.4-1.2 1.2a2 2 0 0 1-2.9-2.9l3.5-3.5a2 2 0 0 1 2.9 0z"/></symbol>
-  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M2 11h20a10 10 0 0 1-6 9.2V22H8v-1.8A10 10 0 0 1 2 11z"/><path d="M15.2 9 18.5 3l1.8 1-2.8 5z"/></symbol>
-  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 20a5 5 0 0 1-.6-10 6.5 6.5 0 0 1 12.4 1.6A4.2 4.2 0 0 1 18 20z"/></symbol>
-  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M18.5 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm4.6 12.8 7-7-1.5-1.4-5.5 5.5-2.7-2.7-1.4 1.4z"/></symbol>
 </svg>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
@@ -79,134 +40,274 @@
     <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   </header>
 
+  <nav class="pg-localnav" aria-label="Porridge">
+    <div class="wrap">
+      <ul>
+        <li><a class="pg-localnav-title" href="porridge.html" aria-current="page"><img src="porridge/img/icon-64.png" alt="" width="22" height="22">Porridge</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#today">Today</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#help">Help</a></li>
+        <li class="pg-sep" aria-hidden="true"></li>
+        <li><a href="porridge/changelog.html">What's New</a></li>
+        <li><a href="porridge/privacy.html">Privacy Policy</a></li>
+        <li><a href="porridge/press/">Press Kit</a></li>
+      </ul>
+    </div>
+  </nav>
+
   <main>
-    <section class="app-hero">
-      <div class="wrap app-hero-grid">
-        <div>
-          <div class="app-title">
-            <div>
-              <span class="kicker">Notes &amp; meetings · iPhone, iPad, Mac</span>
-              <h1>porridge</h1>
-            </div>
-          </div>
-          <p class="app-claim">Notes, meetings and dictation, transcribed on your device</p>
-          <p class="lead">Porridge records what is said in a meeting, writes it down with speaker names and turns it into a summary with tasks. Notes, saved links and bowls live in one quiet list.</p>
-          <div class="store-btns">
-            <a class="store-btn accent" href="https://testflight.apple.com/join/n4TkBTJA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Join the beta on</small>TestFlight</span></a>
-            <a class="store-btn dark" href="https://github.com/1letzgo/porridge" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
-          </div>
-          <ul class="badges"><li>On-device transcription</li><li>Works offline</li><li>iCloud sync</li><li>iPhone, iPad and Mac</li></ul>
-        </div>
-        <div class="hero-mark" aria-hidden="true">
-          <span class="blob b1"></span>
-          <span class="blob b2"></span>
-          <img src="icons/porridge.png" alt="" width="512" height="512">
-        </div>
-      </div>
-    </section>
-
-    <section class="app-intro">
+    <!-- HERO -->
+    <section class="pg-hero">
       <div class="wrap">
-        <p class="intro-text reveal">Speech recognition runs on your device and summaries can too, so a recording does not have to leave it. Models download once and then work offline.</p>
+        <img class="pg-icon" src="porridge/img/icon-512.png" alt="Porridge app icon" width="512" height="512">
+        <h1>Every meeting written down.<br>Right on your device.</h1>
+        <p class="lead">Porridge records your meetings, tells the speakers apart and turns them into a summary with tasks. Dictate into any app on your Mac, and keep notes, links and to-dos next to your calendar – on iPhone, iPad and Mac.</p>
+        <div class="store-btns">
+          <a class="store-btn accent" href="https://testflight.apple.com/join/n4TkBTJA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Join the free beta on</small>TestFlight</span></a>
+          <a class="store-btn white" href="#features"><span><small>Porridge</small>See what it does</span></a>
+        </div>
+        <p class="pg-meta">iPhone and iPad with iOS 18 · Mac with macOS 15 · One TestFlight link for all three</p>
+
+        <div class="pg-shots">
+          <div class="pg-phone"><img src="porridge/img/today.png" alt="Today: appointments, to-dos and a week strip"></div>
+          <div class="pg-phone big"><img src="porridge/img/transcript.png" alt="A meeting transcript with speakers"></div>
+          <div class="pg-phone"><img src="porridge/img/summary.png" alt="A meeting summary with key points, decisions and tasks"></div>
+        </div>
+
+        <div class="pg-works">Works with
+          <span>Apple Calendar</span><span>Apple Reminders</span><span>CalDAV (Nextcloud, Fastmail…)</span><span>iCloud</span><span>Apple Intelligence</span><span>Shortcuts &amp; Widgets</span>
+        </div>
       </div>
-      <div class="rail" tabindex="0" aria-label="porridge screenshots"><figure class="phone-shot"><img src="screenshots/porridge/01-home.png" alt="Porridge home list with bowls, to-dos and meetings" width="598" height="1300" loading="lazy"><figcaption>Home</figcaption></figure><figure class="phone-shot"><img src="screenshots/porridge/02-summary.png" alt="A meeting with its summary, key points and tasks" width="598" height="1300" loading="lazy"><figcaption>Summary</figcaption></figure><figure class="phone-shot"><img src="screenshots/porridge/03-transcript.png" alt="A transcript with one bubble per speaker" width="598" height="1300" loading="lazy"><figcaption>Transcript</figcaption></figure><figure class="phone-shot"><img src="screenshots/porridge/04-search.png" alt="Search across notes, transcripts and summaries" width="598" height="1300" loading="lazy"><figcaption>Search</figcaption></figure><figure class="phone-shot"><img src="screenshots/porridge/05-dark.png" alt="Porridge in dark mode" width="598" height="1300" loading="lazy"><figcaption>Dark mode</figcaption></figure></div>
     </section>
 
+    <!-- MEETINGS -->
+    <section id="features">
+      <div class="wrap pg-row">
+        <div class="pg-text">
+          <span class="kicker">Meetings</span>
+          <h2>Who said what. Without typing a word.</h2>
+          <p>Press record and Porridge writes the meeting down as it happens, with a name next to every line. It recognises voices it has learned, and offers the people invited to the calendar appointment as speaker names.</p>
+          <ul>
+            <li>On the Mac, your microphone and the call's sound are recorded apart – Zoom, Meet or Teams – so your words and the others' are told apart and the loudspeaker's echo is left out.</li>
+            <li>A live transcript shows the speakers as chat bubbles while you record.</li>
+            <li>Porridge can remind you shortly before a meeting so you can start recording.</li>
+            <li>Write quick notes while a meeting records; pause for a phone call and carry on.</li>
+          </ul>
+        </div>
+        <div class="pg-visual">
+          <div class="pg-phone big"><img src="porridge/img/transcript.png" alt="Transcript with three speakers" loading="lazy"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARIES -->
+    <section class="pg-alt">
+      <div class="wrap pg-row flip">
+        <div class="pg-text">
+          <span class="kicker">Summaries</span>
+          <h2>From the spoken word to the ticked-off task.</h2>
+          <p>Pick a template each time – General, One-on-One, Customer Call, Lecture or your own – and get key points, decisions and tasks. Tasks stay in the summary, where you can tick them off, and become to-dos only when you tap them.</p>
+          <ul>
+            <li>Summaries grow with the length of the meeting.</li>
+            <li>Appointments mentioned in a meeting can go into your calendar – only after you confirm them.</li>
+            <li>Switch the model for a single meeting when you summarise it.</li>
+          </ul>
+        </div>
+        <div class="pg-visual">
+          <div class="pg-phone big"><img src="porridge/img/summary.png" alt="Summary with key points, decisions and tasks" loading="lazy"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DICTATION -->
+    <section>
+      <div class="wrap pg-row">
+        <div class="pg-text">
+          <span class="kicker">Dictation on the Mac</span>
+          <h2>Hold a key. Talk. It types into any app.</h2>
+          <p>Porridge's dictation works everywhere on your Mac – in Mail, Slack, your editor or a browser. Hold the right <span class="pg-keycap">⌥</span> key, speak, let go, and the text appears where your cursor is. Prefer press-to-start? Switch the mode, or pick another key in Settings.</p>
+          <p>On iPhone and iPad, dictate straight into any note.</p>
+        </div>
+        <div class="pg-visual">
+          <div class="placeholder mac"><b>Screenshot needed: Mac dictation</b>Dictation overlay while typing into another app (e.g. Mail or Notes), right&nbsp;⌥ held.<br><span class="todo">[TODO: Daniel – Mac screenshot or 5-second clip]</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI CHOICE -->
+    <section class="pg-alt">
+      <div class="wrap pg-row flip">
+        <div class="pg-text">
+          <span class="kicker">Your AI, your choice</span>
+          <h2>Local models, or your own key.</h2>
+          <p>Speech recognition and speaker detection always run on your device. Summaries can, too: Porridge recommends a model that suits your device's memory. Models download once and then work offline.</p>
+          <p>Want a bigger model? Add your own API key for a cloud provider or point Porridge at a server on your own network. On-device and cloud models sit in one list – pick a default and switch per meeting.</p>
+        </div>
+        <div class="pg-visual">
+          <div class="pg-modelcard">
+            <h4>Speech</h4>
+            <div class="pg-mrow"><span>Parakeet TDT v3 · 25 European languages</span><span class="pg-tag local">On device</span></div>
+            <div class="pg-mrow"><span>Whisper Large v3 Turbo · 99 languages</span><span class="pg-tag local">On device</span></div>
+            <div class="pg-mrow"><span>Apple Speech</span><span class="pg-tag local">On device</span></div>
+            <h4>Summaries &amp; Ask</h4>
+            <div class="pg-mrow"><span>Nemotron 3.5 Bolt · Qwen3 4B · Qwen3 1.7B</span><span class="pg-tag local">On device</span></div>
+            <div class="pg-mrow"><span>Apple Intelligence</span><span class="pg-tag local">On device</span></div>
+            <div class="pg-mrow"><span>OpenRouter, OpenAI, Anthropic, Google, Mistral, Groq or a compatible server</span><span class="pg-tag key">Your key</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TODAY -->
+    <section id="today">
+      <div class="wrap pg-row">
+        <div class="pg-text">
+          <span class="kicker">Today, Calendar &amp; Reminders</span>
+          <h2>Your day, your meetings, your to-dos. One screen.</h2>
+          <p>Today shows your appointments and the to-dos that are due, with a week strip that pulls down into the month. The meeting that's on now is marked, with a record button right beside it.</p>
+          <ul>
+            <li>Reads Apple Calendar and CalDAV calendars; hide any calendar you don't want to see.</li>
+            <li>Keep the to-dos of a bowl or the Inbox in step with a list in Apple Reminders or on a CalDAV server (Nextcloud, Fastmail…), both ways.</li>
+            <li>Recorded meetings are named after their appointment; notes can be linked to it.</li>
+            <li>To-dos with due days, repeats, subtasks and a reminder at a time you choose.</li>
+          </ul>
+        </div>
+        <div class="pg-visual">
+          <div class="pg-phone"><img src="porridge/img/today.png" alt="Today with appointments and to-dos" loading="lazy"></div>
+          <div class="placeholder phoneph"><b>Screenshot needed: Month view</b>Today's week strip pulled down into the month.<br><br><b>and: Reminders sync</b>Settings › Calendars &amp; To-dos with a Reminders list chosen for a bowl.<br><span class="todo">[TODO: Daniel – 2 iPhone screenshots]</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTES & BOWLS -->
+    <section class="pg-alt">
+      <div class="wrap pg-row flip">
+        <div class="pg-text">
+          <span class="kicker">Notes, links and bowls</span>
+          <h2>Everything in one quiet place.</h2>
+          <p>Notes with headings, lists, checklists and tables, stored as Markdown. Share a web page to Porridge to save its text and summarise it, or scan a letter with the camera. Everything new lands in the Inbox until you file it into a bowl – one bowl per topic.</p>
+          <ul>
+            <li><b>Search &amp; Ask:</b> find anything in notes, transcripts, summaries and saved pages – or ask a question and get an answer with sources.</li>
+            <li><b>Recipes:</b> saved searches that gather entries from every bowl, like open to-dos.</li>
+            <li><b>Shared bowls:</b> share a bowl with other iCloud users.</li>
+          </ul>
+        </div>
+        <div class="pg-visual">
+          <div class="pg-phone"><img src="porridge/img/home.png" alt="Home list with bowls and notes" loading="lazy"></div>
+          <div class="pg-phone"><img src="porridge/img/search.png" alt="Search across everything" loading="lazy"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEVICES -->
+    <section>
+      <div class="wrap pg-row">
+        <div class="pg-text">
+          <span class="kicker">iPhone, iPad and Mac</span>
+          <h2>Made for each of your devices.</h2>
+          <p>A native app on every device: a Mac app with a sidebar, a menu bar microphone and keyboard shortcuts throughout; an iPad layout with a sidebar and keyboard shortcuts; and an iPhone app with widgets, a Live Activity while you record, and App Shortcuts. iCloud keeps your notes, bowls and transcripts on all of them.</p>
+        </div>
+        <div class="pg-visual">
+          <div class="placeholder mac"><b>Screenshot needed: Mac + iPad</b>Mac main window (Today in two columns) and the iPad in landscape with sidebar.<br><span class="todo">[TODO: Daniel – 1 Mac, 1 iPad screenshot]</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRID -->
+    <section class="pg-alt">
+      <div class="wrap">
+        <span class="kicker">And more</span>
+        <h2>Everything for meetings and notes. Nothing you don't need.</h2>
+        <div class="pg-grid">
+          <div class="pg-card"><div class="pg-dot pg-d-navy" aria-hidden="true">🎙️</div><h3>Known voices</h3><p>Porridge learns the voices of people you name and recognises them next time.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-sky" aria-hidden="true">🧩</div><h3>Summary templates</h3><p>General, One-on-One, Customer Call, Lecture – or write your own.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-green" aria-hidden="true">✅</div><h3>To-dos</h3><p>Due days, repeats, subtasks and reminders. Suggested to-dos from meetings, taken on with one tap.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-orange" aria-hidden="true">⌨️</div><h3>Dictation anywhere</h3><p>A global shortcut on the Mac types into whatever app you are using.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-navy" aria-hidden="true">📝</div><h3>Markdown notes</h3><p>Headings, lists, checklists, tables and code, plus note templates and links between entries.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-sky" aria-hidden="true">🔗</div><h3>Save links</h3><p>Share a web page to Porridge to keep its text and summarise it.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-green" aria-hidden="true">📄</div><h3>Scan documents</h3><p>Scan letters and receipts with the camera; their text is read on your device.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-orange" aria-hidden="true">🥣</div><h3>Bowls &amp; Inbox</h3><p>One bowl per topic. New things wait in the Inbox, with a suggested bowl to file them.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-navy" aria-hidden="true">🔎</div><h3>Search &amp; Ask</h3><p>One field searches everything, or asks a question about your notes with sources.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-sky" aria-hidden="true">👥</div><h3>Shared bowls</h3><p>Share a bowl with other iCloud users, with view-only people if you like.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-green" aria-hidden="true">📱</div><h3>Widgets &amp; Shortcuts</h3><p>Today and to-do widgets, Lock Screen counts, App Shortcuts and a Live Activity while recording.</p></div>
+          <div class="pg-card"><div class="pg-dot pg-d-orange" aria-hidden="true">🌍</div><h3>Eight languages</h3><p>English, German, French, Spanish, Italian, Dutch, Portuguese and Polish.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRIVACY -->
+    <section class="band-dark" id="privacy">
+      <div class="wrap">
+        <span class="kicker">Privacy</span>
+        <h2>Your recordings stay yours.</h2>
+        <p class="pg-lead">Porridge has no account, no analytics and no servers of its own. Speech recognition and speaker detection run on your device, and summaries can too.</p>
+        <div class="pg-grid">
+          <div class="pg-card"><h3>On-device speech</h3><p>Parakeet, Whisper or Apple's speech recognition – all on your device. Models download once, then work offline.</p></div>
+          <div class="pg-card"><h3>Audio never syncs</h3><p>Recordings are deleted once they are transcribed, unless you turn on Keep Audio – then they stay on that device only.</p></div>
+          <div class="pg-card"><h3>Your own iCloud</h3><p>With iCloud Sync on, notes, bowls, transcripts and attachments are kept in your private iCloud. You can turn it off.</p></div>
+          <div class="pg-card"><h3>Cloud only if you choose</h3><p>Text goes to a cloud AI provider only if you add one with your own key – and then only the text it works on.</p></div>
+          <div class="pg-card"><h3>Calendar and Reminders</h3><p>Read on your device. Porridge changes them only when you edit, add or confirm something.</p></div>
+          <div class="pg-card"><h3>Open code</h3><p>The source code is public on <a href="https://github.com/1letzgo/porridge" target="_blank" rel="noopener noreferrer">GitHub</a>. <span class="todo">[TODO: licence?]</span></p></div>
+        </div>
+        <p style="margin-top:1.6rem"><a href="porridge/privacy.html">Read the privacy policy →</a></p>
+      </div>
+    </section>
+
+    <!-- REQUIREMENTS -->
     <section>
       <div class="wrap">
-        <div class="section-head reveal">
-          <span class="kicker">What it does</span>
-          <h2>From the spoken word to the ticked-off task</h2>
-        </div>
-      <div class="features">
-        <article class="feature reveal" style="--c: var(--blau)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-waveform"/></svg>
-          <h3>Meetings</h3>
-          <p>Record a meeting and get a transcript with speakers. Porridge recognizes voices it has learned. On the Mac, your microphone and the call’s sound are recorded apart, so your words and the others’ are told apart and the loudspeaker’s echo is left out.</p>
-        </article>
-        <article class="feature reveal" style="--c: var(--gruen)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-check"/></svg>
-          <h3>Summaries with templates</h3>
-          <p>Choose General, One-on-One, Customer Call, Lecture or your own template each time. Tasks stay in the summary, where you can tick them off.</p>
-        </article>
-        <article class="feature reveal" style="--c: var(--lila)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-sparkle"/></svg>
-          <h3>Your choice of model</h3>
-          <p>On-device models and cloud models with your own key sit in one list. Pick a default, and switch for a single meeting when you summarize it.</p>
-        </article>
-        <article class="feature reveal" style="--c: var(--rot)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-mic"/></svg>
-          <h3>Dictation</h3>
-          <p>Dictate into any note. On the Mac, a global shortcut types into whatever app you are using.</p>
-        </article>
-        <article class="feature reveal" style="--c: var(--rot)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-note"/></svg>
-          <h3>Notes</h3>
-          <p>Headings, lists and checklists as you type, stored as Markdown.</p>
-        </article>
-        <article class="feature reveal" style="--c: var(--gelb)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-link"/></svg>
-          <h3>Links</h3>
-          <p>Share a page to Porridge to save its text and summarize it.</p>
-        </article>
-        <article class="feature reveal" style="--c: var(--lila)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-bowl"/></svg>
-          <h3>Bowls</h3>
-          <p>Keep notes, meetings and links together, with pinned bowls at the top.</p>
-        </article>
-        <article class="feature reveal" style="--c: var(--blau)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-search"/></svg>
-          <h3>Search</h3>
-          <p>Search notes, transcripts, summaries and saved pages, narrowed by kind or tag.</p>
-        </article>
-      </div>
+        <h2>Requirements</h2>
+        <dl class="pg-req">
+          <div><dt>iPhone &amp; iPad</dt><dd>iOS 18 or later</dd></div>
+          <div><dt>Mac</dt><dd>macOS 15 or later <span class="todo">[TODO: Apple silicon only?]</span></dd></div>
+          <div><dt>Beta</dt><dd>Free through TestFlight – one link for all three</dd></div>
+          <div><dt>Sync</dt><dd>An iCloud account (optional)</dd></div>
+          <div><dt>Apple Speech &amp; Apple Intelligence</dt><dd>Newer system versions and supported devices (optional) <span class="todo">[TODO: exact versions]</span></dd></div>
+          <div><dt>Cloud models</dt><dd>Your own API key (optional)</dd></div>
+        </dl>
       </div>
     </section>
 
-    <section class="band-dark">
+    <!-- FAQ -->
+    <section class="pg-alt" id="faq">
+      <div class="wrap pg-faq">
+        <h2>Questions &amp; answers</h2>
+        <details><summary>Does my audio leave my device?</summary><p>No. Speech recognition and speaker detection run on your device, and recordings are never synced through iCloud. Once a recording is transcribed it is deleted, unless you turn on Settings › Recording › Keep Audio – then it stays on that device only.</p></details>
+        <details><summary>Do I need an account or an API key?</summary><p>No. Porridge works without an account and with on-device models. An API key is only needed if you want to use a cloud model from a provider such as OpenAI, Anthropic, Google, Mistral, Groq or OpenRouter.</p></details>
+        <details><summary>How does Porridge know who is speaking?</summary><p>Speaker detection (pyannote) runs on your device and tells voices apart. Name a speaker once and Porridge recognises the voice next time. If the meeting has a calendar appointment, the people invited are offered as names. On the Mac, your microphone and the call's sound are recorded apart, which keeps you and the others separate.</p></details>
+        <details><summary>Which languages does it understand?</summary><p>Parakeet covers 25 European languages, Whisper Large v3 Turbo 99 languages, and Apple's speech recognition the languages your device supports. The app itself is in English, German, French, Spanish, Italian, Dutch, Portuguese and Polish.</p></details>
+        <details><summary>How do I dictate into other apps on my Mac?</summary><p>Hold the right ⌥ key, speak and let go – the text is typed where your cursor is. You can choose another key, or press once to start and again to stop, in Settings. The Mac asks once for permission to paste into other apps.</p></details>
+        <details><summary>Does it work with my calendars and Reminders?</summary><p>Yes. Today shows Apple Calendar and CalDAV calendars. In Settings › Calendars &amp; To-dos you can link a bowl or the Inbox to a list in Apple Reminders or on a CalDAV server, and its to-dos stay in step both ways.</p></details>
+        <details><summary>Is the beta free?</summary><p>Yes. The beta on TestFlight is free, with one link for iPhone, iPad and Mac.</p></details>
+        <details><summary>Can I get my data out?</summary><p>Yes. Porridge has a full export, and meetings can be exported on their own. <span class="todo">[TODO: name formats]</span></p></details>
+        <details><summary>Can I use Porridge with Claude Desktop or other AI tools?</summary><p>The Mac app has a local MCP server (off by default, Settings › MCP Server). It runs only on your Mac, protected by a token.</p></details>
+        <details><summary>How do I send feedback?</summary><p>Use TestFlight's screenshot and feedback function, write us an email, or join the Discord.</p></details>
+      </div>
+    </section>
+
+    <!-- HELP -->
+    <section class="pg-help" id="help">
       <div class="wrap">
-        <div class="section-head reveal">
-          <span class="kicker">On your device</span>
-          <h2>Your recordings stay yours</h2>
-          <p>Recordings leave the device only through your own iCloud sync.</p>
+        <h2>Still need help?</h2>
+        <p>Questions, ideas or something not working? We read every message.</p>
+        <div class="pg-links">
+          <a class="btn pg-ghost" href="mailto:stashy@letzgo.me">stashy@letzgo.me</a>
+          <a class="btn pg-ghost" href="https://discord.gg/DMxEFaVzUM" target="_blank" rel="noopener noreferrer">Discord</a>
+          <a class="btn pg-ghost" href="https://github.com/1letzgo/porridge/issues" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
-      <div class="features features-dark">
-        <article class="feature feature-wide reveal" style="--c: var(--rot)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-shield"/></svg>
-          <h3>Runs locally</h3>
-          <ul><li><strong>Speech:</strong> Parakeet TDT v3 for 25 European languages, and Apple Speech</li><li><strong>Speakers:</strong> pyannote tells who is talking</li><li><strong>Summaries:</strong> Nemotron 3.5 Bolt, Qwen3 4B or Qwen3 1.7B, recommended to suit your device, and Apple Intelligence</li><li><strong>Optional:</strong> your own key for OpenRouter, OpenAI, Anthropic, Google, Mistral, Groq or a compatible server</li></ul>
-        </article>
-        <article class="feature reveal" style="--c: var(--gruen)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-cloud"/></svg>
-          <h3>Sync</h3>
-          <p>iCloud across your iPhone, iPad and Mac, recordings and attachments included. It can be turned off in Settings.</p>
-        </article>
-        <article class="feature reveal" style="--c: var(--gelb)">
-          <svg class="f-ico" aria-hidden="true"><use href="#i-info"/></svg>
-          <h3>Requirements</h3>
-          <p>iOS 18 on iPhone and iPad, macOS 15 on the Mac. Porridge is in beta: one TestFlight link covers all three.</p>
-        </article>
-      </div>
+        <p class="pg-small"><span class="todo">[TODO: confirm support address – a porridge-specific one?]</span> <span class="todo">[TODO: Help Centre page with step-by-step guides?]</span></p>
+        <div class="store-btns">
+          <a class="store-btn accent" href="https://testflight.apple.com/join/n4TkBTJA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Join the free beta on</small>TestFlight</span></a>
+          <a class="store-btn dark" href="https://github.com/1letzgo/porridge" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
+        </div>
       </div>
     </section>
-
-    <div class="wrap">
-      <div class="cta reveal">
-        <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        <div>
-          <h2>Try porridge</h2>
-          <p>Free in the TestFlight beta for iPhone, iPad and Mac. Questions, bugs or ideas: write to <a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a>.</p>
-        </div>
-        <div class="store-btns store-btns-col">
-          <a class="store-btn light" href="https://testflight.apple.com/join/n4TkBTJA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Join the beta on</small>TestFlight</span></a>
-          <a class="store-btn white" href="https://github.com/1letzgo/porridge" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
-        </div>
-      </div>
-    </div>
   </main>
 
   <footer class="site-footer">
-    <div class="wrap footer-grid">
+    <div class="wrap footer-grid pg-footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
         <p>Small, native apps – no ads, no tracking.</p>
@@ -222,6 +323,16 @@
           <li><a href="spoog.html">spoog</a></li>
           <li><a href="wooge.html">wooge</a></li>
           <li><a href="stede.html">stede</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Porridge</h4>
+        <ul>
+          <li><a href="porridge/changelog.html">What's New</a></li>
+          <li><a href="porridge/privacy.html">Privacy Policy</a></li>
+          <li><a href="porridge/press/">Press Kit</a></li>
+          <li><a href="https://github.com/1letzgo/porridge">Source on GitHub</a></li>
+          <li><a href="https://testflight.apple.com/join/n4TkBTJA">TestFlight beta</a></li>
         </ul>
       </div>
       <div>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What's New – Porridge · KommSchon</title>
+  <meta name="description" content="What changed in each Porridge beta for iPhone, iPad and Mac.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="img/icon-64.png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="porridge.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <!-- Built from the commit history of github.com/1letzgo/porridge (802 commits, 30 Oct – 7 Dec 2026).
+       The repo has no tags or GitHub releases for the TestFlight period; build numbers and dates come from the
+       "TestFlight iOS build N" commits (Berlin time). They show when a build was prepared, not necessarily when
+       it reached testers. -->
+</head>
+<body style="--a: var(--rot)">
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html" aria-label="KommSchon – home">
+        <span>kommschon</span>
+      </a>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span></button>
+      <ul class="nav" id="nav">
+        <li><a class="nav-home" href="../index.html">Home</a></li>
+        <li><a href="../porridge.html" aria-current="page"><img src="../icons/porridge.png" alt="" width="26" height="26">porridge</a></li>
+        <li><a href="../stashy.html"><img src="../icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
+        <li><a href="../abstand.html"><img src="../icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
+        <li><a href="../tasmoty.html"><img src="../icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
+        <li><a href="../loog.html"><img src="../icons/loog.png" alt="" width="26" height="26">loog</a></li>
+        <li><a href="../spoog.html"><img src="../icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
+        <li><a href="../wooge.html"><img src="../icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
+        <li><a href="../stede.html"><img src="../icons/stede.png" alt="" width="26" height="26">stede</a></li>
+        <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
+      </ul>
+    </div>
+    <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <nav class="pg-localnav" aria-label="Porridge">
+    <div class="wrap">
+      <ul>
+        <li><a class="pg-localnav-title" href="../porridge.html"><img src="img/icon-64.png" alt="" width="22" height="22">Porridge</a></li>
+        <li><a href="../porridge.html#features">Features</a></li>
+        <li><a href="../porridge.html#faq">FAQ</a></li>
+        <li><a href="../porridge.html#help">Help</a></li>
+        <li class="pg-sep" aria-hidden="true"></li>
+        <li><a href="changelog.html" aria-current="page">What's New</a></li>
+        <li><a href="privacy.html">Privacy Policy</a></li>
+        <li><a href="press/">Press Kit</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <img class="page-icon" src="img/icon-512.png" alt="" width="96" height="96">
+        <span class="kicker">Porridge · Changelog</span>
+        <h1>What's New</h1>
+        <p class="lead">What changed in each Porridge beta. Porridge is in public beta on TestFlight – one link for iPhone, iPad and Mac.</p>
+        <p class="pg-draft-note">Built from the repo's commit history. <span class="todo">[TODO: check build numbers/dates against App Store Connect]</span></p>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="prose prose-card">
+        <div class="pg-release">
+          <h2>Builds 155–157 <span class="pg-date">5–7 December 2026</span> <span class="pg-pill">Latest</span></h2>
+          <h3>New</h3>
+          <ul>
+            <li><b>A fresh look for Today.</b> A pale blue week bar, the appointment that's on now marked with a green "Now" pill, and a microphone right beside it to record. On the Mac, Today uses two columns when the window is wide enough.</li>
+            <li><b>Week and month.</b> Pull Today's week strip down to see the whole month, push it up to go back to the week.</li>
+            <li><b>Today widget</b> shows the date and a Record Meeting button.</li>
+            <li><b>Longer meetings, longer summaries.</b> A summary now grows with the length of the meeting.</li>
+          </ul>
+          <h3>Improved</h3>
+          <ul>
+            <li>On the Mac, Search and Chat share one place in the sidebar; the search field left the toolbar.</li>
+            <li>Import Photo opens your photo library, Import File the file picker.</li>
+            <li>Recordings are even safer: a recording recovered after a crash keeps its safety copy until its meeting is stored, and Continue Recording finds its meeting the same way on iPhone, iPad and Mac.</li>
+          </ul>
+        </div>
+
+        <div class="pg-release">
+          <h2>Builds 152–154 <span class="pg-date">3 December 2026</span></h2>
+          <h3>New</h3>
+          <ul>
+            <li><b>Eight languages.</b> Porridge now speaks English, German, French, Spanish, Italian, Dutch, Portuguese and Polish – including the words you type in search and to-dos.</li>
+            <li><b>Whisper Large v3 Turbo</b> joins Parakeet and Apple's speech recognition as a third on-device speech model, for 99 languages.</li>
+            <li><b>Recipes.</b> Saved searches are now called Recipes: each one gathers entries from every bowl, such as open to-dos or a year's invoices.</li>
+          </ul>
+          <h3>Improved</h3>
+          <ul>
+            <li>Calendars and to-dos share one area in Settings again: Calendars &amp; To-dos.</li>
+            <li>Document recognition reads Polish złoty and Brazilian real.</li>
+          </ul>
+        </div>
+
+        <div class="pg-release">
+          <h2>Builds 143–151 <span class="pg-date">30 November – 2 December 2026</span></h2>
+          <h3>New</h3>
+          <ul>
+            <li><b>To-dos with Reminders.</b> In Settings › Calendars &amp; To-dos, choose a list in Apple Reminders or on a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways.</li>
+            <li><b>CalDAV calendars</b> show on Today, and any calendar can be hidden.</li>
+            <li><b>Appointments from summaries.</b> A summary lists the appointments it finds, ready to add to your calendar.</li>
+            <li>The Today widget shows today's appointments above the to-dos, the one on now first.</li>
+            <li>On the Mac, ⌘K asks Porridge with ⌘↩ and shows the answer above the results.</li>
+          </ul>
+          <h3>Changed</h3>
+          <ul>
+            <li><b>Recordings stay on the device.</b> Recordings are no longer synced with iCloud and are deleted once they are transcribed; the transcript, speakers and summary stay on all your devices. Turn on Settings › Recording › Keep Audio to keep recordings on that device. Older recordings in iCloud go only when you say so.</li>
+          </ul>
+          <h3>Improved</h3>
+          <ul>
+            <li>Shared bowls: when two people change the same entry at once, their changes are merged instead of one overwriting the other.</li>
+          </ul>
+        </div>
+
+        <div class="pg-release">
+          <h2>Builds 133–142 <span class="pg-date">25–29 November 2026</span></h2>
+          <h3>New</h3>
+          <ul>
+            <li><b>iPad, rebuilt.</b> A sidebar with your places and bowls, a three-column layout, a menu bar and keyboard shortcuts (⌘N, ⇧⌘N, ⌘R…).</li>
+            <li><b>Live transcript with speakers.</b> While you record, the transcript appears as chat bubbles – on a Mac call, you on one side and the others on the other.</li>
+            <li><b>Today's week strip</b> and a sentence for the day; drag a to-do onto a day to move it there.</li>
+            <li><b>Smarter to-dos.</b> Type a day into a to-do's title to set its due day, get a reminder at a time you choose, see subtasks as a ring, and add or complete to-dos with Shortcuts. A Logbook lists the rounds of repeating to-dos.</li>
+            <li>Inbox entries get a suggested bowl, guessed on your device.</li>
+          </ul>
+          <h3>Improved</h3>
+          <ul>
+            <li>The editor follows the Markdown rules for bold and italic, and Undo/Redo go back one step at a time.</li>
+            <li>Appointments open with a tap and appear in their bowl.</li>
+          </ul>
+          <h3>Removed</h3>
+          <ul><li>The Plaud import.</li></ul>
+        </div>
+
+        <div class="pg-release">
+          <h2>Builds 116–132 <span class="pg-date">19–24 November 2026</span></h2>
+          <h3>New</h3>
+          <ul>
+            <li><b>A new Mac app,</b> built natively for the Mac with a sidebar, note list and toolbar. Drop files, pictures, links and text onto the window.</li>
+            <li><b>Calls on the Mac.</b> Meetings record the Mac's sound next to the microphone, so the other side of a call is in the transcript.</li>
+            <li><b>Meeting flow.</b> Alerts before meetings, the people invited offered as speaker names, and entries linked to their calendar appointment.</li>
+            <li><b>Bowls.</b> Buckets are now Bowls. Share a bowl with other iCloud users, with view-only people if you like.</li>
+            <li><b>To-dos</b> with due days, subtasks and repeats, and suggested to-dos from meetings, taken on with one button.</li>
+            <li><b>Documents.</b> Scan letters and receipts, search PDFs, and split or merge their pages.</li>
+            <li>Saved searches and similar entries, note templates, links between entries with [[, and Rewrite with AI for a selection.</li>
+            <li>Richer notes: tables, inline images and an insert menu.</li>
+            <li>Chat can propose changes, which you confirm on a card – and undo.</li>
+            <li>Mail into the Inbox, and a full export.</li>
+            <li>Widgets for to-dos and the Inbox, Lock Screen counts and App Shortcuts.</li>
+            <li>Rebindable global shortcuts, a command bar and a weekly review on the Mac.</li>
+            <li>A local MCP server in the Mac app (off by default).</li>
+            <li>Today pages through days; incoming links and files are summarised by themselves.</li>
+          </ul>
+          <h3>Changed</h3>
+          <ul><li>Sync is iCloud only.</li></ul>
+        </div>
+
+        <div class="pg-release">
+          <h2>Version 1.0 · Builds 113–114 <span class="pg-date">3–6 November 2026</span> <span class="pg-pill beta">First TestFlight</span></h2>
+          <ul>
+            <li>Porridge 1.0 arrives on TestFlight, now for the Mac too.</li>
+            <li>Write short notes while a meeting records.</li>
+            <li>Porridge recommends a summary model to suit your device's memory: Nemotron, Qwen3 4B or Qwen3 1.7B.</li>
+            <li>Meetings are kept safe: a safety copy while recording, Continue Recording, and a pause for phone calls.</li>
+            <li>Summaries no longer invent tasks, owners or due dates; new templates.</li>
+            <li>Better contrast and accessibility after a design review against Apple's guidelines.</li>
+          </ul>
+        </div>
+
+        <div class="pg-release">
+          <h2>Early versions 0.3–0.4 <span class="pg-date">30 October – 3 November 2026</span></h2>
+          <p>The first versions of Porridge for the Mac, released through GitHub: meetings with summaries, action items and decisions, search with on-device embeddings, and the first note editor.</p>
+        </div>
+
+        <p class="pg-note" style="margin-top:2.5rem">Questions about a beta? Use TestFlight's feedback function or email <span class="todo">[TODO: contact]</span>.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid pg-footer-grid">
+      <div>
+        <a class="brand" href="../index.html"><span>kommschon</span></a>
+        <p>Small, native apps – no ads, no tracking.</p>
+      </div>
+      <div>
+        <h4>Apps</h4>
+        <ul>
+          <li><a href="../porridge.html">porridge</a></li>
+          <li><a href="../stashy.html">stashy</a></li>
+          <li><a href="../abstand.html">abstand</a></li>
+          <li><a href="../tasmoty.html">tasmoty</a></li>
+          <li><a href="../loog.html">loog</a></li>
+          <li><a href="../spoog.html">spoog</a></li>
+          <li><a href="../wooge.html">wooge</a></li>
+          <li><a href="../stede.html">stede</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Porridge</h4>
+        <ul>
+          <li><a href="changelog.html">What's New</a></li>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="press/">Press Kit</a></li>
+          <li><a href="https://github.com/1letzgo/porridge">Source on GitHub</a></li>
+          <li><a href="https://testflight.apple.com/join/n4TkBTJA">TestFlight beta</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:stashy@letzgo.me">stashy@letzgo.me</a></li>
+          <li><a href="https://github.com/1letzgo">GitHub</a></li>
+          <li><a href="https://discord.gg/DMxEFaVzUM">Discord</a></li>
+          <li><a href="../impressum.html">Imprint</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>© 2026 KommSchon</span>
+      <span>No cookies, no tracking, no analytics.</span>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    var body = document.body;
+    var toggle = document.getElementById('menu-toggle');
+    toggle.addEventListener('click', function () {
+      var open = body.classList.toggle('menu-open');
+      toggle.setAttribute('aria-expanded', open);
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }
+    });
+  })();
+</script>
+</body>
+</html>
