@@ -36,12 +36,18 @@ extension UIImage {
 ///   compared again when it ends) and is not shared with loaders that start after it;
 /// - every request carries `bust=<revision>` (`busted`), so no HTTP cache or proxy between the
 ///   app and Stash can answer with the old picture. Stash ignores the parameter; the cache key
-///   drops it.
+///   drops it;
+/// - the request drops Stash's `default=true` (`busted`). Stash puts it on `image_path` of a
+///   performer without a picture, and with it serves the generated silhouette whatever is stored.
+///   Views holding such an address in a snapshot (an image's or gallery's performers: the
+///   fullscreen viewer, Feeds › Pics, the gallery header) would otherwise reload the silhouette.
 /// Kept in memory for the session, cleared on a server change.
 nonisolated final class PerformerImageRevisions: @unchecked Sendable {
     static let shared = PerformerImageRevisions()
 
     static let bustParameter = "bust"
+    /// Stash's "serve the silhouette" switch on a performer image address.
+    static let placeholderParameter = "default"
 
     private let lock = NSLock()
     /// performer id → revision of its picture (milliseconds, strictly increasing).
@@ -80,11 +86,15 @@ nonisolated final class PerformerImageRevisions: @unchecked Sendable {
         return revisions[id]
     }
 
-    /// `url` with `bust=<revision>` (an older `bust` replaced); unchanged without a revision.
+    /// `url` with `bust=<revision>` (an older `bust` replaced) and without `default`: the picture
+    /// was just set, so the silhouette switch from an older `image_path` is wrong. Unchanged
+    /// without a revision.
     func busted(_ url: URL) -> URL {
         guard let revision = revision(for: url),
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
-        var items = (components.queryItems ?? []).filter { $0.name != Self.bustParameter }
+        var items = (components.queryItems ?? []).filter {
+            $0.name != Self.bustParameter && $0.name != Self.placeholderParameter
+        }
         items.append(URLQueryItem(name: Self.bustParameter, value: String(revision)))
         components.queryItems = items
         return components.url ?? url

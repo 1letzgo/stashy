@@ -101,6 +101,30 @@ struct PerformerImageRevisionsTests {
         #expect(items.filter { $0.name == "bust" }.map(\.value) == [String(revision)])
     }
 
+    /// A performer without a picture: Stash's `image_path` is `…/image?t=…&default=true`, and with
+    /// `default=true` Stash serves the silhouette whatever is stored. The fullscreen viewer and
+    /// Feeds › Pics hold that address in their image's performers; after the change the request
+    /// must drop it, or they reload the silhouette.
+    @Test func bustedAddressDropsStashPlaceholderSwitch() throws {
+        let store = PerformerImageRevisions()
+        let placeholder = URL(string: "https://stash.example/performer/42/image?t=1700000000&default=true&width=200&apikey=k")!
+        #expect(store.busted(placeholder) == placeholder) // untouched before a change
+        let revision = store.bump(performerId: "42")
+        let busted = store.busted(placeholder)
+        let items = try #require(URLComponents(url: busted, resolvingAgainstBaseURL: false)?.queryItems)
+        #expect(!items.contains { $0.name == "default" })
+        #expect(items.first { $0.name == "width" }?.value == "200")
+        #expect(items.first { $0.name == "apikey" }?.value == "k")
+        #expect(items.filter { $0.name == "bust" }.map(\.value) == [String(revision)])
+    }
+
+    @Test func placeholderOfOtherPerformersStays() {
+        let store = PerformerImageRevisions()
+        store.bump(performerId: "42")
+        let other = URL(string: "https://stash.example/performer/7/image?t=1&default=true&width=200")!
+        #expect(store.busted(other) == other)
+    }
+
     @Test func bustedAddressReplacesAnOlderBust() throws {
         let store = PerformerImageRevisions()
         store.bump(performerId: "42")
