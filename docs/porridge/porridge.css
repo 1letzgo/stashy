@@ -92,6 +92,8 @@
 .pg-alt { background: var(--bg-2); }
 .pg-row { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(2rem, 5vw, 3.5rem); align-items: center; }
 .pg-row.flip .pg-text { order: 2; }
+.pg-row.solo { grid-template-columns: 1fr; }
+.pg-row.solo .pg-text { max-width: 46rem; }
 .pg-text h2 { margin-bottom: 1rem; }
 .pg-text p { font-size: 1.1rem; color: var(--ink-2); margin: 0 0 0.9rem; }
 .pg-text ul { padding-left: 1.25rem; color: var(--ink-2); }
@@ -160,7 +162,8 @@
 .pg-help p { color: var(--ink-2); font-size: 1.1rem; margin-top: 0.75rem; }
 .pg-help .pg-links { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-top: 1.25rem; }
 .pg-help .store-btns { justify-content: center; margin-top: 2rem; }
-.pg-help .pg-small { font-size: 0.9rem; }
+.pg-help .pg-small { font-size: 0.95rem; }
+.pg-help .pg-small a { font-weight: 700; color: var(--title); text-decoration-color: var(--sky); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 .btn.pg-ghost { background: transparent; color: var(--title); border-color: var(--title); }
 .btn.pg-ghost:hover { background: var(--hover); }

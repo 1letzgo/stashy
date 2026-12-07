@@ -66,7 +66,7 @@
         <p class="lead">Porridge records your meetings, tells the speakers apart and turns them into a summary with tasks. Dictate into any app on your Mac, and keep notes, links and to-dos next to your calendar – on iPhone, iPad and Mac.</p>
         <div class="store-btns">
           <a class="store-btn accent" href="https://testflight.apple.com/join/n4TkBTJA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Join the free beta on</small>TestFlight</span></a>
-          <a class="store-btn white" href="#features"><span><small>Porridge</small>See what it does</span></a>
+          <a class="store-btn white" href="#features"><span>See what it does</span></a>
         </div>
         <p class="pg-meta">iPhone and iPad with iOS 18 · Mac with macOS 15 · One TestFlight link for all three</p>
 
@@ -123,15 +123,12 @@
 
     <!-- DICTATION -->
     <section>
-      <div class="wrap pg-row">
+      <div class="wrap pg-row solo">
         <div class="pg-text">
           <span class="kicker">Dictation on the Mac</span>
           <h2>Hold a key. Talk. It types into any app.</h2>
           <p>Porridge's dictation works everywhere on your Mac – in Mail, Slack, your editor or a browser. Hold the right <span class="pg-keycap">⌥</span> key, speak, let go, and the text appears where your cursor is. Prefer press-to-start? Switch the mode, or pick another key in Settings.</p>
           <p>On iPhone and iPad, dictate straight into any note.</p>
-        </div>
-        <div class="pg-visual">
-          <div class="placeholder mac"><b>Screenshot needed: Mac dictation</b>Dictation overlay while typing into another app (e.g. Mail or Notes), right&nbsp;⌥ held.<br><span class="todo">[TODO: Daniel – Mac screenshot or 5-second clip]</span></div>
         </div>
       </div>
     </section>
@@ -175,9 +172,7 @@
           </ul>
         </div>
         <div class="pg-visual">
-          <div class="pg-phone"><img src="porridge/img/today.png" alt="Today with appointments and to-dos" loading="lazy"></div>
-          <div class="placeholder phoneph"><b>Screenshot needed: Month view</b>Today's week strip pulled down into the month.<br><br><b>and: Reminders sync</b>Settings › Calendars &amp; To-dos with a Reminders list chosen for a bowl.<br><span class="todo">[TODO: Daniel – 2 iPhone screenshots]</span></div>
-        </div>
+          <div class="pg-phone"><img src="porridge/img/today.png" alt="Today with appointments and to-dos" loading="lazy"></div>        </div>
       </div>
     </section>
 
@@ -210,7 +205,7 @@
           <p>A native app on every device: a Mac app with a sidebar, a menu bar microphone and keyboard shortcuts throughout; an iPad layout with a sidebar and keyboard shortcuts; and an iPhone app with widgets, a Live Activity while you record, and App Shortcuts. iCloud keeps your notes, bowls and transcripts on all of them.</p>
         </div>
         <div class="pg-visual">
-          <div class="placeholder mac"><b>Screenshot needed: Mac + iPad</b>Mac main window (Today in two columns) and the iPad in landscape with sidebar.<br><span class="todo">[TODO: Daniel – 1 Mac, 1 iPad screenshot]</span></div>
+          <div class="pg-phone"><img src="porridge/img/dark.png" alt="Porridge on iPhone in dark mode" loading="lazy"></div>
         </div>
       </div>
     </section>
@@ -249,7 +244,7 @@
           <div class="pg-card"><h3>Your own iCloud</h3><p>With iCloud Sync on, notes, bowls, transcripts and attachments are kept in your private iCloud. You can turn it off.</p></div>
           <div class="pg-card"><h3>Cloud only if you choose</h3><p>Text goes to a cloud AI provider only if you add one with your own key – and then only the text it works on.</p></div>
           <div class="pg-card"><h3>Calendar and Reminders</h3><p>Read on your device. Porridge changes them only when you edit, add or confirm something.</p></div>
-          <div class="pg-card"><h3>Open code</h3><p>The source code is public on <a href="https://github.com/1letzgo/porridge" target="_blank" rel="noopener noreferrer">GitHub</a>. <span class="todo">[TODO: licence?]</span></p></div>
+          <div class="pg-card"><h3>Open code</h3><p>The source code is public on <a href="https://github.com/1letzgo/porridge" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></div>
         </div>
         <p style="margin-top:1.6rem"><a href="porridge/privacy.html">Read the privacy policy →</a></p>
       </div>
@@ -261,10 +256,10 @@
         <h2>Requirements</h2>
         <dl class="pg-req">
           <div><dt>iPhone &amp; iPad</dt><dd>iOS 18 or later</dd></div>
-          <div><dt>Mac</dt><dd>macOS 15 or later <span class="todo">[TODO: Apple silicon only?]</span></dd></div>
+          <div><dt>Mac</dt><dd>macOS 15 or later</dd></div>
           <div><dt>Beta</dt><dd>Free through TestFlight – one link for all three</dd></div>
           <div><dt>Sync</dt><dd>An iCloud account (optional)</dd></div>
-          <div><dt>Apple Speech &amp; Apple Intelligence</dt><dd>Newer system versions and supported devices (optional) <span class="todo">[TODO: exact versions]</span></dd></div>
+          <div><dt>Apple Speech &amp; Apple Intelligence</dt><dd>Newer system versions and supported devices (optional)</dd></div>
           <div><dt>Cloud models</dt><dd>Your own API key (optional)</dd></div>
         </dl>
       </div>
@@ -281,7 +276,7 @@
         <details><summary>How do I dictate into other apps on my Mac?</summary><p>Hold the right ⌥ key, speak and let go – the text is typed where your cursor is. You can choose another key, or press once to start and again to stop, in Settings. The Mac asks once for permission to paste into other apps.</p></details>
         <details><summary>Does it work with my calendars and Reminders?</summary><p>Yes. Today shows Apple Calendar and CalDAV calendars. In Settings › Calendars &amp; To-dos you can link a bowl or the Inbox to a list in Apple Reminders or on a CalDAV server, and its to-dos stay in step both ways.</p></details>
         <details><summary>Is the beta free?</summary><p>Yes. The beta on TestFlight is free, with one link for iPhone, iPad and Mac.</p></details>
-        <details><summary>Can I get my data out?</summary><p>Yes. Porridge has a full export, and meetings can be exported on their own. <span class="todo">[TODO: name formats]</span></p></details>
+        <details><summary>Can I get my data out?</summary><p>Yes. Porridge has a full export, and meetings can be exported on their own.</p></details>
         <details><summary>Can I use Porridge with Claude Desktop or other AI tools?</summary><p>The Mac app has a local MCP server (off by default, Settings › MCP Server). It runs only on your Mac, protected by a token.</p></details>
         <details><summary>How do I send feedback?</summary><p>Use TestFlight's screenshot and feedback function, write us an email, or join the Discord.</p></details>
       </div>
@@ -293,11 +288,11 @@
         <h2>Still need help?</h2>
         <p>Questions, ideas or something not working? We read every message.</p>
         <div class="pg-links">
-          <a class="btn pg-ghost" href="mailto:stashy@letzgo.me">stashy@letzgo.me</a>
+          <a class="btn pg-ghost" href="mailto:daniel@letzgo.me">daniel@letzgo.me</a>
           <a class="btn pg-ghost" href="https://discord.gg/DMxEFaVzUM" target="_blank" rel="noopener noreferrer">Discord</a>
           <a class="btn pg-ghost" href="https://github.com/1letzgo/porridge/issues" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
-        <p class="pg-small"><span class="todo">[TODO: confirm support address – a porridge-specific one?]</span> <span class="todo">[TODO: Help Centre page with step-by-step guides?]</span></p>
+        <p class="pg-small">Or call <a href="tel:+491702888577">0170 - 28 88 577</a>. Details in the <a href="impressum.html">Imprint</a>.</p>
         <div class="store-btns">
           <a class="store-btn accent" href="https://testflight.apple.com/join/n4TkBTJA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-download"/></svg><span><small>Join the free beta on</small>TestFlight</span></a>
           <a class="store-btn dark" href="https://github.com/1letzgo/porridge" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-code"/></svg><span><small>Source on</small>GitHub</span></a>
