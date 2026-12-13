@@ -18,7 +18,10 @@ struct AddTagsSheet: View {
 
     private var currentTags: [Tag] { target.tags }
 
-    @Environment(\.stashyDismiss) var dismiss
+    /// The sheet's own dismiss, not `stashyDismiss`, which a sheet inherits from its presenter's
+    /// environment (an override set there closes the presenter's context, not this sheet). On the
+    /// Mac, Back / Save in Feeds did nothing while esc (the stack shim's own dismiss) worked.
+    @Environment(\.dismiss) var dismiss
     @ObservedObject var appearanceManager = AppearanceManager.shared
 
     @State private var allTags: [Tag] = []
