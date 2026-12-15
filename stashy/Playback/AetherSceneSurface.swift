@@ -502,23 +502,9 @@ struct AetherSceneSurface: View {
             // Opacity instead of structural insertion: a conditional `if` plus a transition
             // proved unreliable over the UIKit-hosted player view (the re-inserted controls
             // never became visible), while a plain opacity change always renders.
-            // Inline: marker jumps flank play/pause in the centre (only when the scene has
-            // markers); ±10 s lives on the double-tap regions left and right of the centre.
-            // Fullscreen keeps the picture free: play/pause and the marker jumps sit in the
-            // time bar (`timeBarTransport`), the ±skip buttons are gone, the gestures stay.
-            // The jumps wait for the first frame: while the scene loads, `markerSeconds`
-            // and the playhead settle in steps, which made the buttons blink in and out.
-            if !isFullscreen {
-                HStack(spacing: showsMarkerJumps ? centerSpacing * 0.6 : centerSpacing) {
-                    if showsMarkerJumps { markerJumpButton(forward: false, large: true) }
-                    if tabManager.showsPlayerSkipButtons { skipButton(forward: false) }
-                    playPauseGlyph
-                    if tabManager.showsPlayerSkipButtons { skipButton(forward: true) }
-                    if showsMarkerJumps { markerJumpButton(forward: true, large: true) }
-                }
-                .transaction { $0.animation = nil }
-                .autoHiding(areControlsVisible)
-            }
+            // No transport over the picture: play/pause and the marker jumps sit in their own
+            // pill right of the time bar (`timeBarTransport`), inline and fullscreen alike.
+            // ±10 s stays on the double-tap regions, hold rewinds / fast-forwards.
 
             // Top row: dismiss / expand plus the output-route capsule on the left, the volume
             // capsule on the right.
@@ -1430,7 +1416,7 @@ struct AetherSceneSurface: View {
             previewPlaceholderURL: posterURL,
             markers: markers,
             isCompact: isCompact,
-            transport: isFullscreen ? timeBarTransport : nil,
+            transport: timeBarTransport,
             onScrubChanged: { seconds in
                 // Fetches sheet + index once per scene, on the first scrub rather than on load.
                 scrubSprites?.prepare()
@@ -1449,7 +1435,7 @@ struct AetherSceneSurface: View {
         )
     }
 
-    /// Fullscreen transport in the time bar: same actions as the centre buttons inline.
+    /// Transport pill next to the time bar (inline and fullscreen).
     private var timeBarTransport: AetherTimeBarTransport {
         let previous = previousMarkerSeconds
         let next = nextMarkerSeconds
