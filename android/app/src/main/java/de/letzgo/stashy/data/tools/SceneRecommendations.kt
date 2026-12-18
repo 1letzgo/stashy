@@ -178,6 +178,11 @@ object SceneRecommendations {
     private const val KEY_ENABLED = "recommendations_enabled"
     /** Device-local, one entry per server: the last lists shown, newest first. */
     private const val LAST_PICKS_PREFIX = "recommendations_last_picks_"
+    /** Device-local, one entry per server: how often a scene stood in the Home row without being played. */
+    private const val IMPRESSIONS_PREFIX = "recommendations_impressions_"
+    private const val REMEMBERED_IMPRESSIONS = 400
+    /** Every time a scene was shown and not played costs it this share of its score, ten times at most. */
+    private const val IMPRESSION_FACTOR = 0.9
 
     val lookbackChoices = listOf(7, 14, 30, 60, 90)
     val countRange = 5..10
@@ -511,6 +516,9 @@ object SceneRecommendations {
     private class Vocabulary {
         val tagNames = HashMap<String, String>()
         val tagScenes = HashMap<String, Int>()
+        /** Scenes of each performer and studio in the library: what chance alone would have played. */
+        val performerScenes = HashMap<String, Int>()
+        val studioScenes = HashMap<String, Int>()
         var totalScenes = 0
 
         fun rarity(tagId: String): Double {
@@ -531,6 +539,9 @@ object SceneRecommendations {
         var performers = HashMap<String, Double>()
         var studios = HashMap<String, Double>()
         var tags = HashMap<String, Double>()
+        /** Performers and studios whose plays in the window were rated low on balance. */
+        var dislikedPerformers: Set<String> = emptySet()
+        var dislikedStudios: Set<String> = emptySet()
         val isEmpty get() = performers.isEmpty() && studios.isEmpty() && tags.isEmpty()
 
         /** Performers / studios: strongest = 1. Tags: share of watch weight × rarity, not scaled up. */
@@ -577,22 +588,28 @@ object SceneRecommendations {
         val vocabulary = Vocabulary()
         vocabulary.tagNames.putAll(index.tagNames)
         vocabulary.totalScenes = items.size
-        items.forEach { item -> item.tagIds.forEach { vocabulary.tagScenes.merge(it, 1, Int::plus) } }
+        items.forEach { item ->
+            item.tagIds.forEach { vocabulary.tagScenes.merge(it, 1, Int::plus) }
+            item.performers.forEach { vocabulary.performerScenes.merge(it.first, 1, Int::plus) }
+            item.studio?.let { vocabulary.studioScenes.merge(it.first, 1, Int::plus) }
+        }
 
         var seeds = items.mapNotNull { item ->
             val last = item.lastPlayedAt?.takeIf { it >= windowStart } ?: return@mapNotNull null
             seed(item, listOf(last), null, windowStart, now)
         }
-        if (seeds.isEmpty()) seeds = favoriteSeeds(items)
+        // Only plays rated low: nothing to build on, so the all-time favourites stand in.
+        if (seeds.none { it.weight > 0 }) seeds = favoriteSeeds(items)
         if (seeds.isEmpty()) return Result.success(emptyList<SceneRecommendation>() to 0)
         val recentlyPlayed = items.filter { (it.lastPlayedAt ?: Instant.EPOCH) >= windowStart }.map { it.id }.toSet()
+        forgetImpressions(recentlyPlayed)
 
         val picks = rank(items, seeds, recentlyPlayed, vocabulary, RecommendationAdjust(adjustments), now)
         val scenes = entries.associate { it.id to it.scene!! }
         val recommendations = picks.mapNotNull { pick ->
             scenes[pick.item.id]?.let { SceneRecommendation(it, pick.reason, pick.item.isUnwatched, pick.score) }
         }
-        return Result.success(recommendations to seeds.size)
+        return Result.success(recommendations to seeds.count { it.weight > 0 })
     }
 
     private fun makeProfile(seeds: List<Seed>, vocabulary: Vocabulary, adjust: RecommendationAdjust): Profile {
@@ -607,7 +624,25 @@ object SceneRecommendations {
                 profile.tags.merge(tagId, seed.weight * r * r, Double::plus)
             }
         }
-        profile.normalize(seeds.sumOf { it.weight })
+        // A seed rated low carries a negative weight: it counts against what it shows. What ends
+        // up below zero is disliked and leaves the profile.
+        profile.dislikedPerformers = profile.performers.filterValues { it < 0 }.keys.toSet()
+        profile.dislikedStudios = profile.studios.filterValues { it < 0 }.keys.toSet()
+        profile.performers.values.removeAll { it <= 0 }
+        profile.studios.values.removeAll { it <= 0 }
+        profile.tags.values.removeAll { it <= 0 }
+        val total = seeds.sumOf { max(it.weight, 0.0) }
+        // Against the base rate: a performer with 300 scenes is played often by chance alone.
+        // Watched as often as chance says counts as before, more often up to twice, less often less.
+        fun exposure(weight: Double, scenes: Int): Double {
+            if (vocabulary.totalScenes <= 0) return weight
+            val expected = total * scenes / vocabulary.totalScenes
+            val lift = (weight + 1.0) / (expected + 1.0)
+            return weight * 2 * lift / (1 + lift)
+        }
+        profile.performers.replaceAll { id, weight -> exposure(weight, vocabulary.performerScenes[id] ?: 0) }
+        profile.studios.replaceAll { id, weight -> exposure(weight, vocabulary.studioScenes[id] ?: 0) }
+        profile.normalize(total)
         adjust.boost(profile.performers, profile.studios, profile.tags)
         return profile
     }
@@ -622,7 +657,7 @@ object SceneRecommendations {
         if (profile.isEmpty) return emptyList()
         val topTags = profile.top(profile.tags, 10)
         val seenAnchor = HashSet<String>()
-        val anchors = seeds.sortedByDescending { it.weight }.filter { !adjust.hides(it.item) && seenAnchor.add(it.item.id) }
+        val anchors = seeds.filter { it.weight > 0 }.sortedByDescending { it.weight }.filter { !adjust.hides(it.item) && seenAnchor.add(it.item.id) }
             .take(if (similarWeight > 0) 6 else 0)
             .map { s ->
                 val mass = s.item.tagIds.associateWith { vocabulary.rarity(it) }
@@ -638,9 +673,13 @@ object SceneRecommendations {
         }
         // What the recent lists showed steps back, so the next one is a new list.
         val recentLists = loadRecentPicks()
+        // Shown again and again and never played: it loses ground for good, not only for the next lists.
+        val impressions = loadImpressions()
         val rotated = scored.map { item ->
             val i = recentLists.indexOfFirst { item.item.id in it }
-            if (i < 0) item else Scored(item.item, item.reason, item.score * if (i == 0) 0.3 else 0.55)
+            val shown = min(impressions[item.item.id] ?: 0, 10)
+            val factor = (if (i < 0) 1.0 else if (i == 0) 0.3 else 0.55) * IMPRESSION_FACTOR.pow(shown)
+            if (factor == 1.0) item else Scored(item.item, item.reason, item.score * factor)
         }
         return diversify(rotated)
     }
@@ -667,10 +706,13 @@ object SceneRecommendations {
         if (duration != null && duration > 0 && watched != null && watched > 0) {
             val perPlay = watched / maxOf(item.playCount, plays.size, 1)
             engagement += 0.5 * min(1.0, perPlay / duration)
+            // Started and left within the first tenth, no O count, not rated well: hardly a sign of liking.
+            if (perPlay / duration < 0.1 && item.oCounter == 0 && (item.rating ?: 0) < 60) engagement *= 0.25
         }
         item.rating?.let { rating ->
             if (rating >= 80) engagement += 0.6 * ratingWeight
-            else if (rating <= 40) engagement *= max(0.1, 1 - 0.7 * ratingWeight)
+            // Rated low: watched, but not liked. It counts against its performers, studio and tags.
+            else if (rating <= 40 && ratingWeight > 0) return Seed(item, -0.5 * recency * min(ratingWeight.toDouble(), 1.0))
         }
         return Seed(item, recency * engagement)
     }
@@ -740,7 +782,12 @@ object SceneRecommendations {
         var score = performerScore + studioScore + tagScore + relatedScore + similarScore
         if (score <= 0) return null
 
-        candidate.rating?.let { score *= 1 + ratingWeight * (it - 60) / 200.0 }
+        candidate.rating?.let { rating ->
+            // Rated low by the user: hardly ever worth suggesting.
+            score *= if (rating <= 40) max(0.1, 1 - 0.7 * ratingWeight) else 1 + ratingWeight * (rating - 60) / 200.0
+        }
+        if (candidate.performers.any { it.first in profile.dislikedPerformers }) score *= 0.5
+        if (candidate.studio?.first in profile.dislikedStudios) score *= 0.7
 
         val oCounter = candidate.oCounter
         val daysSincePlay = candidate.lastPlayedAt?.let { (now.epochSecond - it.epochSecond) / 86_400.0 } ?: Double.POSITIVE_INFINITY
@@ -838,5 +885,35 @@ object SceneRecommendations {
         if (ids.isEmpty()) return
         val lists = listOf(ids) + previous.take(REMEMBERED_LISTS - 1).map { it.toList() }
         Prefs.setString(key, de.letzgo.stashy.data.Json.encodeToString(ListSerializer(ListSerializer(String.serializer())), lists))
+        noteImpressions(ids)
+    }
+
+    // Impressions: scene id → times shown in the Home row, oldest first, as a JSON object.
+
+    private val impressionsKey: String? get() = ServerConfigManager.activeConfig?.id?.let { "$IMPRESSIONS_PREFIX$it" }
+    private val impressionsSerializer = kotlinx.serialization.builtins.MapSerializer(String.serializer(), Int.serializer())
+
+    private fun loadImpressions(): Map<String, Int> {
+        val raw = impressionsKey?.let(Prefs::string) ?: return emptyMap()
+        return runCatching { de.letzgo.stashy.data.Json.decodeFromString(impressionsSerializer, raw) }.getOrDefault(emptyMap())
+    }
+
+    private fun saveImpressions(map: Map<String, Int>) {
+        val key = impressionsKey ?: return
+        if (map.isEmpty()) Prefs.remove(key) else Prefs.setString(key, de.letzgo.stashy.data.Json.encodeToString(impressionsSerializer, map))
+    }
+
+    /** These scenes were shown once more; the most recently shown stay when the list is full. */
+    private fun noteImpressions(ids: List<String>) {
+        val map = LinkedHashMap(loadImpressions())
+        for (id in ids) map[id] = (map.remove(id) ?: 0) + 1
+        saveImpressions(map.entries.toList().takeLast(REMEMBERED_IMPRESSIONS).associate { it.key to it.value })
+    }
+
+    /** A played scene starts from zero when it comes back. */
+    private fun forgetImpressions(played: Set<String>) {
+        val map = loadImpressions()
+        if (map.keys.none { it in played }) return
+        saveImpressions(map.filterKeys { it !in played })
     }
 }

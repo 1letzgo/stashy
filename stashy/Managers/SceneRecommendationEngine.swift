@@ -658,6 +658,9 @@ final class SceneRecommendationEngine: ObservableObject {
     nonisolated private struct Vocabulary {
         var tagNames: [String: String] = [:]
         var tagScenes: [String: Int] = [:]
+        /// Scenes of each performer and studio in the library: what chance alone would have played.
+        var performerScenes: [String: Int] = [:]
+        var studioScenes: [String: Int] = [:]
         var totalScenes = 0
 
         func rarity(_ tagId: String) -> Double {
@@ -684,6 +687,9 @@ final class SceneRecommendationEngine: ObservableObject {
         var performerNames: [String: String] = [:]
         var studios: [String: Double] = [:]
         var tags: [String: Double] = [:]
+        /// Performers and studios whose plays in the window were rated low on balance.
+        var dislikedPerformers: Set<String> = []
+        var dislikedStudios: Set<String> = []
 
         var isEmpty: Bool { performers.isEmpty && studios.isEmpty && tags.isEmpty }
 
@@ -746,6 +752,9 @@ final class SceneRecommendationEngine: ObservableObject {
         let adjust: Adjust
         let sessionSeed: Int
         let recentLists: [Set<String>]
+        /// Scene id → times it stood in the Home row without being played; its key for forgetting.
+        let impressions: [String: Int]
+        let impressionsKey: String?
         let knownTagNames: [String: String]
         let pairCounts: [String: [String: Int]]
         let tagTotals: [String: Int]
@@ -780,7 +789,9 @@ final class SceneRecommendationEngine: ObservableObject {
             performerWeight: performerWeight, studioWeight: studioWeight, tagWeight: tagWeight,
             oCountWeight: oCountWeight, ratingWeight: ratingWeight, similarWeight: similarWeight,
             adjust: Adjust(adjustments), sessionSeed: Self.sessionSeed,
-            recentLists: Self.loadRecentPicks(), knownTagNames: names,
+            recentLists: Self.loadRecentPicks(),
+            impressions: Dictionary(Self.loadImpressions(key: Self.impressionsKey), uniquingKeysWith: { a, _ in a }),
+            impressionsKey: Self.impressionsKey, knownTagNames: names,
             pairCounts: stats.pairs, tagTotals: stats.totals
         )
     }
@@ -804,6 +815,8 @@ final class SceneRecommendationEngine: ObservableObject {
         vocabulary.totalScenes = items.count
         for item in items {
             for tagId in item.tagIds { vocabulary.tagScenes[tagId, default: 0] += 1 }
+            for performer in item.performers { vocabulary.performerScenes[performer.id, default: 0] += 1 }
+            if let studio = item.studio { vocabulary.studioScenes[studio.id, default: 0] += 1 }
         }
 
         var seeds = items.compactMap { item -> Seed? in
@@ -811,12 +824,14 @@ final class SceneRecommendationEngine: ObservableObject {
             return Self.seed(item, plays: [last], oStamps: nil, windowStart: windowStart, now: now, cfg: cfg)
         }
         var usedFallback = false
-        if seeds.isEmpty {
+        // Only plays rated low: nothing to build on, so the all-time favourites stand in.
+        if !seeds.contains(where: { $0.weight > 0 }) {
             seeds = Self.favoriteSeeds(from: items, cfg: cfg)
             usedFallback = true
         }
         guard !seeds.isEmpty else { return .success([], seeds: 0) }
         let recentlyPlayed = Set(items.filter { ($0.lastPlayedAt ?? .distantPast) >= windowStart }.map(\.id))
+        Self.forgetImpressions(key: cfg.impressionsKey, played: recentlyPlayed)
 
         let picks = Self.rank(items, seeds: seeds, excluding: recentlyPlayed, vocabulary: vocabulary,
                               adjust: cfg.adjust, now: now, cfg: cfg)
@@ -827,7 +842,7 @@ final class SceneRecommendationEngine: ObservableObject {
                                        isUnwatched: pick.item.isUnwatched, score: pick.score)
         }
         AppLog.debug("✨ FOR YOU: \(seeds.count) seeds\(usedFallback ? " (all-time)" : "") → \(items.count) scenes → \(recommendations.count) picks in \(String(format: "%.2f", Date().timeIntervalSince(started))) s")
-        return .success(recommendations, seeds: seeds.count)
+        return .success(recommendations, seeds: seeds.filter { $0.weight > 0 }.count)
     }
 
     nonisolated private static func makeProfile(_ seeds: [Seed], vocabulary: Vocabulary, adjust: Adjust) -> Profile {
@@ -846,7 +861,25 @@ final class SceneRecommendationEngine: ObservableObject {
                 profile.tags[tagId, default: 0] += seed.weight * r * r
             }
         }
-        profile.normalize(totalWeight: seeds.reduce(0) { $0 + $1.weight })
+        // A seed rated low carries a negative weight: it counts against what it shows. What ends
+        // up below zero is disliked and leaves the profile.
+        profile.dislikedPerformers = Set(profile.performers.filter { $0.value < 0 }.keys)
+        profile.dislikedStudios = Set(profile.studios.filter { $0.value < 0 }.keys)
+        profile.performers = profile.performers.filter { $0.value > 0 }
+        profile.studios = profile.studios.filter { $0.value > 0 }
+        profile.tags = profile.tags.filter { $0.value > 0 }
+        let total = seeds.reduce(0) { $0 + max($1.weight, 0) }
+        // Against the base rate: a performer with 300 scenes is played often by chance alone.
+        // Watched as often as chance says counts as before, more often up to twice, less often less.
+        func exposure(_ weight: Double, _ scenes: Int) -> Double {
+            guard vocabulary.totalScenes > 0 else { return weight }
+            let expected = total * Double(scenes) / Double(vocabulary.totalScenes)
+            let lift = (weight + 1) / (expected + 1)
+            return weight * 2 * lift / (1 + lift)
+        }
+        for (id, weight) in profile.performers { profile.performers[id] = exposure(weight, vocabulary.performerScenes[id] ?? 0) }
+        for (id, weight) in profile.studios { profile.studios[id] = exposure(weight, vocabulary.studioScenes[id] ?? 0) }
+        profile.normalize(totalWeight: total)
         adjust.boost(&profile)
         return profile
     }
@@ -922,6 +955,7 @@ final class SceneRecommendationEngine: ObservableObject {
         // their own factor ("Like …").
         var seenAnchor = Set<String>()
         let anchors = seeds
+            .filter { $0.weight > 0 }
             .sorted { $0.weight > $1.weight }
             .filter { !adjust.hides($0.item) && seenAnchor.insert($0.item.id).inserted }
             .prefix(cfg.similarWeight > 0 ? 6 : 0)
@@ -945,9 +979,12 @@ final class SceneRecommendationEngine: ObservableObject {
         // What the last lists showed steps back, so the next one is a new list. Not excluded:
         // in a small library a strong match may still come back.
         let recentLists = cfg.recentLists
+        // Shown again and again and never played: it loses ground for good, not only for the next lists.
         let rotated = scored.map { item -> Scored in
-            guard let index = recentLists.firstIndex(where: { $0.contains(item.item.id) }) else { return item }
-            return Scored(item: item.item, reason: item.reason, score: item.score * (index == 0 ? 0.3 : 0.55))
+            let index = recentLists.firstIndex(where: { $0.contains(item.item.id) })
+            let shown = min(cfg.impressions[item.item.id] ?? 0, 10)
+            let factor = (index == nil ? 1.0 : index == 0 ? 0.3 : 0.55) * pow(impressionFactor, Double(shown))
+            return factor == 1 ? item : Scored(item: item.item, reason: item.reason, score: item.score * factor)
         }
         let picks = Self.diversify(rotated, cfg: cfg)
         #if DEBUG
@@ -981,13 +1018,15 @@ final class SceneRecommendationEngine: ObservableObject {
         if let duration = item.duration, duration > 0, let watched = item.playDuration, watched > 0 {
             let perPlay = watched / Double(max(item.playCount, plays.count, 1))
             engagement += 0.5 * min(1, perPlay / duration)
+            // Started and left within the first tenth, no O count, not rated well: hardly a sign of liking.
+            if perPlay / duration < 0.1, item.oCounter == 0, (item.rating ?? 0) < 60 { engagement *= 0.25 }
         }
         if let rating = item.rating {
             if rating >= 80 {
                 engagement += 0.6 * cfg.ratingWeight
-            } else if rating <= 40 {
-                // Rated low: watched, but not liked.
-                engagement *= max(0.1, 1 - 0.7 * cfg.ratingWeight)
+            } else if rating <= 40, cfg.ratingWeight > 0 {
+                // Rated low: watched, but not liked. It counts against its performers, studio and tags.
+                return Seed(item: item, weight: -0.5 * recency * min(cfg.ratingWeight, 1))
             }
         }
         return Seed(item: item, weight: recency * engagement)
@@ -1078,8 +1117,11 @@ final class SceneRecommendationEngine: ObservableObject {
 
         // Quality: the user's own rating of the candidate.
         if let rating = candidate.rating {
-            score *= 1 + cfg.ratingWeight * (Double(rating) - 60) / 200
+            // Rated low by the user: hardly ever worth suggesting.
+            score *= rating <= 40 ? max(0.1, 1 - 0.7 * cfg.ratingWeight) : 1 + cfg.ratingWeight * (Double(rating) - 60) / 200
         }
+        if candidate.performers.contains(where: { profile.dislikedPerformers.contains($0.id) }) { score *= 0.5 }
+        if let studio = candidate.studio, profile.dislikedStudios.contains(studio.id) { score *= 0.7 }
 
         let daysSincePlay = candidate.lastPlayedAt.map { now.timeIntervalSince($0) / 86_400 } ?? .infinity
         var isRediscover = false
@@ -1191,6 +1233,51 @@ final class SceneRecommendationEngine: ObservableObject {
         guard let key = lastPicksKey, !ids.isEmpty else { return }
         let lists = [ids] + previous.prefix(rememberedLists - 1).map { Array($0) }
         UserDefaults.standard.set(lists, forKey: key)
+        noteImpressions(ids)
+    }
+
+    // Impressions: how often a scene stood in the Home row without being played. Device-local
+    // (`SettingsTransfer.deviceLocalPrefixes`), one list per server: [id, count], oldest first.
+
+    nonisolated private static let impressionsPrefix = "recommendations_impressions_"
+    nonisolated private static let rememberedImpressions = 400
+    /// Every time a scene was shown and not played costs it this share of its score, ten times at most.
+    nonisolated private static let impressionFactor = 0.9
+
+    private static var impressionsKey: String? {
+        ServerConfigManager.shared.activeConfig.map { "\(impressionsPrefix)\($0.id)" }
+    }
+
+    nonisolated private static func loadImpressions(key: String?) -> [(String, Int)] {
+        guard let key, let stored = UserDefaults.standard.array(forKey: key) as? [[String]] else { return [] }
+        return stored.compactMap { row in row.count == 2 ? Int(row[1]).map { (row[0], $0) } : nil }
+    }
+
+    nonisolated private static func saveImpressions(_ list: [(String, Int)], key: String) {
+        if list.isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+        } else {
+            UserDefaults.standard.set(list.map { [$0.0, String($0.1)] }, forKey: key)
+        }
+    }
+
+    /// These scenes were shown once more; the most recently shown stay when the list is full.
+    private static func noteImpressions(_ ids: [String]) {
+        guard let key = impressionsKey else { return }
+        var list = loadImpressions(key: key)
+        for id in ids {
+            let before = list.firstIndex(where: { $0.0 == id }).map { list.remove(at: $0).1 } ?? 0
+            list.append((id, before + 1))
+        }
+        saveImpressions(Array(list.suffix(rememberedImpressions)), key: key)
+    }
+
+    /// A played scene starts from zero when it comes back.
+    nonisolated private static func forgetImpressions(key: String?, played: Set<String>) {
+        guard let key else { return }
+        let list = loadImpressions(key: key)
+        guard list.contains(where: { played.contains($0.0) }) else { return }
+        saveImpressions(list.filter { !played.contains($0.0) }, key: key)
     }
 
     /// New for every build: candidate order and jitter change with it, so each list (app start,
