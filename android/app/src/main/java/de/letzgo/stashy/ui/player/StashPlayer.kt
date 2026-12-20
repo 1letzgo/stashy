@@ -175,6 +175,9 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
 
         override fun onRenderedFirstFrame() {
             watchdog?.cancel()
+            // The picture size can lag behind the first frame when a handed-over player moves to a
+            // title with another aspect ratio: take it from ExoPlayer now so the surface matches.
+            exo.videoSize.let { if (it.width > 0 && it.height > 0) videoSize = (it.width * it.pixelWidthHeightRatio).toInt() to it.height }
             if (!hasFirstFrame) { hasFirstFrame = true; hasPresentedFrame = true; onFirstFrame?.invoke() }
         }
 

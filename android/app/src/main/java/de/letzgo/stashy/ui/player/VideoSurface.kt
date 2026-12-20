@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -62,7 +63,10 @@ fun VideoSurface(
                         player.textureView = null
                     }
                 },
-                modifier = Modifier.fillMaxSize(),
+                // A player handed to the next title keeps the previous picture (and its size) in the
+                // texture until the first new frame: hide it so a different aspect ratio never shows
+                // the old video behind or under the new one.
+                modifier = Modifier.fillMaxSize().alpha(if (player.hasPresentedFrame) 1f else 0f),
             )
             if (showsBitmapSubtitles) BitmapSubtitleLayer(player.displayedBitmapCues, Modifier.fillMaxSize())
         }
