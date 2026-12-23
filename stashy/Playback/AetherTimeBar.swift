@@ -41,19 +41,35 @@ struct AetherTimeBar: View {
     var playPause: AetherTimeBarPlayPause? = nil
     /// Mute just before play / pause (Feeds); nil leaves it out.
     var mute: AetherTimeBarMute? = nil
+    /// Previous marker, play / pause, next marker as a separate pill right of the bar
+    /// (the fullscreen player);
+    /// nil leaves it out.
+    var transport: AetherTimeBarTransport? = nil
     var onScrubChanged: (Double) -> Void
     var onScrubEnded: (Double) -> Void
 
     private var barHeight: CGFloat { isCompact ? 36 : 44 }
 
     var body: some View {
+        if let transport {
+            // Fullscreen: the transport sits apart as its own pill to the right of the bar.
+            HStack(spacing: 10) {
+                scrubBar
+                transportPill(transport)
+            }
+        } else {
+            scrubBar
+        }
+    }
+
+    private var scrubBar: some View {
         let duration = max(self.duration, 0)
         let displayedTime = max(0, currentTime)
         let remaining = max(0, duration - displayedTime)
         // Labels reserve the width of the longest value the scene can show, so the track does
         // not jump when the elapsed time gains a digit (9:59 → 10:00).
         let template = AetherTimeBar.widestLabel(for: duration)
-        HStack(spacing: 12) {
+        return HStack(spacing: 12) {
             timeLabel(AetherTimeBar.formatTime(displayedTime), template: template)
 
             GeometryReader { geo in
@@ -124,6 +140,44 @@ struct AetherTimeBar: View {
         .padding(.horizontal, 16)
         .frame(height: barHeight)
         .modifier(OptionalGlass(isOn: showsGlass))
+    }
+
+    /// Trailing transport pill: the marker jumps only when the scene has markers, each greyed
+    /// out while there is no marker in its direction.
+    private func transportPill(_ transport: AetherTimeBarTransport) -> some View {
+        HStack(spacing: 2) {
+            if transport.showsMarkerJumps {
+                transportButton("backward.end.fill", size: isCompact ? 14 : 16,
+                                label: tr("previous_marker"), action: transport.previousMarker)
+            }
+            transportButton(transport.isPlaying ? "pause.fill" : "play.fill", size: isCompact ? 18 : 20,
+                            label: transport.isPlaying ? tr("action_pause") : tr("action_play"),
+                            action: transport.toggle)
+            if transport.showsMarkerJumps {
+                transportButton("forward.end.fill", size: isCompact ? 14 : 16,
+                                label: tr("next_marker"), action: transport.nextMarker)
+            }
+        }
+        .padding(.horizontal, 6)
+        .frame(height: barHeight)
+        .modifier(OptionalGlass(isOn: showsGlass))
+        .fixedSize(horizontal: true, vertical: false)
+        .transaction { $0.animation = nil }
+    }
+
+    private func transportButton(_ systemName: String, size: CGFloat, label: String,
+                                 action: (() -> Void)?) -> some View {
+        Button { action?() } label: {
+            Image(systemName: systemName)
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: isCompact ? 34 : 38, height: barHeight)
+                .contentShape(Rectangle())
+                .opacity(action == nil ? 0.4 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(action == nil)
+        .accessibilityLabel(label)
     }
 
     /// Ein kleiner Punkt pro Marker; Marker außerhalb der Laufzeit werden übersprungen.
@@ -256,6 +310,15 @@ struct AetherTimeBar: View {
 struct AetherTimeBarPlayPause {
     var isPlaying: Bool
     var toggle: () -> Void
+}
+
+/// Play / pause with the marker jumps either side; a nil jump has no marker in that direction.
+struct AetherTimeBarTransport {
+    var isPlaying: Bool
+    var toggle: () -> Void
+    var showsMarkerJumps: Bool
+    var previousMarker: (() -> Void)?
+    var nextMarker: (() -> Void)?
 }
 
 struct AetherTimeBarMute {

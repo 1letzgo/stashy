@@ -502,19 +502,9 @@ struct AetherSceneSurface: View {
             // Opacity instead of structural insertion: a conditional `if` plus a transition
             // proved unreliable over the UIKit-hosted player view (the re-inserted controls
             // never became visible), while a plain opacity change always renders.
-            // Marker jumps flank play/pause (only when the scene has markers); ±10 s lives
-            // on the double-tap regions left and right of the centre.
-            // The jumps wait for the first frame: while the scene loads, `markerSeconds`
-            // and the playhead settle in steps, which made the buttons blink in and out.
-            HStack(spacing: showsMarkerJumps ? centerSpacing * 0.6 : centerSpacing) {
-                if showsMarkerJumps { markerJumpButton(forward: false, large: true) }
-                if tabManager.showsPlayerSkipButtons { skipButton(forward: false) }
-                playPauseGlyph
-                if tabManager.showsPlayerSkipButtons { skipButton(forward: true) }
-                if showsMarkerJumps { markerJumpButton(forward: true, large: true) }
-            }
-            .transaction { $0.animation = nil }
-            .autoHiding(areControlsVisible)
+            // No transport over the picture: play/pause and the marker jumps sit in their own
+            // pill right of the time bar (`timeBarTransport`), inline and fullscreen alike.
+            // ±10 s stays on the double-tap regions, hold rewinds / fast-forwards.
 
             // Top row: dismiss / expand plus the output-route capsule on the left, the volume
             // capsule on the right.
@@ -1426,6 +1416,7 @@ struct AetherSceneSurface: View {
             previewPlaceholderURL: posterURL,
             markers: markers,
             isCompact: isCompact,
+            transport: timeBarTransport,
             onScrubChanged: { seconds in
                 // Fetches sheet + index once per scene, on the first scrub rather than on load.
                 scrubSprites?.prepare()
@@ -1442,6 +1433,29 @@ struct AetherSceneSurface: View {
                 revealControls()
             }
         )
+    }
+
+    /// Transport pill next to the time bar (inline and fullscreen).
+    private var timeBarTransport: AetherTimeBarTransport {
+        let previous = previousMarkerSeconds
+        let next = nextMarkerSeconds
+        return AetherTimeBarTransport(
+            isPlaying: showsAsPlaying,
+            toggle: {
+                HapticManager.light()
+                engine.togglePlayPause()
+                revealControls()
+            },
+            showsMarkerJumps: showsMarkerJumps,
+            previousMarker: previous.map { target in { jumpToMarker(target) } },
+            nextMarker: next.map { target in { jumpToMarker(target) } }
+        )
+    }
+
+    private func jumpToMarker(_ seconds: Double) {
+        HapticManager.light()
+        onSeek(seconds)
+        revealControls()
     }
 
     /// One decode in flight at a time; while it runs, the newest finger position is parked
