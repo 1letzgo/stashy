@@ -72,6 +72,8 @@ private struct ImagesViewBody: View {
     @State private var galleryScenes: [Scene] = []
 
     @State private var lastOpenedImageId: String?
+    /// The jump to the last opened image is for a rebuilt list only, once per view lifetime.
+    @State private var didRestoreListPosition = false
     @State private var searchText: String
     /// Settings default filter applies once per view lifetime (force = DefaultFilterChanged
     /// excepted); otherwise every appear re-applied it after the user reset to Any.
@@ -393,7 +395,11 @@ private struct ImagesViewBody: View {
                         }
                         .onAppear {
                             feedViewportFrame = viewport.frame(in: .global)
-                            if let id = lastOpenedImageId {
+                            // Coming back from an image or a pushed page the scroll view still has
+                            // its offset; scrolling here moved the feed to another place.
+                            let restoresPosition = !didRestoreListPosition
+                            didRestoreListPosition = true
+                            if restoresPosition, let id = lastOpenedImageId {
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                                     proxy.scrollTo(id, anchor: .top)
                                 }
