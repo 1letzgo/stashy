@@ -48,7 +48,7 @@ import de.letzgo.stashy.ui.detail.starsFromRating
  * iOS: `TVImageDetailView` — full-screen still image, Left/Right browse the list the grid
  * shows (its sort, filter and every loaded page), asking the grid for the next page three
  * images before the end. Back closes. An empty list offers Retry (next page, while the grid has
- * more) and Close; an image that fails to load shows an error icon (Select retries it).
+ * more) and Close; Play/Pause (or the menu) starts the slideshow; an image that fails to load shows an error icon (Select retries it).
  */
 class TvImageViewerRoute(
     private val imageId: String,
@@ -64,27 +64,12 @@ class TvImageViewerRoute(
     /** Image whose load failed (error icon), and a counter that restarts the load on Select. */
     private var failedId by mutableStateOf<String?>(null)
     private var attempt by mutableStateOf(0)
-    /** Rating / O count changes of this session, over the grid's own (immutable) list. */
-    private val overrides = androidx.compose.runtime.mutableStateMapOf<String, StashImage>()
+    private val edits = TvImageEdits()
     private var menuOpen by mutableStateOf(false)
 
-    private suspend fun changeO(image: StashImage) {
-        val base = overrides[image.id] ?: image
-        val original = base.oCounter ?: 0
-        overrides[image.id] = base.copy(oCounter = original + 1)
-        val result = DetailRepository.imageOCounter(image.id, OCounterMutation.Increment)
-        overrides[image.id] = (overrides[image.id] ?: base).copy(oCounter = result ?: original)
-        if (result == null) detailToast(tr(R.string.error_update_o_count))
-    }
-
-    private suspend fun rate(image: StashImage, stars: Int) {
-        val base = overrides[image.id] ?: image
-        val original = base.rating100
-        overrides[image.id] = base.copy(rating100 = (stars * 20).takeIf { it > 0 })
-        if (!DetailRepository.setImageRating(image.id, (stars * 20).takeIf { it > 0 })) {
-            overrides[image.id] = (overrides[image.id] ?: base).copy(rating100 = original)
-            detailToast(tr(R.string.error_save_rating))
-        }
+    /** iOS: Play/Pause in the viewer — starts here; the viewer then stays on the last image shown. */
+    private fun startSlideshow(from: String) {
+        TvNav.push(TvImageSlideshowRoute(title, images, loadMore, hasMore, from, edits) { currentId = it })
     }
 
     @Composable
@@ -113,6 +98,10 @@ class TvImageViewerRoute(
                         }
                         true
                     }
+                    AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, AndroidKeyEvent.KEYCODE_MEDIA_PLAY, AndroidKeyEvent.KEYCODE_SPACE -> {
+                        if (list.size > 1) startSlideshow(list[index].id)
+                        list.size > 1
+                    }
                     // Empty list: Up / Down move between Retry and Close.
                     AndroidKeyEvent.KEYCODE_DPAD_UP, AndroidKeyEvent.KEYCODE_DPAD_DOWN -> list.isNotEmpty()
                     else -> false
@@ -120,7 +109,7 @@ class TvImageViewerRoute(
             }.focusable(),
         ) {
             val base = list.getOrNull(index)
-            val image = base?.let { overrides[it.id] ?: it }
+            val image = base?.let { edits.current(it) }
             if (image == null) {
                 // iOS: "No images" with Retry / Close — without them the remote had nothing to focus.
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(pt(24))) {
@@ -174,8 +163,12 @@ class TvImageViewerRoute(
                     TvOptionDialog(
                         tr(R.string.rating),
                         (0..5).map { TvOption(it, if (it == 0) tr(R.string.empty_rating) else "★".repeat(it)) },
-                        stars, { s -> scope.launch { rate(image, s) } }, onDismiss = { menuOpen = false },
-                        extra = listOf(tr(R.string.action_add_o) to { scope.launch { changeO(image) }; Unit }),
+                        stars, { s -> scope.launch { edits.rate(image, s) } }, onDismiss = { menuOpen = false },
+                        extra = buildList {
+                            add(tr(R.string.action_add_o) to { scope.launch { edits.addO(image) }; Unit })
+                            // Remotes without a Play/Pause key start it here.
+                            if (list.size > 1) add(tr(R.string.slideshow) to { startSlideshow(image.id) })
+                        },
                     )
                 }
                 if (list.size > 1) {
@@ -184,5 +177,31 @@ class TvImageViewerRoute(
             }
         }
         if (list.isNotEmpty()) TvRequestFocus(requester, "imageViewer")
+    }
+}
+
+/** Rating / O count changes of this session, over the grid's own (immutable) list; shared by viewer and slideshow. */
+class TvImageEdits {
+    private val overrides = androidx.compose.runtime.mutableStateMapOf<String, StashImage>()
+
+    fun current(image: StashImage): StashImage = overrides[image.id] ?: image
+
+    suspend fun addO(image: StashImage) {
+        val base = overrides[image.id] ?: image
+        val original = base.oCounter ?: 0
+        overrides[image.id] = base.copy(oCounter = original + 1)
+        val result = DetailRepository.imageOCounter(image.id, OCounterMutation.Increment)
+        overrides[image.id] = (overrides[image.id] ?: base).copy(oCounter = result ?: original)
+        if (result == null) detailToast(tr(R.string.error_update_o_count))
+    }
+
+    suspend fun rate(image: StashImage, stars: Int) {
+        val base = overrides[image.id] ?: image
+        val original = base.rating100
+        overrides[image.id] = base.copy(rating100 = (stars * 20).takeIf { it > 0 })
+        if (!DetailRepository.setImageRating(image.id, (stars * 20).takeIf { it > 0 })) {
+            overrides[image.id] = (overrides[image.id] ?: base).copy(rating100 = original)
+            detailToast(tr(R.string.error_save_rating))
+        }
     }
 }

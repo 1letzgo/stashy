@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ import de.letzgo.stashy.data.ScenesRepository
 import de.letzgo.stashy.data.ServerConfigManager
 import de.letzgo.stashy.data.Studio
 import de.letzgo.stashy.data.Tag
+import de.letzgo.stashy.data.tools.SimilarScenes
 import kotlinx.coroutines.launch
 
 /**
@@ -78,6 +80,8 @@ class TvSceneDetailRoute(private val sceneId: String, initial: Scene? = null) : 
     private var isLoading by mutableStateOf(true)
     private var errorMessage by mutableStateOf<String?>(null)
     private val playback = TvPlaybackModel()
+    /** stashy+: the row below and the Up Next offer at the end of playback. */
+    private val similar = TvSimilarScenesModel(scope)
 
     init { load() }
 
@@ -105,7 +109,8 @@ class TvSceneDetailRoute(private val sceneId: String, initial: Scene? = null) : 
         val s = scene ?: return
         if (s.streamURL == null) return
         playback.setup(s, at ?: s.resumeTime ?: 0.0)
-        TvNav.push(TvScenePlayerRoute(playback) { scene })
+        similar.beginPlayback(s, playback)
+        TvNav.push(TvScenePlayerRoute(playback, similar) { scene })
     }
 
     private fun addO() {
@@ -133,6 +138,8 @@ class TvSceneDetailRoute(private val sceneId: String, initial: Scene? = null) : 
     override fun Content() {
         val playFocus = remember { FocusRequester() }
         val anchor = remember { FocusRequester() }
+        // Again once the full metadata is in, and when stashy+ is unlocked meanwhile.
+        scene?.let { s -> LaunchedEffect(SimilarScenes.signature(s), SimilarScenes.isActiveOnTv) { similar.load(s) } }
         Box(
             Modifier.fillMaxSize().background(TvColors.background).onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0 &&
@@ -157,6 +164,9 @@ class TvSceneDetailRoute(private val sceneId: String, initial: Scene? = null) : 
                         s.tags?.takeIf { it.isNotEmpty() }?.let { tags -> item(key = "tags") { TagsRow(tags) } }
                         if (s.performers.isNotEmpty()) item(key = "performers") { PerformersRow(s.performers) }
                         s.studio?.let { studio -> item(key = "studio") { StudioRow(studio) } }
+                        if (SimilarScenes.isActiveOnTv && (similar.isLoading || similar.scenes.isNotEmpty())) {
+                            item(key = "similar") { TvSimilarScenesSection(similar) { TvNav.push(TvSceneDetailRoute(it.id, it)) } }
+                        }
                     }
                 }
                 errorMessage != null -> TvConnectionError(subtitle = errorMessage, focus = anchor) { load() }
@@ -248,7 +258,7 @@ class TvSceneDetailRoute(private val sceneId: String, initial: Scene? = null) : 
     @Composable
     private fun HeroButton(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
         TvButton(onClick, modifier.width(pt(250)).height(pt(72)), enabled = enabled, contentPadding = PaddingValues(horizontal = pt(16))) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(pt(12), Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(pt(12), Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, Modifier.size(pt(32)))
                 Text(title, style = TvType.headline, maxLines = 1)
             }

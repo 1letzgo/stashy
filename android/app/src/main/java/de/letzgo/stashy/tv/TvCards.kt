@@ -96,9 +96,8 @@ fun TvSceneCard(
             TvImage(scene.thumbnailURL, Modifier.fillMaxSize(), TvIcons.filmOutline)
             if (showsFocusPreview) TvFocusPreview(scene.previewURL, focused)
             Box(Modifier.matchParentSize().alpha(if (focused) 0.3f else 1f).background(cardGradient))
-            Row(Modifier.fillMaxWidth().padding(pt(12)).align(Alignment.TopStart), verticalAlignment = Alignment.Top) {
-                scene.studio?.let { TvPill(it.name, Modifier.weight(1f, fill = false), uppercase = true) }
-                Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(pt(12)).align(Alignment.TopStart), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                scene.studio?.let { TvPill(it.name, Modifier.weight(1f, fill = false).padding(end = pt(8)), uppercase = true) } ?: Spacer(Modifier)
                 val duration = scene.sceneDuration
                 if (duration != null && duration > 0) TvPill(TvFormat.time(duration), mono = true)
             }
@@ -269,9 +268,8 @@ fun TvChannelCard(channel: TvChannel, scenes: List<Scene>, onClick: () -> Unit, 
                 }
             }
             Box(Modifier.matchParentSize().alpha(if (focused) 0.3f else 1f).background(cardGradient))
-            Row(Modifier.fillMaxWidth().padding(pt(12)).align(Alignment.TopStart)) {
-                TvPill(channel.subtitle, Modifier.weight(1f, fill = false), icon = channel.icon, uppercase = true)
-                Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(pt(12)).align(Alignment.TopStart), horizontalArrangement = Arrangement.SpaceBetween) {
+                TvPill(channel.subtitle, Modifier.weight(1f, fill = false).padding(end = pt(8)), icon = channel.icon, uppercase = true)
                 TvPill("", icon = TvIcons.play)
             }
             Text(channel.title, Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(pt(12)), style = TvType.body.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -211,7 +211,7 @@ class TvLogicTest {
     // MARK: sorting
 
     @Test fun everyTvSortOptionExistsInTheSharedCatalog() {
-        for (mode in listOf(FilterMode.Scenes, FilterMode.Performers, FilterMode.Studios, FilterMode.Tags, FilterMode.Groups, FilterMode.Galleries, FilterMode.Images)) {
+        for (mode in listOf(FilterMode.Scenes, FilterMode.Performers, FilterMode.Studios, FilterMode.Tags, FilterMode.Groups, FilterMode.Galleries, FilterMode.Images, FilterMode.SceneMarkers)) {
             for ((raw, _) in TvSortLabels.options(mode)) {
                 assertTrue("$mode $raw", SortCatalog.option(mode, raw) != null)
             }

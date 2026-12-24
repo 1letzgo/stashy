@@ -87,6 +87,7 @@ enum class TvSettingsEntry(private val titleText: UiText, @androidx.annotation.S
     DefaultSort(UiText(R.string.default_sorting), R.string.hint_sort_order_each_section_opens),
     DefaultFilters(UiText(R.string.default_filters), R.string.hint_saved_server_filter_to_apply),
     VisibleTabs(UiText(R.string.visible_tabs), R.string.hint_hide_sections_you_do_not),
+    HomeRows(UiText(R.string.home_rows), R.string.hint_choose_which_rows_home_shows),
     Subtitles(UiText(R.string.subtitles), R.string.hint_turn_subtitles_on_automatically_choose),
     PlayCount(UiText(R.string.count_as_played), R.string.hint_how_long_scene_has_to),
     Maintenance(UiText(R.string.maintenance), R.string.hint_clear_cached_artwork_for_active),
@@ -104,6 +105,7 @@ enum class TvSettingsEntry(private val titleText: UiText, @androidx.annotation.S
         DefaultSort -> TvIcons.sort
         DefaultFilters -> TvIcons.filter
         VisibleTabs -> TvIcons.gridGroup
+        HomeRows -> TvIcons.stack
         Subtitles -> TvIcons.captions
         PlayCount -> TvIcons.playCircle
         Maintenance -> TvIcons.drive
@@ -134,6 +136,7 @@ fun TvSettings(model: TvSettingsModel) {
             item { EntryRow(model, TvSettingsEntry.DefaultSort) }
             item { EntryRow(model, TvSettingsEntry.DefaultFilters) }
             item { EntryRow(model, TvSettingsEntry.VisibleTabs) }
+            item { EntryRow(model, TvSettingsEntry.HomeRows) }
             item { TvSectionHeader(tr(R.string.playback)) }
             item { EntryRow(model, TvSettingsEntry.Subtitles) }
             item { EntryRow(model, TvSettingsEntry.PlayCount, TabConfigLogic.playCountThresholdLabel(TabManager.playCountPlayerSeconds)) }
@@ -191,6 +194,7 @@ class TvSettingsPageRoute(private val entry: TvSettingsEntry) : TvRoute {
             TvSettingsEntry.DefaultSort -> DefaultSortPage()
             TvSettingsEntry.DefaultFilters -> DefaultFiltersPage()
             TvSettingsEntry.VisibleTabs -> VisibleTabsPage()
+            TvSettingsEntry.HomeRows -> TvHomeRowsPage()
             TvSettingsEntry.Subtitles -> SubtitlesPage()
             TvSettingsEntry.PlayCount -> PlayCountPage()
             TvSettingsEntry.Maintenance -> MaintenancePage()
@@ -380,6 +384,8 @@ private fun ColorPreset(name: String, color: Color, selected: Boolean, modifier:
 @Composable
 private fun SecurityPage() {
     val first = remember { FocusRequester() }
+    var confirmRemove by remember { mutableStateOf(false) }
+    if (confirmRemove) TvConfirmDialog(tr(R.string.hint_remove_pin), tr(R.string.action_remove_pin), { TvSecurity.removePin() }, { confirmRemove = false })
     TvSettingsPage(tr(R.string.security), tr(R.string.hint_app_asks_for_your_pin), firstFocus = first) {
         item {
             TvToggleRow(tr(R.string.action_enable_pin_lock), TvSecurity.isPinLockEnabled && TvSecurity.isPinSet, { enabled ->
@@ -390,7 +396,7 @@ private fun SecurityPage() {
         }
         if (TvSecurity.isPinSet) {
             item { TvListRow(tr(R.string.action_change_pin), { TvNav.push(TvPasscodeSetupRoute()) }) }
-            item { TvListRow(tr(R.string.action_remove_pin), { TvSecurity.removePin() }, destructive = true) }
+            item { TvListRow(tr(R.string.action_remove_pin), { confirmRemove = true }, destructive = true) }
         }
     }
 }
@@ -418,6 +424,8 @@ private fun StashyPlusPage() {
     LaunchedEffect(Unit) { if (StashyPlus.products.isEmpty()) StashyPlus.fetchProducts() }
     val source = StashyPlus.source
     val busy = StashyPlus.purchasingProductID != null || StashyPlus.isRestoringPurchases
+    var confirmRemoveLicense by remember { mutableStateOf(false) }
+    if (confirmRemoveLicense) TvConfirmDialog(tr(R.string.hint_remove_license), tr(R.string.action_remove_license), { StashyPlus.removeLicense() }, { confirmRemoveLicense = false })
     var licenseInput by remember { mutableStateOf("") }
     var licenseError by remember { mutableStateOf(StashyPlus.expiredLicense?.let { tr(R.string.hint_your_license_key_expired_on, it.expiresText) }) }
     TvSettingsPage("stashy+", null, firstFocus = first) {
@@ -429,12 +437,16 @@ private fun StashyPlusPage() {
                 leading = if (StashyPlus.isUnlocked) TvIcons.checkSeal else TvIcons.lock, leadingTint = if (StashyPlus.isUnlocked) TvColors.green else TvColors.tint,
             )
         }
-        item { TvListRow(tr(R.string.channels), {}, leading = TvIcons.sparklesTv, leadingTint = TvColors.tint) }
+        // iOS `TVStashyPlusSettingsView`: what stashy+ adds on the TV.
+        item { TvListRow(tr(R.string.match), {}, subtitle = tr(R.string.hint_puts_performers_against_each_other_under), leading = TvIcons.flame, leadingTint = TvColors.tint) }
+        item { TvListRow("RateMe", {}, subtitle = tr(R.string.hint_shows_unrated_scenes_or_images_one), leading = TvIcons.star, leadingTint = TvColors.tint) }
+        item { TvListRow(tr(R.string.channels), {}, subtitle = tr(R.string.hint_plays_scenes_back_to_back), leading = TvIcons.sparklesTv, leadingTint = TvColors.tint) }
+        item { TvListRow(tr(R.string.similar_scenes_and_up_next), {}, subtitle = tr(R.string.hint_shows_similar_scenes_on_scene), leading = TvIcons.similar, leadingTint = TvColors.tint) }
         if (StashyPlus.usesLicenseKeys) {
             // Sideload flavor: offline license key instead of Google Play.
             item { TvSectionHeader(tr(R.string.license)) }
             if (license != null) {
-                item { TvListRow(tr(R.string.action_remove_license), { StashyPlus.removeLicense() }, destructive = true) }
+                item { TvListRow(tr(R.string.action_remove_license), { confirmRemoveLicense = true }, destructive = true) }
                 item { TvSectionFooter(tr(R.string.hint_license_arg_key_is_stored, license.id)) }
             } else {
                 item { TvTextField(tr(R.string.license_key_stashy), licenseInput, { licenseInput = it; licenseError = null }, onSubmit = { licenseError = StashyPlus.activateLicense(licenseInput) }) }
@@ -524,6 +536,7 @@ private fun VisibleTabsPage() {
         Triple(AppTab.Scenes, tr(R.string.scenes), TvIcons.film), Triple(AppTab.Performers, tr(R.string.performers), TvIcons.person3), Triple(AppTab.Studios, tr(R.string.studios), TvIcons.building),
         Triple(AppTab.Tags, tr(R.string.tags), TvIcons.tag), Triple(AppTab.Groups, tr(R.string.groups), TvIcons.stack), Triple(AppTab.Galleries, tr(R.string.galleries), TvIcons.photoStack),
         Triple(AppTab.Images, tr(R.string.images), TvIcons.photo),
+        Triple(AppTab.Markers, tr(R.string.markers), TvIcons.bookmark),
     )
     TvSettingsPage(tr(R.string.visible_tabs), tr(R.string.hint_sections_you_turn_off_disappear), firstFocus = first) {
         rows.forEachIndexed { i, (tab, label, icon) ->

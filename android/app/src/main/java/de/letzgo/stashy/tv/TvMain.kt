@@ -62,6 +62,7 @@ import de.letzgo.stashy.data.Gallery
 import de.letzgo.stashy.data.Performer
 import de.letzgo.stashy.data.SavedFiltersStore
 import de.letzgo.stashy.data.Scene
+import de.letzgo.stashy.data.SceneMarker
 import de.letzgo.stashy.data.ServerConfigManager
 import de.letzgo.stashy.data.StashGroup
 import de.letzgo.stashy.data.StashImage
@@ -82,6 +83,8 @@ object TvRoots {
     private var feedsSession: TvFeedSession? = null
     /** Focus of the Feeds root (mode cards, settings rows). */
     val feedsFocus = TvFocusMemory()
+    /** Focus of the Discover tiles. */
+    val discoverFocus = TvFocusMemory()
     private val catalogs = HashMap<TvRootTab, TvCatalogModel<*>>()
 
     fun ensure(server: String?) {
@@ -91,6 +94,7 @@ object TvRoots {
         catalogs.values.forEach { it.dispose() }
         dashboardModel = null; searchModel = null; settingsModel = null; feedsSession = null
         feedsFocus.lastKey = null
+        discoverFocus.lastKey = null
         catalogs.clear()
     }
 
@@ -109,6 +113,7 @@ object TvRoots {
         TvRootTab.Search -> search.focus
         TvRootTab.Settings -> settings.focus
         TvRootTab.Feeds -> feedsFocus
+        TvRootTab.Discover -> discoverFocus
         else -> catalogs[tab]?.focus
     }
 
@@ -126,6 +131,7 @@ private val sidebarLibrary = listOf(
     SidebarItem(TvRootTab.Groups, TvIcons.stack, AppTab.Groups),
     SidebarItem(TvRootTab.Galleries, TvIcons.photoStack, AppTab.Galleries),
     SidebarItem(TvRootTab.Images, TvIcons.photo, AppTab.Images),
+    SidebarItem(TvRootTab.Markers, TvIcons.bookmark, AppTab.Markers),
 )
 
 /** iOS: `TVApp` body — server setup, the sidebar app, and the PIN lock over everything. */
@@ -268,6 +274,8 @@ private fun RootContent(tab: TvRootTab) {
         TvRootTab.Groups -> TvGroupsGrid(TvRoots.catalog<StashGroup>(tab, FilterMode.Groups) { it.id })
         TvRootTab.Galleries -> TvGalleriesGrid(TvRoots.catalog<Gallery>(tab, FilterMode.Galleries) { it.id })
         TvRootTab.Images -> TvImagesGrid(TvRoots.catalog<StashImage>(tab, FilterMode.Images) { it.id })
+        TvRootTab.Markers -> TvMarkersGrid(TvRoots.catalog<SceneMarker>(tab, FilterMode.SceneMarkers) { it.id })
+        TvRootTab.Discover -> TvDiscover(TvRoots.discoverFocus)
     }
 }
 
@@ -313,7 +321,8 @@ private fun Sidebar(
                         library.forEach { SidebarRow(it.tab, it.icon, selected, expanded, focusable, requesters) }
                     }
                 }
-                Box(Modifier.padding(top = pt(24))) {
+                Column(Modifier.padding(top = pt(24)), verticalArrangement = Arrangement.spacedBy(pt(8))) {
+                    SidebarRow(TvRootTab.Discover, TvIcons.sparkles, selected, expanded, focusable, requesters)
                     SidebarRow(TvRootTab.Settings, TvIcons.gear, selected, expanded, focusable, requesters)
                 }
             }

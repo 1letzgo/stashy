@@ -36,6 +36,8 @@ import de.letzgo.stashy.data.AppTab
 import de.letzgo.stashy.data.CatalogQuery
 import de.letzgo.stashy.data.CatalogRepository
 import de.letzgo.stashy.data.FilterMode
+import de.letzgo.stashy.data.LibraryEvent
+import de.letzgo.stashy.data.LibraryEvents
 import de.letzgo.stashy.data.Gallery
 import de.letzgo.stashy.data.Performer
 import de.letzgo.stashy.data.SavedFilter
@@ -86,7 +88,25 @@ class TvCatalogModel<T>(val mode: FilterMode, initialSort: String? = null, priva
         }
     }
 
+    init {
+        // Favourite / rating set on a detail page.
+        @Suppress("UNCHECKED_CAST")
+        scope.launch {
+            LibraryEvents.events.collect { event ->
+                when {
+                    event is LibraryEvent.PerformerPatched && mode == FilterMode.Performers ->
+                        (list as PagedList<Performer>).patch { if (it.id == event.id) event.patch(it) else it }
+                    event is LibraryEvent.StudioPatched && mode == FilterMode.Studios ->
+                        (list as PagedList<Studio>).patch { if (it.id == event.id) event.patch(it) else it }
+                }
+            }
+        }
+    }
+
     fun key(item: T) = keyOf(item)
+
+    /** Markers keep their default in a slot of their own (iOS `getDefaultMarkerFilterId`). */
+    private val defaultFilterId: String? get() = if (tab == AppTab.Markers) TabManager.getDefaultMarkerFilterId(tab) else TabManager.getDefaultFilterId(tab)
 
     private fun resolve(raw: String?): SortOption =
         SortCatalog.option(mode, raw) ?: SortCatalog.option(mode, TvSortLabels.defaultRaw(mode))!!
@@ -97,8 +117,7 @@ class TvCatalogModel<T>(val mode: FilterMode, initialSort: String? = null, priva
         started = true
         if (ServerConfigManager.activeConfig?.hasValidConfig != true) return
         scope.launch {
-            val defaultId = TabManager.getDefaultFilterId(tab)
-            if (defaultId != null) {
+            if (defaultFilterId != null) {
                 SavedFiltersStore.load()
                 // Another screen may be loading them already: wait for that load.
                 while (SavedFiltersStore.isLoading) delay(50)
@@ -112,7 +131,7 @@ class TvCatalogModel<T>(val mode: FilterMode, initialSort: String? = null, priva
         if (didApplyDefaultFilter) return
         didApplyDefaultFilter = true
         if (filter != null) return
-        val id = TabManager.getDefaultFilterId(tab) ?: return
+        val id = defaultFilterId ?: return
         filter = SavedFiltersStore.byId[id]
     }
 
@@ -142,13 +161,14 @@ class TvCatalogModel<T>(val mode: FilterMode, initialSort: String? = null, priva
 
 /** iOS: `STVHeaderView` with `TVOptionPickerButton` (Sort By) and `TVFilterPickerButton`. */
 @Composable
-fun TvCatalogHeader(model: TvCatalogModel<*>, modifier: Modifier = Modifier, sortFocus: FocusRequester? = null) {
+fun TvCatalogHeader(model: TvCatalogModel<*>, modifier: Modifier = Modifier, sortFocus: FocusRequester? = null, extra: (@Composable () -> Unit)? = null) {
     var sortOpen by remember { mutableStateOf(false) }
     var filterOpen by remember { mutableStateOf(false) }
     Row(modifier.padding(vertical = pt(30)), horizontalArrangement = Arrangement.spacedBy(pt(24)), verticalAlignment = Alignment.CenterVertically) {
         val sortLabel = TvSortLabels.options(model.mode).firstOrNull { it.first == model.sort.raw }?.second ?: model.sort.label
         TvChromeButton(TvIcons.sort, sortLabel, { sortOpen = true }, if (sortFocus != null) Modifier.focusRequester(sortFocus) else Modifier)
         TvChromeButton(if (model.filter != null) TvIcons.filterFill else TvIcons.filter, model.filter?.name ?: tr(R.string.empty_filter), { filterOpen = true })
+        extra?.invoke()
     }
     if (sortOpen) {
         TvOptionDialog(
@@ -183,6 +203,7 @@ fun <T> TvCatalogGrid(
     errorTitle: String,
     items: List<T> = model.list.items,
     autoFocusFirst: Boolean = false,
+    headerExtra: (@Composable () -> Unit)? = null,
     card: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
     LaunchedEffect(Unit) { model.start() }
@@ -217,7 +238,7 @@ fun <T> TvCatalogGrid(
                     horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.Start),
                     verticalArrangement = Arrangement.spacedBy(spacing),
                 ) {
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "header") { TvCatalogHeader(model, sortFocus = headerFocus) }
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "header") { TvCatalogHeader(model, sortFocus = headerFocus, extra = headerExtra) }
                     uniqueItemsIndexed(items, { model.key(it) }) { index, item ->
                         LaunchedEffect(index, items.size) {
                             if (index >= items.size - columns * 2) list.loadMore()
@@ -296,6 +317,11 @@ fun TvImagesGrid(model: TvCatalogModel<StashImage>) {
     TvCatalogGrid(
         model, pt(300), 5, spacing = pt(30), emptyIcon = TvIcons.photo, emptyTitle = tr(R.string.empty_images_found),
         loadingText = tr(R.string.loading_images), errorTitle = tr(R.string.error_loading_images), items = stills,
+        headerExtra = {
+            TvChromeButton(TvIcons.slideshow, tr(R.string.slideshow), {
+                TvNav.push(TvImageSlideshowRoute("", { model.list.items.tvStillImages() }, { model.list.loadMore() }, { model.list.hasMore }))
+            }, Modifier.tvFocusMemory(model.focus, "slideshow"))
+        },
     ) { image, modifier ->
         TvImageTile(image, {
             TvNav.push(TvImageViewerRoute(image.id, image.tvDisplayTitle ?: tr(R.string.untitled), { model.list.items.tvStillImages() }, { model.list.loadMore() }, { model.list.hasMore }))

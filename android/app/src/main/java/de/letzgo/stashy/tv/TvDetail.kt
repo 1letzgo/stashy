@@ -100,6 +100,7 @@ fun TvGenericDetail(
     scenes: PagedList<Scene>,
     memory: TvFocusMemory,
     heroOverride: (@Composable () -> Unit)? = null,
+    actions: TvEntityActions? = null,
     infoGrid: @Composable () -> Unit,
 ) {
     LaunchedEffect(Unit) { if (!scenes.loadedOnce && !scenes.isLoading) scenes.refresh() }
@@ -126,11 +127,12 @@ fun TvGenericDetail(
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(pt(16))) {
                         Text(name, style = TvType.largeTitle, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (showsChannel) {
-                            TvButton({ TvNav.push(TvChannelFeedRoute(channel!!)) }, Modifier.focusRequester(headerFocus).tvFocusMemory(memory, "channel")) {
-                                Icon(TvIcons.playTv, null, Modifier.size(pt(30)))
-                                Text(tr(R.string.action_play_as_channel), style = TvType.headline)
+                        if (showsChannel || actions != null) Row(horizontalArrangement = Arrangement.spacedBy(pt(20))) {
+                            if (showsChannel) {
+                                TvChromeButton(TvIcons.playTv, tr(R.string.action_play_as_channel), { TvNav.push(TvChannelFeedRoute(channel!!)) },
+                                    Modifier.focusRequester(headerFocus).tvFocusMemory(memory, "channel"))
                             }
+                            if (actions != null) TvEntityActionButtons(actions, memory, if (showsChannel) Modifier else Modifier.focusRequester(headerFocus))
                         }
                         if (isLoading) TvSpinner(pt(48))
                         else {
@@ -163,10 +165,10 @@ fun TvGenericDetail(
             }
         }
     }
-    // Opening focus: "Play as Channel", else the first scene, else Back on an empty page.
+    // Opening focus: "Play as Channel" or Favourite, else the first scene, else Back on an empty page.
     val loaded = scenes.loadedOnce && !scenes.isLoading
     when {
-        showsChannel -> TvInitialFocus(memory, headerFocus, name = "detail.channel")
+        showsChannel || actions != null -> TvInitialFocus(memory, headerFocus, name = "detail.channel")
         scenes.items.isNotEmpty() -> TvInitialFocus(memory, firstCard, name = "detail.firstScene")
         loaded -> TvInitialFocus(memory, emptyFocus, name = "detail.back")
     }
@@ -181,6 +183,12 @@ class TvPerformerDetailRoute(private val id: String, private val name: String) :
     private var loading by mutableStateOf(true)
     private val scenes = TvScopedScenes(scope, DetailRepository.scope("performers", id))
 
+    private val actions = TvEntityActions(
+        scope, { performer != null }, { performer?.favorite == true }, { performer?.rating100 },
+        { on -> performer = performer?.copy(favorite = on) }, { r -> performer = performer?.copy(rating100 = r) },
+        { DetailRepository.setPerformerFavorite(id, it) }, { DetailRepository.setPerformerRating(id, it) },
+    )
+
     init { scope.launch { performer = runCatching { DetailRepository.performer(id) }.getOrNull(); loading = false } }
 
     @Composable
@@ -188,7 +196,7 @@ class TvPerformerDetailRoute(private val id: String, private val name: String) :
         val p = performer
         TvGenericDetail(
             p?.name ?: name, null, loading, 2f / 3f, TvIcons.person, p?.imageURL,
-            TvChannel.performer(id, p?.name ?: name), scenes.list, focus,
+            TvChannel.performer(id, p?.name ?: name), scenes.list, focus, actions = actions,
         ) {
             if (p != null) {
                 p.gender?.takeIf { it.isNotEmpty() }?.let { TvInfoRow(tr(R.string.gender), it.lowercase().replace('_', ' ').replaceFirstChar { c -> c.uppercase() }) }
@@ -220,6 +228,12 @@ class TvStudioDetailRoute(private val id: String, private val name: String) : Tv
     private var loading by mutableStateOf(true)
     private val scenes = TvScopedScenes(scope, DetailRepository.scope("studios", id))
 
+    private val actions = TvEntityActions(
+        scope, { studio != null }, { studio?.favorite == true }, { studio?.rating100 },
+        { on -> studio = studio?.copy(favorite = on) }, { r -> studio = studio?.copy(rating100 = r) },
+        { DetailRepository.setStudioFavorite(id, it) }, { DetailRepository.setStudioRating(id, it) },
+    )
+
     init { scope.launch { studio = runCatching { DetailRepository.studio(id) }.getOrNull(); loading = false } }
 
     @Composable
@@ -227,7 +241,7 @@ class TvStudioDetailRoute(private val id: String, private val name: String) : Tv
         val s = studio
         TvGenericDetail(
             s?.name ?: name, s?.details, loading, 16f / 9f, TvIcons.building, null,
-            TvChannel.studio(id, s?.name ?: name), scenes.list, focus,
+            TvChannel.studio(id, s?.name ?: name), scenes.list, focus, actions = actions,
             heroOverride = {
                 val logo = s?.imageURL?.takeIf { s.hasImage }
                     ?: de.letzgo.stashy.data.ServerConfigManager.activeConfig?.let { Net.signed("${it.baseURL}/studio/$id/image") }
@@ -363,6 +377,9 @@ class TvGalleryDetailRoute(private val id: String, private val title: String, in
                         TvImage(g?.coverURL, Modifier.width(pt(400)).height(pt(225)).clip(RoundedCornerShape(pt(14))), TvIcons.photoStack, iconSize = pt(56))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(pt(16))) {
                             Text(g?.displayTitle ?: title, style = TvType.largeTitle, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (stills.size > 1) TvChromeButton(TvIcons.slideshow, tr(R.string.slideshow), {
+                                TvNav.push(TvImageSlideshowRoute(g?.displayTitle ?: title, { images.items.tvStillImages() }, { images.loadMore() }, { images.hasMore }))
+                            }, Modifier.tvFocusMemory(focus, "slideshow"))
                             if (loading) TvSpinner(pt(48))
                             else if (g != null) {
                                 g.details?.takeIf { it.isNotEmpty() }?.let { Text(it, style = TvType.body, color = TvColors.secondary, maxLines = 6, overflow = TextOverflow.Ellipsis) }

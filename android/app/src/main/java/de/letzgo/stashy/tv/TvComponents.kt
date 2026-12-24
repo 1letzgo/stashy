@@ -26,6 +26,17 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.AutoAwesomeMotion
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.automirrored.filled.Backspace
@@ -135,6 +146,19 @@ object TvIcons {
     val feedPreviews = Icons.Filled.Slideshow
     val shuffle = Icons.Filled.Shuffle
     val speakerSlash = Icons.AutoMirrored.Filled.VolumeOff
+    val speed = Icons.Filled.Speed
+    val heartOutline = Icons.Outlined.FavoriteBorder
+    val starOutline = Icons.Outlined.StarOutline
+    /** SF `sparkles` (Discover) and `sparkles.rectangle.stack` (Similar Scenes). */
+    val sparkles = Icons.Filled.AutoAwesome
+    val similar = Icons.Filled.AutoAwesomeMotion
+    val slideshow = Icons.Filled.Slideshow
+    val flame = Icons.Filled.LocalFireDepartment
+    val list = Icons.AutoMirrored.Filled.FormatListBulleted
+    val undo = Icons.AutoMirrored.Filled.Undo
+    val stop = Icons.Filled.Stop
+    val draw = Icons.Filled.DragHandle
+    val crown = Icons.Filled.EmojiEvents
 }
 
 // MARK: - Focus memory

@@ -270,7 +270,7 @@ class TvPlaybackModel {
 
 // MARK: - Player screen
 
-private enum class PanelTarget { Nav, Marker, Audio, Subtitles, Extra }
+private enum class PanelTarget { Nav, Marker, Audio, Subtitles, Speed }
 
 /** iOS `tvPlayerMarkerPicked`: a rail pick counts as a marker jump for Previous / Next. */
 val LocalTvMarkerPicked = staticCompositionLocalOf<(Double) -> Unit> { {} }
@@ -287,8 +287,8 @@ val LocalTvCurrentMarker = compositionLocalOf<TvCurrentMarker?> { null }
  * transport translated to the D-pad: Select / Play-Pause toggles, Left/Right seek (presses
  * within 0.5 s accelerate 10 → 30 → 60 s, the third quick press switches to a sprite-preview
  * scrub that commits on Select or after 1 s), Fast-forward / Rewind skip the Settings skip
- * interval, Down opens the options panel (channel Prev/Next, audio, subtitles, markers or Up
- * Next), Up shows the transport, holding Up/Down switches the channel's scene. Back closes the
+ * interval, Down opens the options panel (channel Prev/Next, audio, subtitles, speed, markers or
+ * the channel's queue), Up shows the transport, holding Up/Down switches the channel's scene. Back closes the
  * panel, then the scrub, then the transport, then the player. Controls hide after 4 s.
  */
 @Composable
@@ -304,6 +304,8 @@ fun TvPlayerScreen(
     onNext: () -> Unit = {},
     /** Marker starts (s): ticks on the time bar and a Previous / Next marker row first in the panel. */
     markerTimes: List<Double> = emptyList(),
+    /** A card over the player (Up Next) holds the remote: the panel closes, the remote layer goes. */
+    overlayActive: Boolean = false,
     panelExtra: (@Composable (close: () -> Unit, entry: FocusRequester?) -> Unit)? = null,
 ) {
     val player = model.player
@@ -316,7 +318,7 @@ fun TvPlayerScreen(
         if (player == null || fatal != null) {
             TvPlayerError(fatal, onExit)
         } else {
-            TvPlayerContent(model, player, title, subtitle, posterURL, onExit, canGoPrevious, canGoNext, onPrevious, onNext, markers, panelExtra)
+            TvPlayerContent(model, player, title, subtitle, posterURL, onExit, canGoPrevious, canGoNext, onPrevious, onNext, markers, overlayActive, panelExtra)
         }
     }
 }
@@ -334,6 +336,7 @@ private fun TvPlayerContent(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     markers: List<Double>,
+    overlayActive: Boolean,
     panelExtra: (@Composable (close: () -> Unit, entry: FocusRequester?) -> Unit)?,
 ) {
     val scope = rememberCoroutineScope()
@@ -463,7 +466,22 @@ private fun TvPlayerContent(
     LaunchedEffect(panelOpen) {
         delay(300)
         if (panelOpen) runCatching { panelEntry.requestFocus() }
-        else { runCatching { playerFocus.requestFocus() }; reveal() }
+        else if (!overlayActive) { runCatching { playerFocus.requestFocus() }; reveal() }
+    }
+
+    // Up Next takes the remote over; when its card goes the player has it back.
+    var hadOverlay by remember { mutableStateOf(false) }
+    LaunchedEffect(overlayActive) {
+        if (overlayActive) {
+            hadOverlay = true
+            cancelScrub()
+            closePanel()
+        } else if (hadOverlay) {
+            hadOverlay = false
+            delay(50)
+            runCatching { playerFocus.requestFocus() }
+            reveal()
+        }
     }
 
     val hasNav = channelMode
@@ -473,7 +491,7 @@ private fun TvPlayerContent(
         markers.isNotEmpty() -> PanelTarget.Marker
         player.audioTracks.isNotEmpty() -> PanelTarget.Audio
         player.subtitleTracks.isNotEmpty() -> PanelTarget.Subtitles
-        else -> PanelTarget.Extra
+        else -> PanelTarget.Speed
     }
 
     Box(
@@ -517,13 +535,13 @@ private fun TvPlayerContent(
             )
         }
 
-        AnimatedVisibility(showTransport && !panelOpen, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(showTransport && !panelOpen && !overlayActive, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
             TransportOverlay(model, player, title, subtitle, scrubbing, scrubTarget, channelMode, canGoPrevious, canGoNext, markers)
         }
 
         // The remote layer only exists while the panel is closed, so it never sits over the
         // panel's buttons (same rule as tvOS).
-        if (!panelOpen) {
+        if (!panelOpen && !overlayActive) {
             Box(
                 Modifier.fillMaxSize().focusRequester(playerFocus).onKeyEvent { event ->
                     val native = event.nativeKeyEvent
@@ -627,6 +645,16 @@ private fun TvPlayerContent(
                         }
                     }
                 }
+                // iOS `tvPlaybackSpeedRow`: 0.5–2×, for this playback session only.
+                TrackRow(tr(R.string.speed), firstTarget == PanelTarget.Speed, panelEntry) {
+                    itemsIndexed(PlayerSettings.speedOptions) { _, speed ->
+                        val active = kotlin.math.abs(speed - player.rateState) < 0.01f
+                        val label = TvFormat.speed(speed)
+                        PanelButton(if (active) "✓ $label" else label, TvIcons.speed, if (active && it) Modifier.focusRequester(panelEntry) else Modifier) {
+                            player.rate = speed
+                        }
+                    }
+                }
                 // The same current marker Previous / Next count from: the rail outlines it and keeps it in view.
                 val currentMarker = TvCurrentMarker(
                     TvMarkerNav.currentIndex(markers, player.currentTime, lastJump, now())?.let { markers[it] },
@@ -635,7 +663,7 @@ private fun TvPlayerContent(
                     LocalTvMarkerPicked provides { noteMarkerPicked(it) },
                     LocalTvCurrentMarker provides currentMarker,
                 ) {
-                    panelExtra?.invoke({ closePanel() }, if (firstTarget == PanelTarget.Extra) panelEntry else null)
+                    panelExtra?.invoke({ closePanel() }, null)
                 }
             }
         }
@@ -654,7 +682,7 @@ private fun TrackRow(heading: String, isEntry: Boolean, @Suppress("UNUSED_PARAME
 private fun PanelButton(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     TvButton(onClick, modifier, contentPadding = PaddingValues(horizontal = pt(26), vertical = pt(14))) {
         Icon(icon, null, Modifier.size(pt(28)))
-        Text(title, style = TvType.body.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+        Text(title, style = TvType.body.copy(fontSize = 12.sp, lineHeight = 16.sp, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold), maxLines = 1)
     }
 }
 
@@ -718,17 +746,15 @@ private fun TransportOverlay(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(TvFormat.time(displayed), style = TvType.body.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.85f))
             Spacer(Modifier.weight(1f))
-            if (channelMode || markers.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(pt(20))) {
-                    val hint = TvType.caption.copy(fontSize = 10.sp)
-                    if (canGoPrevious) Text(("⏮ " + tr(R.string.hold_prev)), style = hint, color = Color.White.copy(alpha = 0.5f))
-                    if (canGoNext) Text(("⏭ " + tr(R.string.hold_next)), style = hint, color = Color.White.copy(alpha = 0.5f))
-                    // With markers Down opens the marker jumps.
-                    if (channelMode) Text(("▼ " + tr(R.string.options)), style = hint, color = Color.White.copy(alpha = 0.5f))
-                    else Text(("▼ " + tr(R.string.markers)), style = hint, color = Color.White.copy(alpha = 0.5f))
-                }
-                Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(pt(20))) {
+                val hint = TvType.caption.copy(fontSize = 10.sp)
+                if (canGoPrevious) Text(("⏮ " + tr(R.string.hold_prev)), style = hint, color = Color.White.copy(alpha = 0.5f))
+                if (canGoNext) Text(("⏭ " + tr(R.string.hold_next)), style = hint, color = Color.White.copy(alpha = 0.5f))
+                // With markers Down opens the marker jumps; without them tracks and speed.
+                val panelName = if (channelMode || markers.isEmpty()) R.string.options else R.string.markers
+                Text(("▼ " + tr(panelName)), style = hint, color = Color.White.copy(alpha = 0.5f))
             }
+            Spacer(Modifier.weight(1f))
             Text(TvFormat.time(player.duration.takeIf { it > 0 }), style = TvType.body.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.85f))
         }
     }
@@ -866,7 +892,12 @@ fun markerThumbnail(marker: SceneMarker): String? = marker.screenshotURL
 // MARK: - Routes
 
 /** The single-scene player of the scene detail (iOS: its `fullScreenCover`). */
-class TvScenePlayerRoute(private val model: TvPlaybackModel, private val sceneProvider: () -> Scene?) : TvRoute {
+class TvScenePlayerRoute(
+    private val model: TvPlaybackModel,
+    /** stashy+ Up Next at the end of the video; null where nothing follows (a marker's player). */
+    private val similar: TvSimilarScenesModel? = null,
+    private val sceneProvider: () -> Scene?,
+) : TvRoute {
     override val key = "player.${System.nanoTime()}"
     override val fullScreen = true
     override val focus = TvFocusMemory()
@@ -880,6 +911,7 @@ class TvScenePlayerRoute(private val model: TvPlaybackModel, private val scenePr
             subtitle = scene?.studio?.name.orEmpty(),
             posterURL = scene?.thumbnailURL,
             onExit = { model.suspend(); TvNav.pop() },
+            overlayActive = similar?.upNext != null,
             markerTimes = scene?.sceneMarkers.orEmpty().map { it.seconds },
             panelExtra = scene?.sceneMarkers?.takeIf { it.isNotEmpty() }?.let { markers ->
                 { close, entry ->
@@ -887,7 +919,11 @@ class TvScenePlayerRoute(private val model: TvPlaybackModel, private val scenePr
                 }
             },
         )
+        similar?.let { TvUpNextOverlay(it) }
     }
 
-    override fun onRemoved() = model.clear()
+    override fun onRemoved() {
+        similar?.endSession()
+        model.clear()
+    }
 }
