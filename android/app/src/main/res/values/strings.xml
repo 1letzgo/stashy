@@ -2317,4 +2317,19 @@
     <string name="playback_source_direct">Always Direct Stream</string>
     <string name="playback_source_hls">Always HLS</string>
     <string name="hint_playback_source">Automatic plays the original file, but starts fragmented MP4 files on the HLS transcode of the server. If a video cannot be played, HLS is tried first, then the MP4 transcode.</string>
+    <string name="downloaded_arg_of_arg_images_sync_rest">Downloaded %1$s of %2$s images. Sync the entry to get the rest.</string>
+    <string name="pin_cant_be_checked">The PIN can’t be checked</string>
+    <string name="hint_pin_cant_be_checked">The protected storage of this device can’t be read right now, so stashy stays locked. Restarting the device usually helps. If it doesn’t, you can reset the app.</string>
+    <string name="action_reset_app">Reset stashy</string>
+    <string name="hint_reset_app">This deletes the PIN, saved servers, API keys, settings and all downloads on this device. Your Stash server is not changed.</string>
+    <string name="hint_remove_pin">stashy will then open without asking for a PIN.</string>
+    <string name="hint_remove_license">Remove the licence? stashy+ features are locked until you enter the key again.</string>
+    <string name="protected_storage_unavailable">Protected storage unavailable</string>
+    <string name="hint_protected_storage_unavailable">Saved API keys can’t be read right now. Keys you enter now only last until the app closes. Restarting the device usually helps.</string>
+    <string name="action_open_settings">Open Settings</string>
+    <string name="error_search_incomplete">Some results could not be loaded.</string>
+    <string name="arg_unrated">%1$s unrated</string>
+    <string name="arg_in_pool">%1$s in pool</string>
+    <string name="arg_wins">%1$s wins</string>
+    <string name="falling">falling</string>
 </resources>
