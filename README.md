@@ -7,7 +7,7 @@ A native **Stash** client for **iOS** and **tvOS** built with **SwiftUI**, plus 
 - **Home & catalogue** — configurable dashboard (rows, statistics, lists), scenes, performers, studios, galleries, images, tags, groups, markers.
 - **Feeds** — vertical swipeable clip feed, optional “Social” from performer detail; image/video timelines with filters.
 - **Downloads** — download scenes for offline playback.
-- **Playback** — streaming with selectable quality (per server / for Reels); iOS / tvOS play original files directly via AetherEngine (FFmpeg-based, incl. AV1 / HEVC), Android uses Media3 ExoPlayer.
+- **Playback** — streaming with selectable quality (setting, or in the running player); iOS / tvOS play original files directly via AetherEngine (FFmpeg-based, incl. AV1 / HEVC), Android uses Media3 ExoPlayer.
 - **Devices** — TheHandy, **Intiface** / Buttplug including **FunScript** in the player.
 - **Search** — global search across server content.
 - **Settings** — multiple servers, API keys (Keychain on iOS), appearance, default sort/filter per area, tab visibility and order.

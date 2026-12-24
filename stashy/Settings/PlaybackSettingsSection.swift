@@ -116,6 +116,17 @@ struct PlaybackSettingsSection: View {
             }
             .stashyGroupedBlockRow(index: 0, count: 1)
             stashyScrollingSectionFooter(tr("hint_playback_source"))
+
+            // The size the server converts to (#28); same surfaces as the source above.
+            Picker(selection: $tabManager.playerStreamQuality) {
+                ForEach(PlaybackStreamQuality.allCases) { quality in
+                    Text(TabManager.playerStreamQualityLabel(quality)).tag(quality)
+                }
+            } label: {
+                Label(tr("streaming_quality"), systemImage: "slider.horizontal.below.rectangle")
+            }
+            .stashyGroupedBlockRow(index: 0, count: 1)
+            stashyScrollingSectionFooter(tr("hint_streaming_quality"))
         }
     }
 

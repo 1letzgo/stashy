@@ -20,6 +20,7 @@ private enum TVSettingsEntry: Hashable {
     case images
     case subtitles
     case dolbyVision
+    case streaming
     case playCount
     case maintenance
     case about
@@ -37,6 +38,7 @@ private enum TVSettingsEntry: Hashable {
         case .images: return tr("images")
         case .subtitles: return tr("subtitles")
         case .dolbyVision: return tr("dolby_vision")
+        case .streaming: return tr("playback_source")
         case .playCount: return tr("count_as_played")
         case .maintenance: return tr("maintenance")
         case .about: return tr("about")
@@ -56,6 +58,7 @@ private enum TVSettingsEntry: Hashable {
         case .images: return "photo.on.rectangle"
         case .subtitles: return "captions.bubble.fill"
         case .dolbyVision: return "sparkles.tv"
+        case .streaming: return "antenna.radiowaves.left.and.right"
         case .playCount: return "play.circle"
         case .maintenance: return "internaldrive"
         case .about: return "info.circle"
@@ -88,6 +91,8 @@ private enum TVSettingsEntry: Hashable {
             return tr("hint_how_long_scene_has_to")
         case .dolbyVision:
             return tr("hint_turn_off_if_dolby_vision")
+        case .streaming:
+            return tr("hint_streaming_quality")
         case .maintenance:
             return tr("hint_clear_cached_artwork_for_active")
         case .about:
@@ -141,6 +146,7 @@ struct TVSettingsView: View {
                 "servers": .servers, "appearance": .appearance, "security": .security, "stashyPlus": .stashyPlus,
                 "defaultSort": .defaultSort, "defaultFilters": .defaultFilters, "visibleTabs": .visibleTabs,
                 "homeRows": .homeRows, "images": .images, "subtitles": .subtitles, "dolbyVision": .dolbyVision,
+                "streaming": .streaming,
                 "playCount": .playCount, "maintenance": .maintenance, "about": .about,
             ]
             guard let entry = pages[raw] else { return }
@@ -182,6 +188,9 @@ struct TVSettingsView: View {
                     row(.dolbyVision)
                 }
                 .focused($focusedEntry, equals: .dolbyVision)
+                link(.streaming, value: tabManager.playerStreamQuality == .original
+                     ? TabManager.playerSourceModeLabel(tabManager.playerSourceMode)
+                     : TabManager.playerStreamQualityLabel(tabManager.playerStreamQuality))
                 link(.playCount, value: TabManager.playCountThresholdLabel(tabManager.playCountPlayerSeconds))
             } header: {
                 Text(tr("playback"))
@@ -226,8 +235,26 @@ struct TVSettingsView: View {
         case .about: TVAboutSettingsView()
         // Kein Link, sondern ein Toggle in der Liste.
         case .playCount: playCountPage
+        case .streaming: streamingPage
         case .dolbyVision: EmptyView()
         }
+    }
+
+    /// Where scenes start and the size the server converts them to (#28).
+    private var streamingPage: some View {
+        List {
+            TVSettingsPickerRow(
+                title: tr("playback_source"),
+                options: PlaybackSourceMode.allCases.map { TVPickerOption($0, TabManager.playerSourceModeLabel($0)) },
+                selection: $tabManager.playerSourceMode
+            )
+            TVSettingsPickerRow(
+                title: tr("streaming_quality"),
+                options: PlaybackStreamQuality.allCases.map { TVPickerOption($0, TabManager.playerStreamQualityLabel($0)) },
+                selection: $tabManager.playerStreamQuality
+            )
+        }
+        .tvSettingsPage(tr("playback_source"), description: tr("hint_streaming_quality"))
     }
 
     private var playCountPage: some View {

@@ -99,6 +99,8 @@ final class AetherSceneEngine: ObservableObject {
     @Published private(set) var activeSourceKind: SourceKind = .original
     /// Convenience mirror of `activeSourceKind != .original`, for the badge every surface draws.
     @Published private(set) var isUsingTranscodeFallback: Bool = false
+    /// What is playing, as the player menu's "Stream Source" names it (#28).
+    @Published private(set) var streamChoice: PlaybackStreamChoice = .original
 
     // MARK: - Callbacks
 
@@ -370,6 +372,18 @@ final class AetherSceneEngine: ObservableObject {
     private var primarySourceURL: URL?
     /// The URL the current rung loads from, before any `?start=` shift.
     private var activeSourceBaseURL: URL?
+    /// The player menu's pick for the running item (#28); nil follows Settings › Playback.
+    /// Another item starts without one.
+    private var streamOverride: PlaybackStreamChoice?
+    /// Quality the current item's ladder is on, read when its load starts.
+    private var itemQuality: PlaybackStreamQuality = .original
+    /// `fallbackSources` at the item's quality, index for index.
+    private var ladderSources: [URL] {
+        fallbackSources.map { PlaybackSourcePlan.applying(quality: itemQuality, to: $0) }
+    }
+    /// Start and intent of a host load that still waits for its head sniff.
+    private var waitingLoadStart: Double?
+    private var waitingLoadAutoplay = true
     /// Rung the session is on: -1 is the original, 0… index into `fallbackSources`.
     private var fallbackRung: Int = -1
     /// One escalation at a time; a failing source usually fires several triggers at once. Ids per
@@ -726,6 +740,58 @@ final class AetherSceneEngine: ObservableObject {
               startAt: Double?,
               autoplay: Bool,
               customizeOptions: ((inout LoadOptions) -> Void)? = nil) async {
+        await loadItem(url: url, startAt: startAt, autoplay: autoplay,
+                       customizeOptions: customizeOptions, preservesPresentedFrame: false)
+    }
+
+    /// Whether the running item can switch its stream: a scene with the server's transcodes, not
+    /// a download, marker, clip or preview.
+    var canSwitchStream: Bool {
+        !fallbackSources.isEmpty && primarySourceURL?.isFileURL == false
+    }
+
+    /// The player menu's "Stream Source" (#28): plays the running item from another source or at
+    /// another quality, from the same position and with the same play / pause state.
+    func switchStream(to choice: PlaybackStreamChoice) {
+        guard canSwitchStream, let url = primarySourceURL else { return }
+        guard choice != streamChoice || errorMessage != nil || isAwaitingHostLoad else { return }
+        let start: Double?
+        let autoplay: Bool
+        if isAwaitingHostLoad {
+            start = pendingStartSeek.target ?? waitingLoadStart
+            autoplay = waitingLoadAutoplay
+        } else if didEnd {
+            start = nil
+            autoplay = false
+        } else if hasFirstFrame {
+            start = queuedSeekTarget ?? currentTime
+            autoplay = isPlaying || isBuffering
+        } else {
+            start = pendingStartSeek.target ?? lastRequestedStart
+            autoplay = lastAutoplayIntent
+        }
+        streamOverride = choice
+        AppLog.debug("Aether stream switched to \(choice.rawValue)")
+        // A fallback switch still running belongs to the source being replaced.
+        fallbackSwitchGate.reset()
+        let token = hostLoadToken
+        let options = hostCustomizeOptions
+        Task { [weak self] in
+            // A stop or another item came first: this pick was for the one before.
+            guard let self, self.hostLoadToken == token else { return }
+            await self.loadItem(url: url,
+                                startAt: (start ?? 0) > 0.25 ? start : nil,
+                                autoplay: autoplay,
+                                customizeOptions: options,
+                                preservesPresentedFrame: true)
+        }
+    }
+
+    private func loadItem(url: URL,
+                          startAt: Double?,
+                          autoplay: Bool,
+                          customizeOptions: ((inout LoadOptions) -> Void)?,
+                          preservesPresentedFrame: Bool) async {
         // A rung switch of the outgoing load starts nothing any more, and one whose load is
         // already running is superseded: the generation bump makes it return `.superseded`, so it
         // neither reports, moves on nor gives up, and it leaves `isLoading` alone (#22, review N9).
@@ -742,8 +808,14 @@ final class AetherSceneEngine: ObservableObject {
             gaveUpGeneration = nil
         }
         // A host load always starts at the top of the ladder: it names the original.
-        if url != primarySourceURL { resetSourceLadder() }
+        if url != primarySourceURL {
+            resetSourceLadder()
+            streamOverride = nil
+        }
         primarySourceURL = url
+        itemQuality = streamOverride?.quality ?? PlaybackStreamQuality.stored()
+        waitingLoadStart = startAt
+        waitingLoadAutoplay = autoplay
         hostCustomizeOptions = customizeOptions
         hostLoadToken &+= 1
         let token = hostLoadToken
@@ -768,14 +840,14 @@ final class AetherSceneEngine: ObservableObject {
         // From here the load names its own source; a seek that came in meanwhile is its start.
         hostLoadWaiting = false
         if rung >= 0, rung < fallbackSources.count {
-            let source = fallbackSources[rung]
-            AppLog.debug("Aether starts on \(Self.sourceKind(for: source).rawValue) (source mode \(PlaybackSourceMode.stored().rawValue))")
+            let source = ladderSources[rung]
+            AppLog.debug("Aether starts on \(Self.sourceKind(for: source).rawValue) (\(streamOverride == nil ? "settings" : "picked"), quality \(itemQuality.rawValue))")
             await performLoad(url: source,
                               startAt: startAt,
                               autoplay: autoplay,
                               kind: Self.sourceKind(for: source),
                               rung: rung,
-                              preservesPresentedFrame: false)
+                              preservesPresentedFrame: preservesPresentedFrame)
             return
         }
         await performLoad(url: url,
@@ -783,7 +855,7 @@ final class AetherSceneEngine: ObservableObject {
                           autoplay: autoplay,
                           kind: .original,
                           rung: -1,
-                          preservesPresentedFrame: false)
+                          preservesPresentedFrame: preservesPresentedFrame)
     }
 
     /// Reloads the rung that is playing (loop, ended-seek), keeping its `LoadOptions` and its
@@ -856,6 +928,8 @@ final class AetherSceneEngine: ObservableObject {
             activeSourceKind = kind
             isUsingTranscodeFallback = kind.isTranscode
         }
+        let choice = PlaybackStreamChoice.of(isTranscode: kind.isTranscode, quality: itemQuality)
+        if streamChoice != choice { streamChoice = choice }
         didEnd = false
         hasFirstFrame = false
         errorMessage = nil
@@ -972,7 +1046,7 @@ final class AetherSceneEngine: ObservableObject {
             return
         }
         guard let switchID = fallbackSwitchGate.begin(supersedingHang: supersedingHang) else { return }
-        let url = fallbackSources[next]
+        let url = ladderSources[next]
         let kind = Self.sourceKind(for: url)
         // A source that never played has no playhead yet: keep the start it was asked for
         // (the resume point), instead of restarting the transcode at zero.
@@ -1056,6 +1130,7 @@ final class AetherSceneEngine: ObservableObject {
             activeSourceKind = .original
             isUsingTranscodeFallback = false
         }
+        if streamChoice != .original { streamChoice = .original }
     }
 
     /// A load that reached the engine but never shows a picture is the silent failure mode the
@@ -1138,17 +1213,18 @@ final class AetherSceneEngine: ObservableObject {
         PlaybackSourcePlan.isHLS(url) ? .hlsTranscode : .mp4Transcode
     }
 
-    /// The rung a host load starts on (Settings › Playback › Source): -1 is the original.
+    /// The rung a host load starts on (the player menu's pick, else Settings › Playback): -1 is
+    /// the original.
     /// "Automatic" reads the head of the original first, and only a fragmented MP4 starts on
     /// HLS; a failed or inconclusive read keeps the original.
     private func startRung(forOriginal url: URL) async -> Int {
         guard !fallbackSources.isEmpty, !url.isFileURL else { return -1 }
-        let mode = PlaybackSourceMode.stored()
+        let mode = streamOverride?.mode ?? PlaybackSourceMode.stored()
         var layout: MP4ContainerLayout?
-        if PlaybackSourcePlan.needsContainerSniff(mode: mode) {
+        if PlaybackSourcePlan.needsContainerSniff(mode: mode, quality: itemQuality) {
             layout = await SourceContainerSniffer.layout(of: url)
         }
-        return PlaybackSourcePlan.startRung(mode: mode, layout: layout, fallbackSources: fallbackSources)
+        return PlaybackSourcePlan.startRung(mode: mode, quality: itemQuality, layout: layout, fallbackSources: ladderSources)
     }
 
     // MARK: - Transport

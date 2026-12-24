@@ -1029,7 +1029,7 @@ struct AetherSceneSurface: View {
         return AetherSceneSurfaceConstants.speedOptions.filter { $0 <= cap + 0.001 }
     }
 
-    /// Every special function of this player in one menu: speed, tracks and whatever the
+    /// Every special function of this player in one menu: speed, stream, tracks and whatever the
     /// host hangs in through `extraMenuItems`.
     private var playerMenuItems: [PlayerMenuItem] {
         var items: [PlayerMenuItem] = []
@@ -1052,6 +1052,26 @@ struct AetherSceneSurface: View {
                 }
             }
         ))
+
+        // Original, or the server's transcode at a size, for the running scene (#28).
+        if engine.canSwitchStream {
+            let current = engine.streamChoice
+            items.append(.submenu(
+                id: "player.stream",
+                title: "\(tr("playback_source")): \(TabManager.playerStreamChoiceLabel(current))",
+                systemImage: "antenna.radiowaves.left.and.right",
+                items: PlaybackStreamChoice.allCases.map { choice in
+                    .action(
+                        id: "player.stream.\(choice.rawValue)",
+                        title: TabManager.playerStreamChoiceLabel(choice),
+                        isChecked: choice == current
+                    ) {
+                        engine.switchStream(to: choice)
+                        revealControls()
+                    }
+                }
+            ))
+        }
 
         if engine.audioTracks.count > 1 {
             items.append(.submenu(
