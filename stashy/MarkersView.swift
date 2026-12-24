@@ -512,7 +512,7 @@ private struct MarkersViewContent: View {
                     StandardLoadingView(message: tr("loading_markers"))
                 }
             } else if viewModel.sceneMarkers.isEmpty && viewModel.errorMessage != nil {
-                ConnectionErrorView { performSearch() }
+                ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable")) { performSearch() }
             } else if viewModel.sceneMarkers.isEmpty {
                 VStack(spacing: 0) {
                     if !criteriaDocument.isEmpty || activePresetName != nil { quickBar }
@@ -665,7 +665,7 @@ private struct MarkersViewContent: View {
         SharedEmptyStateView(
             icon: "bookmark.fill",
             title: tr("empty_markers_found"),
-            buttonText: tr("action_load_markers"),
+            buttonText: tr("action_reload"),
             onRetry: { performSearch() }
         )
     }
@@ -860,7 +860,7 @@ struct MarkerCardView: View {
                     HStack(alignment: .top) {
                         // Marker Name (Top Left)
                         Text(marker.title ?? tr("marker"))
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.caption2.weight(.bold))
                             .foregroundColor(.white)
                             .padding(.horizontal, 8).padding(.vertical, 4)
                             .stashyGlass(shape: Capsule())
@@ -872,9 +872,9 @@ struct MarkerCardView: View {
                         if let playCount = marker.playCount, playCount > 0 {
                             HStack(spacing: 3) {
                                 Image(systemName: "play.circle.fill")
-                                    .font(.system(size: 8))
+                                    .font(.caption2)
                                 Text("\(playCount)")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.caption2.weight(.bold))
                             }
                             .foregroundColor(.white)
                             .padding(.horizontal, 8).padding(.vertical, 4)

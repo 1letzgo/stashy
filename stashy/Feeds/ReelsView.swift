@@ -541,7 +541,7 @@ struct ReelsViewBody: View {
 
     @ViewBuilder
     private var errorStateView: some View {
-        ConnectionErrorView(onRetry: retryCurrentFeedFetch)
+        ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable"), onRetry: retryCurrentFeedFetch)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

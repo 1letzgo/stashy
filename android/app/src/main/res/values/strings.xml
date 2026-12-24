@@ -587,6 +587,7 @@
     <string name="double_tap_jumps_to_markers">Double tap jumps to markers</string>
     <string name="downloaded">Downloaded</string>
     <string name="downloaded_arg_image_s">Downloaded %1$s image(s)</string>
+    <string name="downloaded_arg_of_arg_images_sync_rest">Downloaded %1$s of %2$s images. Sync the entry to get the rest.</string>
     <string name="downloading">Downloading</string>
     <string name="downloading_arg_language_pack_menu">Downloading %1$s language pack…</string>
     <string name="downloading_arg_scene_s_from">Downloading %1$s scene(s) from %2$s</string>
@@ -728,6 +729,7 @@
     <string name="error_delete_saved_filter">Could not delete saved filter</string>
     <string name="error_delete_scene">Failed to delete scene</string>
     <string name="error_download">Download failed</string>
+    <string name="error_download_list_incomplete">Couldn\'t load the whole list. Run the download again to get the rest.</string>
     <string name="error_download_speech_model_check_your">Could not download the speech model. Check your connection and try again.</string>
     <string name="error_export">Export failed.</string>
     <string name="error_generic">Error</string>

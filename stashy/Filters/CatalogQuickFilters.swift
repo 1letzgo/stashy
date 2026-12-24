@@ -841,6 +841,7 @@ private struct QuickEntityFilterSection: View {
                         Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(tr("action_clear_search"))
                 }
             }
             .padding(.horizontal, 12)

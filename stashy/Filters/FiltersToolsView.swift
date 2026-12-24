@@ -249,8 +249,8 @@ struct FiltersToolsView: View {
             case .success:
                 HapticManager.success()
                 viewModel.fetchSavedFilters()
-            case .failure(let error):
-                ToastManager.shared.show(tr("action_rename_failed_arg", error.localizedDescription), icon: "exclamationmark.triangle.fill", style: .error)
+            case .failure:
+                break // The view model shows the reason.
             }
         }
     }
@@ -262,8 +262,8 @@ struct FiltersToolsView: View {
             case .success:
                 HapticManager.success()
                 viewModel.fetchSavedFilters()
-            case .failure(let error):
-                ToastManager.shared.show(tr("action_delete_failed_arg", error.localizedDescription), icon: "exclamationmark.triangle.fill", style: .error)
+            case .failure:
+                break // The view model shows the reason.
             }
         }
     }
@@ -465,8 +465,8 @@ private struct FiltersToolsEditorSheet: View {
                         HapticManager.success()
                         viewModel.fetchSavedFilters()
                         onDismiss()
-                    case .failure(let error):
-                        ToastManager.shared.show(tr("action_delete_failed_arg", error.localizedDescription), icon: "exclamationmark.triangle.fill", style: .error)
+                    case .failure:
+                break // The view model shows the reason.
                     }
                 }
             }
@@ -504,8 +504,8 @@ private struct FiltersToolsEditorSheet: View {
                 } else {
                     onDismiss()
                 }
-            case .failure(let error):
-                ToastManager.shared.show(tr("action_save_failed_arg", error.localizedDescription), icon: "exclamationmark.triangle.fill", style: .error)
+            case .failure:
+                break // The view model shows the reason.
             }
         }
     }

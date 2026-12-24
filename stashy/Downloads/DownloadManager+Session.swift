@@ -43,93 +43,77 @@ extension DownloadManager: URLSessionDownloadDelegate {
     }
 
     nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        guard let (id, destination) = taskMap.get(downloadTask.taskIdentifier) else { return }
+        guard let tag = DownloadTransferTag(downloadTask.taskDescription) else { return }
 
         // A 401 / 404 / 500 also "finishes" with a file: the error body. Stored as the video it
         // would count as downloaded and win over the server from then on.
         if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            AppLog.error("❌ DownloadManager: HTTP \(http.statusCode) for download \(id)")
-            try? FileManager.default.removeItem(at: location)
-            _ = taskMap.remove(downloadTask.taskIdentifier)
-            Task { @MainActor in
-                self.completionHandlers[id]?(false)
-                self.progressHandlers.removeValue(forKey: id)
-                self.completionHandlers.removeValue(forKey: id)
-            }
+            AppLog.error("❌ DownloadManager: HTTP \(http.statusCode) for download \(tag.entry)")
+            // Only a busy or starting server is worth another try on its own.
+            transferEnded(tag, success: false, canRetry: http.statusCode >= 500 || http.statusCode == 429)
             return
         }
 
+        let destination = downloadsRoot.appendingPathComponent(tag.path)
         do {
+            // The folder is gone when the download was cancelled; then this fails, as it should.
             if FileManager.default.fileExists(atPath: destination.path) {
-                try? FileManager.default.removeItem(at: destination)
+                try FileManager.default.removeItem(at: destination)
             }
             try FileManager.default.moveItem(at: location, to: destination)
-            
-            // Success: Remove task from map and notify
-            _ = taskMap.remove(downloadTask.taskIdentifier)
-            
-            Task { @MainActor in
-                self.completionHandlers[id]?(true)
-                self.progressHandlers.removeValue(forKey: id)
-                self.completionHandlers.removeValue(forKey: id)
-            }
+            transferEnded(tag, success: true, canRetry: false)
         } catch {
             AppLog.error("❌ DownloadManager: Failed to move file: \(error)")
-            // Failure: Remove task from map and notify
-            _ = taskMap.remove(downloadTask.taskIdentifier)
-            
-            Task { @MainActor in
-                self.completionHandlers[id]?(false)
-                self.progressHandlers.removeValue(forKey: id)
-                self.completionHandlers.removeValue(forKey: id)
+            transferEnded(tag, success: false, canRetry: false)
+        }
+    }
+
+    nonisolated private func transferEnded(_ tag: DownloadTransferTag, success: Bool, canRetry: Bool) {
+        progressThrottle.withLock { _ = $0.removeValue(forKey: tag.token) }
+        Task { @MainActor in
+            switch tag.kind {
+            case .image:
+                self.imageWaiters.removeValue(forKey: tag.token)?.resume(returning: success)
+            case .thumbnail:
+                if success { self.thumbnailArrived(tag) }
+            case .video:
+                // The other server files its videos itself once it is active again.
+                guard tag.server == self.storeServerKey else { return }
+                self.sceneTransferEnded(tag, success: success, canRetry: canRetry)
             }
         }
     }
-    
+
     nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        let progress: Double
-        if totalBytesExpectedToWrite > 0 {
-            progress = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
-        } else {
-            progress = 0.0
+        guard let tag = DownloadTransferTag(downloadTask.taskDescription), tag.kind != .thumbnail else { return }
+        let progress = totalBytesExpectedToWrite > 0 ? Double(totalBytesWritten) / Double(totalBytesExpectedToWrite) : 0
+        let isFinal = totalBytesExpectedToWrite > 0 && totalBytesWritten >= totalBytesExpectedToWrite
+        let now = CFAbsoluteTimeGetCurrent()
+        let deliver = progressThrottle.withLock { last -> Bool in
+            if !isFinal, let t = last[tag.token], now - t < 0.25 { return false }
+            last[tag.token] = now
+            return true
         }
-        
-        // Debug log moved to check if needed, but keeping logic clean first
-        // AppLog.debug("📥 Download Progress: \(totalBytesWritten) / \(totalBytesExpectedToWrite) (...)")
-        
-        if let (id, _) = taskMap.get(downloadTask.taskIdentifier) {
-            let isFinal = totalBytesExpectedToWrite > 0 && totalBytesWritten >= totalBytesExpectedToWrite
-            let now = CFAbsoluteTimeGetCurrent()
-            let deliver = progressThrottle.withLock { last -> Bool in
-                if isFinal {
-                    last.removeValue(forKey: id)
-                    return true
-                }
-                if let t = last[id], now - t < 0.25 { return false }
-                last[id] = now
-                return true
-            }
-            guard deliver else { return }
-            Task { @MainActor in
-                self.progressHandlers[id]?(progress, totalBytesWritten, totalBytesExpectedToWrite)
+        guard deliver else { return }
+        Task { @MainActor in
+            if tag.kind == .video {
+                self.updateSceneProgress(tag, progress: progress, written: totalBytesWritten, total: totalBytesExpectedToWrite)
+            } else {
+                self.updateImageSpeed(tag, written: totalBytesWritten)
             }
         }
     }
-    
+
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        if let capturedError = error {
-            AppLog.error("❌ DownloadManager: Task \(task.taskIdentifier) completed with error: \(capturedError)")
-            
-            if let (id, _) = taskMap.remove(task.taskIdentifier) {
-                Task { @MainActor in
-                    self.completionHandlers[id]?(false)
-                    self.progressHandlers.removeValue(forKey: id)
-                    self.completionHandlers.removeValue(forKey: id)
-                }
-            }
+        guard let error, let tag = DownloadTransferTag(task.taskDescription) else { return }
+        AppLog.error("❌ DownloadManager: Task \(task.taskIdentifier) completed with error: \(error)")
+        // Swiping the app away or losing the connection leaves data the next attempt continues.
+        if tag.kind == .video, let resumeData = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
+            try? resumeData.write(to: Self.resumeDataURL(for: downloadsRoot.appendingPathComponent(tag.path)), options: .atomic)
         }
+        transferEnded(tag, success: false, canRetry: true)
     }
-    
+
     nonisolated func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
         #if os(iOS)
         Task { @MainActor in

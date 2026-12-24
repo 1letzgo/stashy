@@ -1485,7 +1485,7 @@ private struct ScenesViewContent: View {
                 icon: "film",
                 title: tr("empty_scenes_found"),
                 subtreeCount: \.scene_count_all,
-                fallbackButtonText: tr("action_load_scenes"),
+                fallbackButtonText: tr("action_reload"),
                 onFallback: { performSearch() }
             )
         } else if case .tag(let tagId) = scope {
@@ -1495,14 +1495,14 @@ private struct ScenesViewContent: View {
                 icon: "film",
                 title: tr("empty_scenes_found"),
                 subtreeCount: \.scene_count_all,
-                fallbackButtonText: tr("action_load_scenes"),
+                fallbackButtonText: tr("action_reload"),
                 onFallback: { performSearch() }
             )
         } else {
             SharedEmptyStateView(
                 icon: "film",
                 title: tr("empty_scenes_found"),
-                buttonText: tr("action_load_scenes"),
+                buttonText: tr("action_reload"),
                 onRetry: { performSearch() }
             )
         }

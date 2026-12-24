@@ -47,7 +47,7 @@ iOS: no test target is wired into the Xcode project. `stashyTests/` (Swift Testi
 - `AppearanceManager` — theme/tint colors, O-counter icon choice (UserDefaults)
 - `ServerConfigManager` — multi-server config storage + active server
 - `TabManager` — tab visibility/order, dashboard rows, reels mode config
-- `KeychainManager` — API key storage (iOS only; tvOS falls back to UserDefaults)
+- `KeychainManager` — API keys, custom headers and the app PIN, on every platform. tvOS moves values of older versions over and keeps the UserDefaults copy only when the Keychain does not return them (unsigned build)
 - `GraphQLClient` — actor-based GraphQL client (async/await + completion APIs)
 - `ImageCacheManager` — dual-tier image cache (memory + disk, server-scoped)
 - `stashy/Managers/`: `SecurityManager` (passcode/biometric lock), `SessionTimelineLoader`, `OCountHeatmapLoader`, `StashyPlusManager` (entitlements), `AppIconManager`, `LoginAuthHelper`, `StashSyncManager` (+ `StashVideoSyncManager`), `VideoAnalysisManager`, `SubtitleController`
@@ -88,7 +88,7 @@ iOS: no test target is wired into the Xcode project. `stashyTests/` (Swift Testi
    - `.graphql` files in `graphql/` (folder reference — new files are picked up automatically), loaded via `GraphQLQueries.loadQuery(named:)` / `queryWithFragments(...)` (thread-safe caching), with `fragment_*.graphql` for reusable field sets
    - Inline `static let` mutation/query constants in `GraphQLQueries.swift` (~38 extracted from StashDBViewModel)
    - Catalog and detail lists page through one loader: `loadListPage` in `ViewModel/StashDBViewModel+PagedLists.swift` (a `PagedList` says where the state lives, a `PagedListRequest` what to ask for). It drops answers of an older request and never loads two pages at once. Request parts: `savedCriteria`, `criteria(saved:live:)`, `findFilter`, `requestBody`. Feeds (Scenes, Markers, Clips, Previews, Images) keep their own page logic
-5. **Server config**: `ServerConfig` (Codable, UserDefaults) — name, address, port, protocol. API keys in Keychain on iOS. Server-specific settings use the `"<key>_<serverID>"` suffix pattern. Switching servers clears URLCache + image disk cache, posts `"ServerConfigChanged"`, and ViewModels call `GraphQLClient.shared.cancelAllRequests()`.
+5. **Server config**: `ServerConfig` (Codable, UserDefaults) — name, address, port, protocol. API keys and custom headers in the Keychain. `requestHeaders(for:)` and `signedURL` send the key only to the server's own hosts or to Stash media routes (`acceptsAPIKey`), never to a third party. Server-specific settings use the `"<key>_<serverID>"` suffix pattern. Switching servers clears URLCache + image disk cache, posts `"ServerConfigChanged"`, and ViewModels call `GraphQLClient.shared.cancelAllRequests()`.
 
 ### Platform Differences
 
@@ -166,7 +166,7 @@ iOS and macOS (not tvOS), Android the same (`data/DeepLink.kt`, `ui/DeepLinkRout
 ### Notifications
 - `"ServerConfigChanged"` — server switched, reset all data
 - `"AuthError401"` — posted by GraphQLClient on 401
-- Background URL session completion (downloads)
+- Background URL session completion (downloads). `DownloadJobs.swift` holds what a download needs to survive an app exit: every job is saved in `pending_downloads.json` before its transfer starts, each transfer carries a `DownloadTransferTag` (server, entry, attempt, path), and `DownloadManager` picks both up again at launch (created in `didFinishLaunching`). The metadata lists are written atomically with a `.bak` copy; go through `DownloadListFile`, and never treat an unreadable list as an empty one. A folder with a finished `video.*` is listed again instead of being deleted.
 
 ### UserDefaults Keys
 - Active server: `"stashy_server_config"`; server list: `"stashy_saved_servers"`
@@ -175,6 +175,7 @@ iOS and macOS (not tvOS), Android the same (`data/DeepLink.kt`, `ui/DeepLinkRout
 
 ## Localization
 Every UI text has one key shared by iOS / tvOS / macOS and Android: Swift `tr("play_count")`, Kotlin `tr(R.string.play_count)`, values as extra arguments (`tr("arg_scenes", count)`, always formatted as text). English lives in `android/app/src/main/res/values/strings.xml`; `tools/l10n/sync_en.py` copies it into `stashy/Localizable.xcstrings`. Translations come from Tolgee (https://tolgee.shelf.am, project "stashy", id 2) via `tools/l10n/tolgee.sh push|pull` (needs `TOLGEE_API_KEY`). Details: `tools/l10n/README.md`.
+- Errors: a list shows the reason (`viewModel.errorMessage`) in `ConnectionErrorView`; a failed action (save, rename, delete) shows a toast and leaves `errorMessage` alone, which belongs to the lists. Sheets need their own `.withToasts()`, the app-wide one is hidden beneath them. An empty list offers `action_reload`.
 - A new UI text gets a key in `values/strings.xml` and `tr(...)` on both platforms; then `sync_en.py`. Never a bare literal in `Text(...)` for UI. Key names follow the role prefixes in `tools/l10n/README.md` (`action_`, `confirm_`, `error_`, `loading_`, `empty_`, `placeholder_`, `hint_`; Stash terms keep Stash's key). Reuse the key when the English is the same; never compose a text from several keys; symbols and upper-casing go in code.
 - Never `tr()` for data: UserDefaults keys, raw values, ids, comparisons, file names, HTTP bodies, GraphQL, logs. Enums whose `rawValue` is persisted stay literal and get a separate display property that calls `tr`.
 - Wording follows Stash's own UI (US spelling): `localization/glossary.csv`. "O Count", "Play Count", "Groups", "API key" …
@@ -194,7 +195,7 @@ A server can carry a second, local address (`ServerConfig.localURL`, a full base
 `StashTrustDelegate.acceptsSelfSigned` decides which hosts may present a self-signed certificate: localhost, `.local`, private IPv4 ranges, Tailscale's 100.64.0.0/10 and private / link-local IPv6. No public domain is whitelisted; every other host gets standard TLS validation.
 
 ## Migration and Backward Compatibility
-`ServerConfig` decodes the legacy format (connectionType, ipAddress, domain, useHTTPS) and migrates to the unified one (serverAddress, port, serverProtocol). API keys auto-migrate from UserDefaults to Keychain on iOS.
+`ServerConfig` decodes the legacy format (connectionType, ipAddress, domain, useHTTPS) and migrates to the unified one (serverAddress, port, serverProtocol). API keys auto-migrate from UserDefaults to the Keychain.
 
 ## Notes on Comments
 Existing code mixes English and German comments (older files skew German). Match the surrounding file.

@@ -555,7 +555,7 @@ private struct PerformersViewContent: View {
                     StandardLoadingView(message: tr("loading_performers"))
                 }
             } else if viewModel.performers.isEmpty && viewModel.errorMessage != nil {
-                ConnectionErrorView { performSearch() }
+                ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable")) { performSearch() }
             } else if viewModel.performers.isEmpty {
                 VStack(spacing: 0) {
                     if catalogFilterSortFABActive { quickBar }
@@ -704,7 +704,7 @@ private struct PerformersViewContent: View {
          SharedEmptyStateView(
              icon: "person.3",
              title: tr("empty_performers_found"),
-             buttonText: tr("action_load_performers"),
+             buttonText: tr("action_reload"),
              onRetry: { performSearch() }
          )
     }
@@ -908,9 +908,9 @@ struct PerformerCardView: View {
     private func cardPill(icon: String, text: String) -> some View {
         HStack(spacing: 3) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .bold))
+                .font(.caption2.weight(.bold))
             Text(text)
-                .font(.system(size: 11, weight: .bold))
+                .font(.caption2.weight(.bold))
         }
         .foregroundColor(.white)
         .padding(.horizontal, 8)

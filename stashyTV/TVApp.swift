@@ -113,13 +113,25 @@ final class TVSecurityManager: ObservableObject {
         }
     }
 
+    /// Seconds until the next try after too many wrong PINs; 0 = entry is open.
+    @Published private(set) var lockoutRemainingSeconds: Int = 0
+    private var lockoutTimer: Timer?
+
     private let kEnabled = "tv_pin_lock_enabled"
+    /// Only read to move an older PIN to the Keychain, or when the Keychain refuses to store it.
     private let kSalt = "tv_pin_salt"
     private let kHash = "tv_pin_hash"
+    private let kFailedAttempts = "tv_pin_failed_attempts"
+    private let kLockoutUntil = "tv_pin_lockout_until"
 
     private init() {
         self.isPinLockEnabled = UserDefaults.standard.bool(forKey: kEnabled)
-        self.isPinSet = (UserDefaults.standard.string(forKey: kHash) != nil)
+        // The Keychain outlives the app: after a reinstall an old PIN must not lock a fresh app.
+        if UserDefaults.standard.object(forKey: kEnabled) == nil {
+            KeychainManager.shared.deleteAppPasscode()
+        }
+        self.isPinSet = (pinRecord() != nil)
+        refreshLockout()
         if isPinLockEnabled && isPinSet {
             self.isAppLocked = true
         }
@@ -147,16 +159,9 @@ final class TVSecurityManager: ObservableObject {
     func setPin(_ pin: String) {
         guard pin.count == 4 else { return }
 
-        let salt: String
-        if let existing = UserDefaults.standard.string(forKey: kSalt), !existing.isEmpty {
-            salt = existing
-        } else {
-            salt = UUID().uuidString
-            UserDefaults.standard.set(salt, forKey: kSalt)
-        }
-
-        let hash = Self.sha256Hex(pin + ":" + salt)
-        UserDefaults.standard.set(hash, forKey: kHash)
+        let salt = UUID().uuidString
+        store(salt: salt, hash: KeychainManager.sha256Hex(pin + ":" + salt))
+        resetFailedAttempts()
         isPinSet = true
         isPinLockEnabled = true
         // isAppLocked NICHT hier setzen – die Sperre greift beim nächsten
@@ -165,6 +170,8 @@ final class TVSecurityManager: ObservableObject {
     }
 
     func removePin() {
+        KeychainManager.shared.deleteAppPasscode()
+        resetFailedAttempts()
         UserDefaults.standard.removeObject(forKey: kHash)
         UserDefaults.standard.removeObject(forKey: kSalt)
         isPinSet = false
@@ -173,15 +180,73 @@ final class TVSecurityManager: ObservableObject {
     }
 
     func verify(pin: String) -> Bool {
-        guard pin.count == 4 else { return false }
-        guard let salt = UserDefaults.standard.string(forKey: kSalt),
-              let savedHash = UserDefaults.standard.string(forKey: kHash) else { return false }
-        return Self.sha256Hex(pin + ":" + salt) == savedHash
+        refreshLockout()
+        guard lockoutRemainingSeconds == 0, pin.count == 4, let record = pinRecord() else { return false }
+        if KeychainManager.sha256Hex(pin + ":" + record.salt) == record.hash {
+            resetFailedAttempts()
+            return true
+        }
+        registerFailedAttempt()
+        return false
     }
 
-    private static func sha256Hex(_ input: String) -> String {
-        let digest = SHA256.hash(data: Data(input.utf8))
-        return digest.map { String(format: "%02x", $0) }.joined()
+    // MARK: PIN storage
+
+    private func pinRecord() -> (salt: String, hash: String)? {
+        let defaults = UserDefaults.standard
+        guard let salt = defaults.string(forKey: kSalt), let hash = defaults.string(forKey: kHash) else {
+            return KeychainManager.shared.loadAppPasscodeRecord()
+        }
+        // Set by an older version: move it.
+        store(salt: salt, hash: hash)
+        return (salt, hash)
+    }
+
+    /// Keychain first; the settings file only when the Keychain does not give the PIN back,
+    /// so an update can never open a locked app.
+    private func store(salt: String, hash: String) {
+        let defaults = UserDefaults.standard
+        if KeychainManager.shared.saveAppPasscodeHash(salt: salt, hash: hash),
+           KeychainManager.shared.loadAppPasscodeRecord()?.hash == hash {
+            defaults.removeObject(forKey: kSalt)
+            defaults.removeObject(forKey: kHash)
+        } else {
+            defaults.set(salt, forKey: kSalt)
+            defaults.set(hash, forKey: kHash)
+        }
+    }
+
+    // MARK: Lockout (same steps as `SecurityManager` on the iPhone)
+
+    private func registerFailedAttempt() {
+        let attempts = UserDefaults.standard.integer(forKey: kFailedAttempts) + 1
+        UserDefaults.standard.set(attempts, forKey: kFailedAttempts)
+        // After every 5 wrong PINs: 30 s, 1, 2, 5, then 15 minutes.
+        guard attempts % 5 == 0 else { return }
+        let delays: [TimeInterval] = [30, 60, 120, 300, 900]
+        let delay = delays[min(attempts / 5, delays.count) - 1]
+        UserDefaults.standard.set(Date().addingTimeInterval(delay).timeIntervalSince1970, forKey: kLockoutUntil)
+        refreshLockout()
+    }
+
+    private func resetFailedAttempts() {
+        UserDefaults.standard.removeObject(forKey: kFailedAttempts)
+        UserDefaults.standard.removeObject(forKey: kLockoutUntil)
+        refreshLockout()
+    }
+
+    private func refreshLockout() {
+        let until = UserDefaults.standard.double(forKey: kLockoutUntil)
+        let remaining = max(0, Int(ceil(until - Date().timeIntervalSince1970)))
+        if lockoutRemainingSeconds != remaining { lockoutRemainingSeconds = remaining }
+        if remaining == 0 {
+            lockoutTimer?.invalidate()
+            lockoutTimer = nil
+        } else if lockoutTimer == nil {
+            lockoutTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+                MainActor.assumeIsolated { TVSecurityManager.shared.refreshLockout() }
+            }
+        }
     }
 }
 
@@ -208,7 +273,11 @@ struct TVPasscodeEntryView: View {
                         .font(.largeTitle)
                         .fontWeight(.semibold)
 
-                    if let errorMessage {
+                    if securityManager.lockoutRemainingSeconds > 0 {
+                        Text(tr("hint_too_many_attempts_try_again", securityManager.lockoutRemainingSeconds))
+                            .foregroundStyle(.red)
+                            .font(.title3)
+                    } else if let errorMessage {
                         Text(errorMessage)
                             .foregroundStyle(.red)
                             .font(.title3)
@@ -230,7 +299,7 @@ struct TVPasscodeEntryView: View {
 
                 TVPinPad(
                     onDigit: { digit in
-                        guard pin.count < 4 else { return }
+                        guard pin.count < 4, securityManager.lockoutRemainingSeconds == 0 else { return }
                         pin.append(digit)
                         // Direkt prüfen statt per `onChange(of: pin)`: im eigenen Sperrfenster
                         // (Root eines UIHostingController) feuerte das nicht.

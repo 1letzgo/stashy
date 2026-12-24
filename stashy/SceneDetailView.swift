@@ -161,7 +161,7 @@ struct SceneDetailView: View {
         #endif
         if downloadManager.isDownloaded(id: activeScene.id) {
             actions.append(CatalogChromeSlot(systemImage: "checkmark.circle.fill", accessibilityLabel: tr("downloaded"), tint: .green) {})
-        } else if downloadManager.activeDownloads[activeScene.id] != nil {
+        } else if let active = downloadManager.activeDownloads[activeScene.id], !active.failed {
             actions.append(CatalogChromeSlot(systemImage: "arrow.down.circle.dotted", isActive: true, accessibilityLabel: tr("downloading")) {})
         } else {
             actions.append(CatalogChromeSlot(systemImage: "arrow.down.doc", accessibilityLabel: tr("action_download_scene")) {

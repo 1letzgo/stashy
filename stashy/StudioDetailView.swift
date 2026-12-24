@@ -119,11 +119,12 @@ struct StudioDetailView: View {
         // "Include sub-studio content" in its empty state and its settings sheet.
         if effectiveScenesCount > 0 || (subtreeCounts?.scene_count_all ?? 0) > 0 { tabs.append(.scenes) }
         if effectiveGalleriesCount > 0 || (subtreeCounts?.gallery_count_all ?? 0) > 0 { tabs.append(.galleries) }
-        if viewModel.totalDetailStudios > 0 { tabs.append(.studios) }
-        if viewModel.totalDetailPerformers > 0 { tabs.append(.performers) }
-        if viewModel.totalDetailTags > 0 { tabs.append(.tags) }
+        // A section stays while its own filter hides everything, or the filter could not be undone.
+        if viewModel.totalDetailStudios > 0 || linkedChildStudios.catalogFilterSortFABActive { tabs.append(.studios) }
+        if viewModel.totalDetailPerformers > 0 || linkedPerformers.catalogFilterSortFABActive { tabs.append(.performers) }
+        if viewModel.totalDetailTags > 0 || linkedTags.catalogFilterSortFABActive { tabs.append(.tags) }
         if viewModel.totalDetailGroups > 0 { tabs.append(.groups) }
-        if viewModel.totalDetailImages > 0 { tabs.append(.images) }
+        if viewModel.totalDetailImages > 0 || linkedImages.catalogFilterSortFABActive { tabs.append(.images) }
         return tabs
     }
 

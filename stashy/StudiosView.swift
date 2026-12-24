@@ -521,7 +521,7 @@ private struct StudiosViewContent: View {
                     StandardLoadingView(message: tr("loading_studios"))
                 }
             } else if viewModel.studios.isEmpty && viewModel.errorMessage != nil {
-                ConnectionErrorView { performSearch() }
+                ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable")) { performSearch() }
             } else if viewModel.studios.isEmpty {
                 VStack(spacing: 0) {
                     if !criteriaDocument.isEmpty || activePresetName != nil { quickBar }
@@ -689,7 +689,7 @@ private struct StudiosViewContent: View {
         SharedEmptyStateView(
             icon: "building.2",
             title: tr("empty_studios_found"),
-            buttonText: tr("action_load_studios"),
+            buttonText: tr("action_reload"),
             onRetry: { performSearch() }
         )
     }
@@ -1014,7 +1014,7 @@ struct StudioCardView: View {
                 HStack(spacing: 4) {
                     if studio.favorite == true {
                         Image(systemName: "heart.fill")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.caption2.weight(.bold))
                             .foregroundColor(.red)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 5)
@@ -1075,9 +1075,9 @@ struct CatalogCardCountPill: View {
         // Same type and shadow as the performer card's pills.
         HStack(spacing: 3) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .bold))
+                .font(.caption2.weight(.bold))
             Text("\(count)")
-                .font(.system(size: 11, weight: .bold))
+                .font(.caption2.weight(.bold))
         }
         .foregroundColor(.white)
         .padding(.horizontal, 8)

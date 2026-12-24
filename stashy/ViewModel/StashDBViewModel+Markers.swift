@@ -116,7 +116,7 @@ extension StashDBViewModel {
                     self.markersInitialInflightKey = nil
                     self.isLoadingMarkers = false
                     self.isLoading = false
-                    self.errorMessage = tr("error_load_markers")
+                    self.errorMessage = self.errorMessage ?? tr("error_load_markers")
                     self.noteFeedFailure("markers")
                 }
             }

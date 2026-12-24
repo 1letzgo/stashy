@@ -42,7 +42,7 @@ private struct HomeViewContent: View {
             if configManager.activeConfig == nil {
                 ConnectionErrorView { viewModel.fetchStatistics() }
             } else if viewModel.statistics == nil && viewModel.errorMessage != nil {
-                ConnectionErrorView { viewModel.fetchStatistics() }
+                ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable")) { viewModel.fetchStatistics() }
             } else {
                 dashboardContent
             }

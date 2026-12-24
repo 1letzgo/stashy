@@ -760,6 +760,7 @@ private struct CatalogSettingsSheetChromeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .withToasts() // The app-wide toasts are hidden beneath an open sheet.
             .hideSystemNavigationBarForCustomChrome()
             // Modal sheets always pin chrome to the top (unlike tab-root chrome on iPad).
             .safeAreaInset(edge: .top, spacing: 16) {

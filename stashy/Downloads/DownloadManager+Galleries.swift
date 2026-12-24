@@ -21,23 +21,33 @@ extension DownloadManager {
     /// Stops a running gallery / tag / image download and discards what was fetched so far.
     func cancelGalleryDownload(id: String) {
         guard activeDownloads[id] != nil else { return }
-        cancelledEntries.insert(id)
-
-        let taskIds = Set(taskMap.taskIds(matching: id))
-        if !taskIds.isEmpty {
-            session.getAllTasks { tasks in
-                for task in tasks where taskIds.contains(task.taskIdentifier) {
-                    task.cancel()
-                }
-            }
-        }
-        activeDownloads.removeValue(forKey: id)
-        // Nothing was committed to metadata yet, so the partial folder is throwaway.
-        if !isGalleryDownloaded(id: id) {
-            let folder = downloadsFolder.appendingPathComponent(Self.galleryFolderName(for: id), isDirectory: true)
-            try? FileManager.default.removeItem(at: folder)
-        }
+        stopImageBatch(id: id)
         notifyDownload(tr("action_download_cancelled"), icon: "xmark.circle")
+    }
+
+    private func stopImageBatch(id: String) {
+        batchRuns.removeValue(forKey: id)
+        cancelTransfer(token: imageTransfers.removeValue(forKey: id))
+        activeDownloads.removeValue(forKey: id)
+        let batch = pending.batches.first { $0.id == id }
+        removePendingBatch(id: id)
+
+        let folder = batchFolder(id)
+        guard let entry = downloadedGallery(id: id) else {
+            // Nothing was committed to metadata yet, so the partial folder is throwaway.
+            try? FileManager.default.removeItem(at: folder)
+            return
+        }
+        // A sync was stopped: the images of the entry stay, only the new ones go.
+        let kept = Set(entry.images.map(\.id))
+        for item in batch?.items ?? [] where !kept.contains(item.id) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(item.fileName))
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent("\(item.id)_thumb.jpg"))
+        }
+    }
+
+    private func batchFolder(_ id: String) -> URL {
+        downloadsFolder.appendingPathComponent(Self.galleryFolderName(for: id), isDirectory: true)
     }
 
     func isGalleryDownloaded(id: String) -> Bool {
@@ -67,6 +77,7 @@ extension DownloadManager {
     }
 
     func deleteGalleryDownload(id: String) {
+        if activeDownloads[id] != nil { stopImageBatch(id: id) }
         guard let index = galleryDownloads.firstIndex(where: { $0.id == id }) else { return }
         galleryDownloads.remove(at: index)
         saveGalleryMetadata()
@@ -79,363 +90,303 @@ extension DownloadManager {
         guard requireDownloadEntitlement() else { return }
         let entryId = "image-" + image.id
         guard !isGalleryDownloaded(id: entryId), activeDownloads[entryId] == nil else { return }
-
-        let fileTitle = image.downloadTitle
-        let title = fileTitle ?? tr("image")
-        activeDownloads[entryId] = ActiveDownload(id: entryId, title: title, progress: 0.05, totalSize: 0, downloadedSize: 0)
-
-        let folder = downloadsFolder.appendingPathComponent(Self.galleryFolderName(for: entryId), isDirectory: true)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-
-        downloadImages([image], into: folder, entryId: entryId, existing: []) { [weak self] stored in
-            guard let self else { return }
-            Task { @MainActor in
-                self.activeDownloads.removeValue(forKey: entryId)
-                guard !stored.isEmpty else {
-                    try? FileManager.default.removeItem(at: folder)
-                    self.notifyDownload(tr("error_download"), icon: "exclamationmark.triangle.fill", isError: true)
-                    return
-                }
-                let entry = DownloadedGallery(
-                    id: entryId,
-                    title: fileTitle,
-                    studioName: image.studio?.name,
-                    performerNames: (image.performers ?? []).map(\.name),
-                    downloadDate: Date(),
-                    localCoverPath: stored.first?.thumbnailPath ?? stored.first?.localPath,
-                    images: stored,
-                    isSingleImage: true,
-                    sourceKind: DownloadedGallery.Kind.image.rawValue,
-                    serverImageCount: 1
-                )
-                self.galleryDownloads.append(entry)
-                self.saveGalleryMetadata()
-                self.notifyDownload(tr("image_downloaded"), icon: "checkmark.circle.fill")
-            }
+        guard let item = pendingItem(for: image) else {
+            notifyDownload(tr("error_download"), icon: "exclamationmark.triangle.fill", isError: true)
+            return
         }
+        runNewBatch(PendingImageBatch(
+            id: entryId,
+            title: image.downloadTitle,
+            studioName: image.studio?.name,
+            performerNames: (image.performers ?? []).map(\.name),
+            kind: .image,
+            serverImageCount: 1,
+            items: [item]
+        ))
     }
 
     /// Downloads a gallery. `limit` caps it to the newest N images; `nil` fetches everything.
     func downloadGallery(_ gallery: Gallery, limit: Int?) {
-        guard requireDownloadEntitlement() else { return }
-        let galleryId = gallery.id
-        guard !isGalleryDownloaded(id: galleryId), activeDownloads[galleryId] == nil else { return }
+        guard !isGalleryDownloaded(id: gallery.id) else { return }
+        let source = ImageBatchSource(
+            id: gallery.id,
+            title: gallery.title,
+            studioName: gallery.studio?.name,
+            performerNames: (gallery.performers ?? []).map(\.name),
+            kind: .gallery,
+            emptyMessage: tr("gallery_has_no_images")
+        )
+        downloadListedImages(source, limit: limit, page: Self.galleryPage(id: gallery.id))
+    }
 
-        let title = gallery.title.isEmpty ? tr("gallery") : gallery.title
-        activeDownloads[galleryId] = ActiveDownload(id: galleryId, title: title, progress: 0.02, totalSize: 0, downloadedSize: 0)
-
-        fetchGalleryImagesForDownload(galleryId: galleryId, limit: limit) { [weak self] images, total in
-            guard let self else { return }
-            guard !images.isEmpty else {
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: galleryId)
-                    self.notifyDownload(tr("gallery_has_no_images"), icon: "exclamationmark.triangle.fill", isError: true)
-                }
-                return
-            }
-            let folder = self.downloadsFolder.appendingPathComponent(Self.galleryFolderName(for: galleryId), isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-
-            self.downloadImages(images, into: folder, entryId: galleryId, existing: []) { stored in
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: galleryId)
-                    guard !stored.isEmpty else {
-                        try? FileManager.default.removeItem(at: folder)
-                        self.notifyDownload(tr("error_download"), icon: "exclamationmark.triangle.fill", isError: true)
-                        return
-                    }
-                    let entry = DownloadedGallery(
-                        id: galleryId,
-                        title: gallery.title,
-                        studioName: gallery.studio?.name,
-                        performerNames: (gallery.performers ?? []).map(\.name),
-                        downloadDate: Date(),
-                        localCoverPath: stored.first?.thumbnailPath ?? stored.first?.localPath,
-                        images: stored,
-                        isSingleImage: false,
-                        sourceKind: DownloadedGallery.Kind.gallery.rawValue,
-                        serverImageCount: total
-                    )
-                    self.galleryDownloads.append(entry)
-                    self.saveGalleryMetadata()
-                    self.notifyDownload(tr("downloaded_arg_image_s", stored.count), icon: "checkmark.circle.fill")
-                }
-            }
-        }
+    /// Fetches the newest images of an already downloaded gallery and stores the ones that are new.
+    func syncGallery(id: String, limit: Int? = nil) {
+        guard let existing = downloadedGallery(id: id), !existing.isSingleImage else { return }
+        let source = ImageBatchSource(
+            id: id, title: existing.title, studioName: existing.studioName, performerNames: existing.performerNames,
+            kind: existing.resolvedKind, emptyMessage: tr("gallery_has_no_images")
+        )
+        downloadListedImages(source, limit: limit, page: Self.galleryPage(id: id))
     }
 
     /// Downloads the newest images carrying a tag. Stored like a gallery, but flagged as `.tag`
     /// so Downloads can list it separately.
     func downloadTagImages(tagId: String, tagName: String, limit: Int?) {
-        guard requireDownloadEntitlement() else { return }
-        let entryId = "tag-" + tagId
-        guard !isGalleryDownloaded(id: entryId), activeDownloads[entryId] == nil else { return }
-
-        activeDownloads[entryId] = ActiveDownload(id: entryId, title: tagName, progress: 0.02, totalSize: 0, downloadedSize: 0)
-
-        fetchTagImagesForDownload(tagId: tagId, limit: limit) { [weak self] images, total in
-            guard let self else { return }
-            guard !images.isEmpty else {
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: entryId)
-                    self.notifyDownload(tr("empty_images_for_this_tag"), icon: "exclamationmark.triangle.fill", isError: true)
-                }
-                return
-            }
-            let folder = self.downloadsFolder.appendingPathComponent(Self.galleryFolderName(for: entryId), isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-
-            self.downloadImages(images, into: folder, entryId: entryId, existing: []) { stored in
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: entryId)
-                    guard !stored.isEmpty else {
-                        try? FileManager.default.removeItem(at: folder)
-                        self.notifyDownload(tr("error_download"), icon: "exclamationmark.triangle.fill", isError: true)
-                        return
-                    }
-                    let entry = DownloadedGallery(
-                        id: entryId,
-                        title: tagName,
-                        studioName: nil,
-                        performerNames: [],
-                        downloadDate: Date(),
-                        localCoverPath: stored.first?.thumbnailPath ?? stored.first?.localPath,
-                        images: stored,
-                        isSingleImage: false,
-                        sourceKind: DownloadedGallery.Kind.tag.rawValue,
-                        serverImageCount: total
-                    )
-                    self.galleryDownloads.append(entry)
-                    self.saveGalleryMetadata()
-                    self.notifyDownload(tr("downloaded_arg_image_s", stored.count), icon: "checkmark.circle.fill")
-                }
-            }
-        }
+        guard !isGalleryDownloaded(id: "tag-" + tagId) else { return }
+        downloadTag(id: tagId, name: tagName, limit: limit)
     }
 
     /// Sync for a downloaded tag — same "only what is new" rule as galleries.
     func syncTagImages(entryId: String, limit: Int? = nil) {
-        guard requireDownloadEntitlement() else { return }
         guard let existing = downloadedGallery(id: entryId), existing.resolvedKind == .tag else { return }
-        guard activeDownloads[entryId] == nil else { return }
-        let tagId = String(entryId.dropFirst("tag-".count))
+        downloadTag(id: String(entryId.dropFirst("tag-".count)), name: existing.title, limit: limit)
+    }
 
-        activeDownloads[entryId] = ActiveDownload(id: entryId, title: existing.displayTitle, progress: 0.02, totalSize: 0, downloadedSize: 0)
-        let knownIds = Set(existing.images.map(\.id))
-
-        fetchTagImagesForDownload(tagId: tagId, limit: limit) { [weak self] images, total in
-            guard let self else { return }
-            let fresh = images.filter { !knownIds.contains($0.id) }
-            guard !fresh.isEmpty else {
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: entryId)
-                    if let index = self.galleryDownloads.firstIndex(where: { $0.id == entryId }) {
-                        self.galleryDownloads[index].serverImageCount = total
-                        self.saveGalleryMetadata()
-                    }
-                    self.notifyDownload(tr("already_up_to_date"), icon: "checkmark.circle")
-                }
-                return
-            }
-            let folder = self.downloadsFolder.appendingPathComponent(Self.galleryFolderName(for: entryId), isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-
-            self.downloadImages(fresh, into: folder, entryId: entryId, existing: existing.images) { stored in
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: entryId)
-                    guard let index = self.galleryDownloads.firstIndex(where: { $0.id == entryId }) else { return }
-                    self.galleryDownloads[index].images = stored + self.galleryDownloads[index].images
-                    self.galleryDownloads[index].downloadDate = Date()
-                    self.galleryDownloads[index].serverImageCount = total
-                    self.saveGalleryMetadata()
-                    self.notifyDownload(tr("added_arg_new_image_s", stored.count), icon: "checkmark.circle.fill")
-                }
-            }
-        }
+    private func downloadTag(id: String, name: String?, limit: Int?) {
+        let source = ImageBatchSource(id: "tag-" + id, title: name, kind: .tag, emptyMessage: tr("empty_images_for_this_tag"))
+        downloadListedImages(source, limit: limit, page: Self.filterPage(["tags": ["value": [id], "modifier": "INCLUDES", "depth": 0]]))
     }
 
     /// Downloads (or tops up) the newest images matching a saved image filter. The entry id is
     /// derived from the filter, so running the same job again only adds what is new.
     func downloadFilterImages(filterId: String, filterName: String, imageFilter: [String: Any], limit: Int?) {
-        guard requireDownloadEntitlement() else { return }
-        let entryId = "filter-" + filterId
-        guard activeDownloads[entryId] == nil else { return }
-        let existing = downloadedGallery(id: entryId)
-        let knownIds = Set(existing?.images.map(\.id) ?? [])
+        let source = ImageBatchSource(id: "filter-" + filterId, title: filterName, kind: .tag, emptyMessage: tr("empty_images_for_this_filter"))
+        downloadListedImages(source, limit: limit, page: Self.filterPage(imageFilter))
+    }
 
-        activeDownloads[entryId] = ActiveDownload(id: entryId, title: filterName, progress: 0.02, totalSize: 0, downloadedSize: 0)
+    // MARK: - Lists
 
-        fetchImagesForDownload(imageFilter: imageFilter, limit: limit) { [weak self] images, total in
-            guard let self else { return }
-            let fresh = images.filter { !knownIds.contains($0.id) }
+    /// What an image entry is made of, before its images are known.
+    private struct ImageBatchSource {
+        let id: String
+        let title: String?
+        var studioName: String?
+        var performerNames: [String] = []
+        let kind: DownloadedGallery.Kind
+        let emptyMessage: String
+    }
+
+    private typealias ImagePageLoader = (_ page: Int, _ perPage: Int) async throws -> (items: [StashImage], total: Int)
+
+    private static func galleryPage(id: String) -> ImagePageLoader {
+        { page, perPage in
+            let result = try await GalleryRepository().fetchGalleryImages(galleryId: id, page: page, perPage: perPage, sortBy: .dateDesc)
+            return (result.images, result.total)
+        }
+    }
+
+    private static func filterPage(_ imageFilter: [String: Any]) -> ImagePageLoader {
+        let query = GraphQLQueries.queryWithFragments("findImages")
+        return { page, perPage in
+            var variables: [String: Any] = ["filter": ["page": page, "per_page": perPage, "sort": "date", "direction": "DESC"]]
+            if !imageFilter.isEmpty { variables["image_filter"] = imageFilter }
+            let response: GalleryImagesResponse = try await GraphQLClient.shared.execute(query: query, variables: variables)
+            guard let found = response.data?.findImages else { throw URLError(.cannotParseResponse) }
+            return (found.images, found.count)
+        }
+    }
+
+    /// Loads the list, then fetches what the entry does not hold yet.
+    private func downloadListedImages(_ source: ImageBatchSource, limit: Int?, page: @escaping ImagePageLoader) {
+        guard requireDownloadEntitlement(), activeDownloads[source.id] == nil else { return }
+        activeDownloads[source.id] = ActiveDownload(
+            id: source.id, title: activeTitle(source.title, kind: source.kind), progress: 0.02, totalSize: 0, downloadedSize: 0
+        )
+        let run = UUID()
+        batchRuns[source.id] = run
+        Task {
+            // Cancelled, or another server became active: the walk ends without a result.
+            guard let listing = await DownloadListWalker.collect(
+                limit: limit, pageSize: 200, isCurrent: { self.batchRuns[source.id] == run }, page: page
+            ) else { return }
+            let existing = self.galleryDownloads.firstIndex { $0.id == source.id }
+            let known = Set(existing.map { self.galleryDownloads[$0].images.map(\.id) } ?? [])
+            let fresh = listing.items.filter { !known.contains($0.id) }.compactMap(self.pendingItem(for:))
+            if !listing.isComplete { self.notifyIncompleteList(isEmpty: fresh.isEmpty) }
             guard !fresh.isEmpty else {
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: entryId)
-                    self.notifyDownload(images.isEmpty ? tr("empty_images_for_this_filter") : tr("already_up_to_date"), icon: "checkmark.circle")
-                }
-                return
-            }
-            let folder = self.downloadsFolder.appendingPathComponent(Self.galleryFolderName(for: entryId), isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-
-            self.downloadImages(fresh, into: folder, entryId: entryId, existing: existing?.images ?? []) { stored in
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: entryId)
-                    guard !stored.isEmpty else {
-                        if existing == nil { try? FileManager.default.removeItem(at: folder) }
-                        self.notifyDownload(tr("error_download"), icon: "exclamationmark.triangle.fill", isError: true)
-                        return
-                    }
-                    if let index = self.galleryDownloads.firstIndex(where: { $0.id == entryId }) {
-                        self.galleryDownloads[index].images = stored + self.galleryDownloads[index].images
-                        self.galleryDownloads[index].downloadDate = Date()
-                        self.galleryDownloads[index].serverImageCount = total
-                    } else {
-                        self.galleryDownloads.insert(
-                            DownloadedGallery(
-                                id: entryId,
-                                title: filterName,
-                                studioName: nil,
-                                performerNames: [],
-                                downloadDate: Date(),
-                                localCoverPath: stored.first?.localPath,
-                                images: stored,
-                                isSingleImage: false,
-                                sourceKind: DownloadedGallery.Kind.tag.rawValue,
-                                serverImageCount: total
-                            ),
-                            at: 0
-                        )
-                    }
+                self.batchRuns.removeValue(forKey: source.id)
+                self.activeDownloads.removeValue(forKey: source.id)
+                guard listing.isComplete else { return }
+                if let existing {
+                    self.galleryDownloads[existing].serverImageCount = listing.total
                     self.saveGalleryMetadata()
-                    self.notifyDownload(tr("added_arg_image_s_from", stored.count, filterName), icon: "checkmark.circle.fill")
-                }
-            }
-        }
-    }
-
-    /// Newest-first images for any `image_filter`, paged like the tag variant.
-    private func fetchImagesForDownload(
-        imageFilter: [String: Any],
-        limit: Int?,
-        completion: @escaping ([StashImage], Int) -> Void
-    ) {
-        Task {
-            let query = GraphQLQueries.queryWithFragments("findImages")
-            var collected: [StashImage] = []
-            var total = 0
-            var page = 1
-            let perPage = min(limit ?? 200, 200)
-            while true {
-                var variables: [String: Any] = [
-                    "filter": ["page": page, "per_page": perPage, "sort": "date", "direction": "DESC"]
-                ]
-                if !imageFilter.isEmpty { variables["image_filter"] = imageFilter }
-                do {
-                    let response: GalleryImagesResponse = try await GraphQLClient.shared.execute(
-                        query: query,
-                        variables: variables
-                    )
-                    let images = response.data?.findImages.images ?? []
-                    total = response.data?.findImages.count ?? total
-                    collected.append(contentsOf: images)
-                    if let limit, collected.count >= limit {
-                        collected = Array(collected.prefix(limit))
-                        break
-                    }
-                    if images.count < perPage || collected.count >= total { break }
-                    page += 1
-                    if page > 50 { break }
-                } catch {
-                    AppLog.error("📥 Filter image fetch failed: \(error)")
-                    break
-                }
-            }
-            completion(collected, total)
-        }
-    }
-
-    /// Newest-first images for a tag, paged like the gallery variant.
-    func fetchTagImagesForDownload(
-        tagId: String,
-        limit: Int?,
-        completion: @escaping ([StashImage], Int) -> Void
-    ) {
-        Task {
-            let query = GraphQLQueries.queryWithFragments("findImages")
-            var collected: [StashImage] = []
-            var total = 0
-            var page = 1
-            let perPage = min(limit ?? 200, 200)
-            while true {
-                let variables: [String: Any] = [
-                    "filter": ["page": page, "per_page": perPage, "sort": "date", "direction": "DESC"],
-                    "image_filter": ["tags": ["value": [tagId], "modifier": "INCLUDES", "depth": 0]]
-                ]
-                do {
-                    let response: GalleryImagesResponse = try await GraphQLClient.shared.execute(
-                        query: query,
-                        variables: variables
-                    )
-                    let images = response.data?.findImages.images ?? []
-                    total = response.data?.findImages.count ?? total
-                    collected.append(contentsOf: images)
-                    if let limit, collected.count >= limit {
-                        collected = Array(collected.prefix(limit))
-                        break
-                    }
-                    if images.count < perPage || collected.count >= total { break }
-                    page += 1
-                    if page > 50 { break }
-                } catch {
-                    AppLog.error("📥 Tag image fetch failed: \(error)")
-                    break
-                }
-            }
-            completion(collected, total)
-        }
-    }
-
-    /// Fetches the newest images of an already downloaded gallery and stores the ones that are new.
-    func syncGallery(id: String, limit: Int? = nil) {
-        guard requireDownloadEntitlement() else { return }
-        guard let existing = downloadedGallery(id: id), !existing.isSingleImage else { return }
-        guard activeDownloads[id] == nil else { return }
-
-        activeDownloads[id] = ActiveDownload(id: id, title: existing.displayTitle, progress: 0.02, totalSize: 0, downloadedSize: 0)
-        let knownIds = Set(existing.images.map(\.id))
-
-        fetchGalleryImagesForDownload(galleryId: id, limit: limit) { [weak self] images, total in
-            guard let self else { return }
-            let fresh = images.filter { !knownIds.contains($0.id) }
-            guard !fresh.isEmpty else {
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: id)
-                    if let index = self.galleryDownloads.firstIndex(where: { $0.id == id }) {
-                        self.galleryDownloads[index].serverImageCount = total
-                        self.saveGalleryMetadata()
-                    }
                     self.notifyDownload(tr("already_up_to_date"), icon: "checkmark.circle")
+                } else {
+                    self.notifyDownload(source.emptyMessage, icon: "exclamationmark.triangle.fill", isError: true)
                 }
                 return
             }
-            let folder = self.downloadsFolder.appendingPathComponent(Self.galleryFolderName(for: id), isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-
-            self.downloadImages(fresh, into: folder, entryId: id, existing: existing.images) { stored in
-                Task { @MainActor in
-                    self.activeDownloads.removeValue(forKey: id)
-                    guard let index = self.galleryDownloads.firstIndex(where: { $0.id == id }) else { return }
-                    // Newest first, matching the fetch order.
-                    self.galleryDownloads[index].images = stored + self.galleryDownloads[index].images
-                    self.galleryDownloads[index].downloadDate = Date()
-                    self.galleryDownloads[index].serverImageCount = total
-                    self.saveGalleryMetadata()
-                    self.notifyDownload(tr("added_arg_new_image_s", stored.count), icon: "checkmark.circle.fill")
-                }
-            }
+            self.runNewBatch(PendingImageBatch(
+                id: source.id,
+                title: source.title,
+                studioName: source.studioName,
+                performerNames: source.performerNames,
+                kind: source.kind,
+                serverImageCount: listing.total,
+                items: fresh
+            ))
         }
     }
+
+    private func activeTitle(_ title: String?, kind: DownloadedGallery.Kind) -> String {
+        if let title, !title.isEmpty { return title }
+        return kind == .image ? tr("image") : tr("gallery")
+    }
+
+    private func pendingItem(for image: StashImage) -> PendingImageBatch.Item? {
+        guard let url = image.imageURL else { return nil }
+        let ext = String((image.fileExtension ?? "").lowercased().filter { $0.isLetter || $0.isNumber }.prefix(5))
+        return PendingImageBatch.Item(
+            id: image.id,
+            url: urlByRemovingApiKeyQuery(url),
+            fileExtension: ext.isEmpty ? "jpg" : ext,
+            title: image.downloadTitle,
+            createdAt: image.createdAt,
+            isVideo: image.isVideo,
+            performerNames: (image.performers ?? []).map(\.name),
+            tagNames: (image.tags ?? []).map(\.name)
+        )
+    }
+
+    // MARK: - Fetching the images
+
+    private func runNewBatch(_ batch: PendingImageBatch) {
+        setPendingBatch(batch)
+        runImageBatch(batch)
+    }
+
+    /// Downloads each image sequentially. Sequential on purpose: a gallery can hold hundreds of
+    /// files and parallel requests would swamp the Stash server. Files already there are kept,
+    /// so a batch continues where the last run of the app ended.
+    func runImageBatch(_ batch: PendingImageBatch) {
+        let run = UUID()
+        batchRuns[batch.id] = run
+        var active = activeDownloads[batch.id] ?? ActiveDownload(
+            id: batch.id, title: activeTitle(batch.title, kind: batch.kind), progress: 0.02, totalSize: 0, downloadedSize: 0
+        )
+        active.totalUnits = batch.items.count
+        activeDownloads[batch.id] = active
+        let folder = batchFolder(batch.id)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        Task {
+            var stored: [DownloadedGalleryImage] = []
+            for (index, item) in batch.items.enumerated() {
+                let arrived = await self.fetchImage(item, of: batch, run: run, into: folder)
+                guard self.batchRuns[batch.id] == run else { return }
+                if arrived {
+                    stored.append(await self.storedImage(item, of: batch, in: folder))
+                    guard self.batchRuns[batch.id] == run else { return }
+                }
+                if var active = self.activeDownloads[batch.id] {
+                    active.progress = max(0.02, Double(index + 1) / Double(batch.items.count))
+                    active.completedUnits = index + 1
+                    let file = folder.appendingPathComponent(item.fileName)
+                    active.downloadedSize += (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int64) ?? 0
+                    self.activeDownloads[batch.id] = active
+                }
+            }
+            self.finishBatch(batch, stored: stored)
+        }
+    }
+
+    /// True once the file lies in the folder. A broken transfer is tried a second time.
+    private func fetchImage(_ item: PendingImageBatch.Item, of batch: PendingImageBatch, run: UUID, into folder: URL) async -> Bool {
+        if FileManager.default.fileExists(atPath: folder.appendingPathComponent(item.fileName).path) { return true }
+        for attempt in 1...2 {
+            if attempt > 1 { try? await Task.sleep(for: .seconds(2)) }
+            guard batchRuns[batch.id] == run else { return false }
+            let tag = DownloadTransferTag(
+                kind: .image, server: storeServerKey, entry: batch.id,
+                path: "\(storeServerKey)/\(folder.lastPathComponent)/\(item.fileName)"
+            )
+            imageTransfers[batch.id] = tag.token
+            let arrived = await withCheckedContinuation { continuation in
+                imageWaiters[tag.token] = continuation
+                transfer(item.url, tag: tag)
+            }
+            if arrived { return true }
+        }
+        return false
+    }
+
+    private func storedImage(_ item: PendingImageBatch.Item, of batch: PendingImageBatch, in folder: URL) async -> DownloadedGalleryImage {
+        let thumbName = "\(item.id)_thumb.jpg"
+        let thumbnail = folder.appendingPathComponent(thumbName)
+        var hasThumbnail = FileManager.default.fileExists(atPath: thumbnail.path)
+        if !hasThumbnail {
+            hasThumbnail = await Self.makeThumbnail(from: folder.appendingPathComponent(item.fileName), isVideo: item.isVideo, to: thumbnail)
+        }
+        return DownloadedGalleryImage(
+            id: item.id,
+            localPath: "\(folder.lastPathComponent)/\(item.fileName)",
+            title: item.title,
+            createdAt: item.createdAt,
+            isVideo: item.isVideo,
+            thumbnailPath: hasThumbnail ? "\(folder.lastPathComponent)/\(thumbName)" : nil,
+            performerNames: item.performerNames,
+            tagNames: item.tagNames
+        )
+    }
+
+    private func finishBatch(_ batch: PendingImageBatch, stored: [DownloadedGalleryImage]) {
+        batchRuns.removeValue(forKey: batch.id)
+        imageTransfers.removeValue(forKey: batch.id)
+        activeDownloads.removeValue(forKey: batch.id)
+        let existing = galleryDownloads.firstIndex { $0.id == batch.id }
+        guard !stored.isEmpty else {
+            removePendingBatch(id: batch.id)
+            if existing == nil { try? FileManager.default.removeItem(at: batchFolder(batch.id)) }
+            notifyDownload(tr("error_download"), icon: "exclamationmark.triangle.fill", isError: true)
+            return
+        }
+        if let existing {
+            // Newest first, matching the fetch order.
+            let known = Set(galleryDownloads[existing].images.map(\.id))
+            galleryDownloads[existing].images.insert(contentsOf: stored.filter { !known.contains($0.id) }, at: 0)
+            galleryDownloads[existing].downloadDate = Date()
+            galleryDownloads[existing].serverImageCount = batch.serverImageCount
+        } else {
+            let entry = DownloadedGallery(
+                id: batch.id,
+                title: batch.title,
+                studioName: batch.studioName,
+                performerNames: batch.performerNames,
+                downloadDate: Date(),
+                localCoverPath: stored.first?.thumbnailPath ?? stored.first?.localPath,
+                images: stored,
+                isSingleImage: batch.kind == .image,
+                sourceKind: batch.kind.rawValue,
+                serverImageCount: batch.serverImageCount
+            )
+            galleryDownloads.insert(entry, at: batch.id.hasPrefix("filter-") ? 0 : galleryDownloads.count)
+        }
+        // The entry first: an exit in between then only repeats finished work.
+        saveGalleryMetadata()
+        removePendingBatch(id: batch.id)
+
+        if stored.count < batch.items.count {
+            notifyDownload(
+                tr("downloaded_arg_of_arg_images_sync_rest", stored.count, batch.items.count),
+                icon: "exclamationmark.triangle.fill", isError: true
+            )
+        } else if batch.kind == .image {
+            notifyDownload(tr("image_downloaded"), icon: "checkmark.circle.fill")
+        } else if batch.id.hasPrefix("filter-") {
+            notifyDownload(tr("added_arg_image_s_from", stored.count, batch.title ?? ""), icon: "checkmark.circle.fill")
+        } else {
+            let key = existing == nil ? "downloaded_arg_image_s" : "added_arg_new_image_s"
+            notifyDownload(tr(key, stored.count), icon: "checkmark.circle.fill")
+        }
+    }
+
+    func updateImageSpeed(_ tag: DownloadTransferTag, written: Int64) {
+        guard imageTransfers[tag.entry] == tag.token, var active = activeDownloads[tag.entry] else { return }
+        active.speed = sampleSpeed(id: tag.entry, written: active.downloadedSize + written)
+        activeDownloads[tag.entry] = active
+    }
+
+    // MARK: - Titles
 
     private struct ImageTitlesResponse: Decodable {
         struct Payload: Decodable { let findImages: Images }
@@ -477,6 +428,7 @@ extension DownloadManager {
         var seen = Set<String>()
         let ids = missing.map(\.id).filter { seen.insert($0).inserted }
 
+        let generation = storeGeneration
         Task { @MainActor in
             defer { self.titleBackfillRunning = false }
             var found: [String: (createdAt: String?, title: String)] = [:]
@@ -499,6 +451,7 @@ extension DownloadManager {
                     AppLog.debug("📥 Download title backfill failed: \(error)")
                     return
                 }
+                guard self.storeGeneration == generation else { return }
             }
             // Done once every candidate resolved; a miss (e.g. another server active) retries later.
             self.titleBackfillDone = missing.allSatisfy { found[$0.id]?.createdAt == $0.createdAt }
@@ -523,121 +476,6 @@ extension DownloadManager {
             }
             if changed { self.saveGalleryMetadata() }
         }
-    }
-
-    /// Newest-first page(s) of gallery images. `limit` nil = everything.
-    private func fetchGalleryImagesForDownload(
-        galleryId: String,
-        limit: Int?,
-        completion: @escaping ([StashImage], Int) -> Void
-    ) {
-        Task {
-            let repo = GalleryRepository()
-            var collected: [StashImage] = []
-            var total = 0
-            var page = 1
-            let perPage = min(limit ?? 200, 200)
-            while true {
-                do {
-                    let result = try await repo.fetchGalleryImages(
-                        galleryId: galleryId,
-                        page: page,
-                        perPage: perPage,
-                        sortBy: .dateDesc
-                    )
-                    total = result.total
-                    collected.append(contentsOf: result.images)
-                    if let limit, collected.count >= limit {
-                        collected = Array(collected.prefix(limit))
-                        break
-                    }
-                    if result.images.count < perPage || collected.count >= total { break }
-                    page += 1
-                    // Safety valve for very large galleries.
-                    if page > 50 { break }
-                } catch {
-                    AppLog.error("📥 Gallery image fetch failed: \(error)")
-                    break
-                }
-            }
-            completion(collected, total)
-        }
-    }
-
-    /// Downloads each image sequentially into `folder`. Sequential on purpose: a gallery can hold
-    /// hundreds of files and parallel requests would swamp the Stash server.
-    private func downloadImages(
-        _ images: [StashImage],
-        into folder: URL,
-        entryId: String,
-        existing: [DownloadedGalleryImage],
-        completion: @escaping ([DownloadedGalleryImage]) -> Void
-    ) {
-        var stored: [DownloadedGalleryImage] = []
-        let total = images.count
-
-        func next(_ index: Int) {
-            if cancelledEntries.contains(entryId) {
-                cancelledEntries.remove(entryId)
-                completion([])
-                return
-            }
-            guard index < images.count else {
-                completion(stored)
-                return
-            }
-            let image = images[index]
-            guard let remote = image.imageURL else {
-                next(index + 1)
-                return
-            }
-            let ext = (image.fileExtension?.lowercased()).flatMap { $0.isEmpty ? nil : $0 } ?? "jpg"
-            let fileName = "\(image.id).\(ext)"
-            let destination = folder.appendingPathComponent(fileName)
-            let relativePath = Self.galleryFolderName(for: entryId) + "/" + fileName
-
-            downloadFile(id: entryId + "_img_" + image.id, from: remote, to: destination) { _, written, _ in
-                Task { @MainActor in
-                    guard var active = self.activeDownloads[entryId] else { return }
-                    active.speed = self.sampleSpeed(id: entryId, written: active.downloadedSize + written)
-                    self.activeDownloads[entryId] = active
-                }
-            } completion: { success in
-                // Thumbnail generation is async (AVAssetImageGenerator); the chain continues
-                // once it is written so `stored` keeps its order.
-                Task { @MainActor in
-                    if success {
-                        let thumbName = "\(image.id)_thumb.jpg"
-                        let thumbDestination = folder.appendingPathComponent(thumbName)
-                        let thumbRelative = await Self.makeThumbnail(
-                            from: destination,
-                            isVideo: image.isVideo,
-                            to: thumbDestination
-                        ) ? Self.galleryFolderName(for: entryId) + "/" + thumbName : nil
-
-                        stored.append(DownloadedGalleryImage(
-                            id: image.id,
-                            localPath: relativePath,
-                            title: image.downloadTitle,
-                            createdAt: image.createdAt,
-                            isVideo: image.isVideo,
-                            thumbnailPath: thumbRelative,
-                            performerNames: (image.performers ?? []).map(\.name),
-                            tagNames: (image.tags ?? []).map(\.name)
-                        ))
-                    }
-                    if var active = self.activeDownloads[entryId] {
-                        active.progress = max(0.02, Double(index + 1) / Double(max(total, 1)))
-                        active.completedUnits = index + 1
-                        active.totalUnits = total
-                        active.downloadedSize += (try? FileManager.default.attributesOfItem(atPath: destination.path)[.size] as? Int64 ?? 0) ?? 0
-                        self.activeDownloads[entryId] = active
-                    }
-                    next(index + 1)
-                }
-            }
-        }
-        next(0)
     }
 }
 #endif

@@ -5,7 +5,6 @@
 
 import SwiftUI
 import Combine
-import Synchronization
 
 struct IdentifiableString: Identifiable {
     let id = UUID()
@@ -54,7 +53,7 @@ struct DownloadedGallery: Codable, Identifiable {
     /// Total image count on the server at download time — lets the UI say "50 of 400".
     var serverImageCount: Int?
 
-    enum Kind: String {
+    enum Kind: String, Codable {
         case gallery, image, tag
     }
 
@@ -132,33 +131,8 @@ struct ActiveDownload {
     /// Image downloads count files rather than bytes: "7 of 50 images".
     var completedUnits: Int = 0
     var totalUnits: Int = 0
-}
-
-final class DownloadTaskMap: Sendable {
-    let tasks = Mutex<[Int: (String, URL)]>([:])
-
-    nonisolated init() {}
-
-    nonisolated func set(_ taskId: Int, info: (String, URL)) {
-        tasks.withLock { $0[taskId] = info }
-    }
-
-    nonisolated func get(_ taskId: Int) -> (String, URL)? {
-        tasks.withLock { $0[taskId] }
-    }
-
-    nonisolated func remove(_ taskId: Int) -> (String, URL)? {
-        tasks.withLock { $0.removeValue(forKey: taskId) }
-    }
-
-    nonisolated func taskIds(matching id: String) -> [Int] {
-        tasks.withLock { map in
-            // Gallery/tag downloads register one task per image as `<id>_img_<imageId>`.
-            map.filter {
-                $0.value.0 == id || $0.value.0 == "\(id)_thumb" || $0.value.0.hasPrefix("\(id)_img_")
-            }.map(\.key)
-        }
-    }
+    /// Gave up after the automatic retries; Downloads offers "Retry".
+    var failed = false
 }
 
 /// Lock-guarded id set; see `DownloadManager.downloadedSceneIDs`.

@@ -212,8 +212,12 @@ extension StashDBViewModel {
         failureText: String?,
         finished: @escaping (_ success: Bool) -> Void = { _ in }
     ) {
-        // The scope goes on last, so saved or live criteria cannot drop it.
-        let sceneFilter = criteria(saved: saved, live: live).merging(scope) { _, scope in scope }
+        // The scope goes on last, so saved or live criteria cannot drop it. A filter that starts
+        // with "OR" moves into its own group first: next to the scope, Stash would read
+        // "in this scope OR …" and list scenes of the whole library.
+        var filter = criteria(saved: saved, live: live)
+        if filter["OR"] != nil { filter = ["AND": filter] }
+        let sceneFilter = filter.merging(scope) { _, scope in scope }
         loadListPage(
             list,
             PagedListRequest(

@@ -1304,6 +1304,7 @@ struct TVServerFormView: View {
             localURL: ServerConfig.normalizedLocalURL(localAddress)
         )
 
+        ServerConfigManager.shared.removeSecretsMissing(in: config)
         onSave(config)
     }
     

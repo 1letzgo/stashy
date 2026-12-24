@@ -182,7 +182,7 @@ extension StashDBViewModel {
                 }
             } else {
                 DispatchQueue.main.async {
-                    self.errorMessage = tr("statistics_could_not_be_loaded")
+                    self.errorMessage = self.errorMessage ?? tr("statistics_could_not_be_loaded")
                     completion?(false)
                 }
             }

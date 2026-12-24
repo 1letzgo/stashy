@@ -34,7 +34,7 @@ struct PagedListRequest<Item> {
     /// A failed page ends the list instead of being asked for again on the next scroll.
     var endsListOnFailure = false
     var clearsGlobalErrorMessageOnStart = true
-    /// Shown as `errorMessage` when the page fails. `nil`: the text of the failed request stays.
+    /// Shown as `errorMessage` when the page fails and the request itself gave no reason.
     var failureText: String? = nil
     /// The first page clears `errorMessage` when it arrives.
     var clearsErrorMessageOnSuccess = true
@@ -127,7 +127,7 @@ extension StashDBViewModel {
                     if isInitialLoad, request.clearsErrorMessageOnSuccess { self.errorMessage = nil }
                 } else {
                     if request.endsListOnFailure { self[keyPath: list.hasMore] = false }
-                    if let failureText = request.failureText { self.errorMessage = failureText }
+                    if let failureText = request.failureText { self.errorMessage = self.errorMessage ?? failureText }
                 }
                 self[keyPath: list.isLoading] = false
                 if let isLoadingMore = list.isLoadingMore { self[keyPath: isLoadingMore] = false }

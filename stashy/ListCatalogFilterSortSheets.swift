@@ -911,6 +911,7 @@ struct CatalogNamedEntityLiveFilterMultiPickerRow<Item: Identifiable & Equatable
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(tr("action_clear_search"))
             }
         }
         // Page colour reads as a recess against the card surface the picker sits on.

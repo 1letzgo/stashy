@@ -358,13 +358,13 @@ extension StashDBViewModel {
                 switch result {
                 case .success(let env):
                     if let err = env.errors?.first?.message {
-                        self.errorMessage = err
+                        self.reportFilterFailure(tr("action_save_failed_arg", err))
                         completion(.failure(NSError(domain: "graphql", code: -1, userInfo: [NSLocalizedDescriptionKey: err])))
                         return
                     }
                     guard let saved = env.data?.saveFilter else {
                         let msg = tr("action_save_filter_response_missing_data")
-                        self.errorMessage = msg
+                        self.reportFilterFailure(tr("action_save_failed_arg", msg))
                         completion(.failure(NSError(domain: "graphql", code: -1, userInfo: [NSLocalizedDescriptionKey: msg])))
                         return
                     }
@@ -372,7 +372,7 @@ extension StashDBViewModel {
                     self.fetchSavedFilters()
                     completion(.success(saved))
                 case .failure(let error):
-                    self.handleNetworkError(error)
+                    self.reportFilterFailure(tr("action_save_failed_arg", error.localizedDescription))
                     completion(.failure(error))
                 }
             }
@@ -438,13 +438,13 @@ extension StashDBViewModel {
                 switch result {
                 case .success(let env):
                     if let err = env.errors?.first?.message {
-                        self.errorMessage = err
+                        self.reportFilterFailure(tr("action_save_failed_arg", err))
                         completion(.failure(NSError(domain: "graphql", code: -1, userInfo: [NSLocalizedDescriptionKey: err])))
                         return
                     }
                     guard let saved = env.data?.saveFilter else {
                         let msg = tr("action_save_filter_response_missing_data")
-                        self.errorMessage = msg
+                        self.reportFilterFailure(tr("action_save_failed_arg", msg))
                         completion(.failure(NSError(domain: "graphql", code: -1, userInfo: [NSLocalizedDescriptionKey: msg])))
                         return
                     }
@@ -452,7 +452,7 @@ extension StashDBViewModel {
                     self.fetchSavedFilters()
                     completion(.success(saved))
                 case .failure(let error):
-                    self.handleNetworkError(error)
+                    self.reportFilterFailure(tr("action_save_failed_arg", error.localizedDescription))
                     completion(.failure(error))
                 }
             }
@@ -486,6 +486,7 @@ extension StashDBViewModel {
         objectFilter: [String: Any],
         liveFragment: [String: Any]? = nil,
         randomSeedKind: RandomSeedKind? = nil,
+        isRename: Bool = false,
         completion: @escaping (Result<SavedFilter, Error>) -> Void
     ) {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -538,20 +539,20 @@ extension StashDBViewModel {
                 switch result {
                 case .success(let env):
                     if let err = env.errors?.first?.message {
-                        self.errorMessage = err
+                        self.reportFilterFailure(isRename ? tr("action_rename_failed_arg", err) : tr("action_save_failed_arg", err))
                         completion(.failure(NSError(domain: "graphql", code: -1, userInfo: [NSLocalizedDescriptionKey: err])))
                         return
                     }
                     guard let saved = env.data?.saveFilter else {
                         let msg = tr("action_save_filter_response_missing_data")
-                        self.errorMessage = msg
+                        self.reportFilterFailure(isRename ? tr("action_rename_failed_arg", msg) : tr("action_save_failed_arg", msg))
                         completion(.failure(NSError(domain: "graphql", code: -1, userInfo: [NSLocalizedDescriptionKey: msg])))
                         return
                     }
                     self.savedFilters[saved.id] = saved
                     completion(.success(saved))
                 case .failure(let error):
-                    self.handleNetworkError(error)
+                    self.reportFilterFailure(isRename ? tr("action_rename_failed_arg", error.localizedDescription) : tr("action_save_failed_arg", error.localizedDescription))
                     completion(.failure(error))
                 }
             }
@@ -575,6 +576,7 @@ extension StashDBViewModel {
             objectFilter: filter.filterDict ?? [:],
             liveFragment: filter.stashyLiveFragment,
             randomSeedKind: Self.randomSeedKind(for: filter.mode),
+            isRename: true,
             completion: completion
         )
     }
@@ -594,6 +596,14 @@ extension StashDBViewModel {
         }
     }
 
+    /// A filter that could not be saved, renamed or deleted: said in a toast. `errorMessage` stays
+    /// untouched, it belongs to the lists and would turn an empty one into an error screen.
+    private func reportFilterFailure(_ message: String) {
+        #if !os(tvOS)
+        ToastManager.shared.show(message, icon: "exclamationmark.triangle.fill", style: .error, duration: 4)
+        #endif
+    }
+
     func destroySavedSceneFilter(id: String, completion: @escaping (Result<Void, Error>) -> Void) {
         let mutation = GraphQLQueries.destroySavedFilterMutation
         let variables: [String: Any] = ["input": ["id": id]]
@@ -603,13 +613,13 @@ extension StashDBViewModel {
                 switch result {
                 case .success(let env):
                     if let err = env.errors?.first?.message {
-                        self.errorMessage = err
+                        self.reportFilterFailure(tr("action_delete_failed_arg", err))
                         completion(.failure(NSError(domain: "graphql", code: -1, userInfo: [NSLocalizedDescriptionKey: err])))
                         return
                     }
                     guard env.data?.destroySavedFilter == true else {
                         let msg = tr("error_delete_saved_filter")
-                        self.errorMessage = msg
+                        self.reportFilterFailure(tr("action_delete_failed_arg", msg))
                         completion(.failure(NSError(domain: "graphql", code: -1, userInfo: [NSLocalizedDescriptionKey: msg])))
                         return
                     }
@@ -617,7 +627,7 @@ extension StashDBViewModel {
                     self.fetchSavedFilters()
                     completion(.success(()))
                 case .failure(let error):
-                    self.handleNetworkError(error)
+                    self.reportFilterFailure(tr("action_delete_failed_arg", error.localizedDescription))
                     completion(.failure(error))
                 }
             }

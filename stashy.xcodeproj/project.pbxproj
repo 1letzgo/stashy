@@ -223,6 +223,7 @@
 		DFSEC0012F2A000100000001 /* SecurityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFSEC0022F2A000100000002 /* SecurityManager.swift */; };
 		DFSEC0032F2A000100000003 /* PasscodeEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFSEC0042F2A000100000004 /* PasscodeEntryView.swift */; };
 		DFSEC0052F2A000100000005 /* SecuritySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFSEC0062F2A000100000006 /* SecuritySettingsView.swift */; };
+		TVKC000012F2NEWFILE001 /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFSM000022F2NEWFILE002 /* KeychainManager.swift */; };
 		DFSM000012F2NEWFILE001 /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFSM000022F2NEWFILE002 /* KeychainManager.swift */; };
 		DFSM000052F2NEWFILE005 /* ServerFormViewNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFSM000062F2NEWFILE006 /* ServerFormViewNew.swift */; };
 		DFST000032F30A0000000003 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFST000022F30A0000000002 /* SettingsView.swift */; };
@@ -562,8 +563,11 @@
 		FEED0C1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1A6C63205667E981F7 /* FeedsMarkerTimes.swift */; };
 		FEED0D1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1A6C63205667E981F7 /* FeedsMarkerTimes.swift */; };
 		FEED0BD951D843A8C8178C70 /* DownloadModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD951D843A8C8178C70 /* DownloadModels.swift */; };
+		FEED0B24BCF1D4C1BFFB68F4 /* DownloadJobs.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A24BCF1D4C1BFFB68F4 /* DownloadJobs.swift */; };
 		FEED0CD951D843A8C8178C70 /* DownloadModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD951D843A8C8178C70 /* DownloadModels.swift */; };
+		FEED0C24BCF1D4C1BFFB68F4 /* DownloadJobs.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A24BCF1D4C1BFFB68F4 /* DownloadJobs.swift */; };
 		FEED0DD951D843A8C8178C70 /* DownloadModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD951D843A8C8178C70 /* DownloadModels.swift */; };
+		FEED0D24BCF1D4C1BFFB68F4 /* DownloadJobs.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A24BCF1D4C1BFFB68F4 /* DownloadJobs.swift */; };
 		FEED0BE174D572D0D49882E0 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE174D572D0D49882E0 /* DownloadManager.swift */; };
 		FEED0CE174D572D0D49882E0 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE174D572D0D49882E0 /* DownloadManager.swift */; };
 		FEED0DE174D572D0D49882E0 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE174D572D0D49882E0 /* DownloadManager.swift */; };
@@ -835,6 +839,7 @@
 		FEED0A9D291CE67B113A4A40 /* HomeRowStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeRowStore.swift; sourceTree = "<group>"; };
 		FEED0A1A6C63205667E981F7 /* FeedsMarkerTimes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedsMarkerTimes.swift; sourceTree = "<group>"; };
 		FEED0AD951D843A8C8178C70 /* DownloadModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadModels.swift; sourceTree = "<group>"; };
+		FEED0A24BCF1D4C1BFFB68F4 /* DownloadJobs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadJobs.swift; sourceTree = "<group>"; };
 		FEED0AE174D572D0D49882E0 /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		FEED0AA6680742EBB5961267 /* DownloadManager+Scenes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloadManager+Scenes.swift"; sourceTree = "<group>"; };
 		FEED0A0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloadManager+Galleries.swift"; sourceTree = "<group>"; };
@@ -1104,6 +1109,7 @@
 				FEED0AE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift */,
 				FEED0AE174D572D0D49882E0 /* DownloadManager.swift */,
 				FEED0AD951D843A8C8178C70 /* DownloadModels.swift */,
+				FEED0A24BCF1D4C1BFFB68F4 /* DownloadJobs.swift */,
 			);
 			path = Downloads;
 			sourceTree = "<group>";
@@ -1578,6 +1584,7 @@
 				FEED0B9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */,
 				FEED0B1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */,
 				FEED0BD951D843A8C8178C70 /* DownloadModels.swift in Sources */,
+				FEED0B24BCF1D4C1BFFB68F4 /* DownloadJobs.swift in Sources */,
 				FEED0BE174D572D0D49882E0 /* DownloadManager.swift in Sources */,
 				FEED0BA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */,
 				FEED0B0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */,
@@ -1696,6 +1703,7 @@
 				FDFEA639517B4DF2B8490448 /* App.swift in Sources */,
 				AAB8EA012D744BBCB254F7D6 /* MainTabView.swift in Sources */,
 				4641A386019F4F5F81B587A8 /* StashDBViewModel.swift in Sources */,
+				TVKC000012F2NEWFILE001 /* KeychainManager.swift in Sources */,
 				FEED0CE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift in Sources */,
 				FEED0C7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */,
 				FEED0C9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */,
@@ -1744,6 +1752,7 @@
 				FEED0C9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */,
 				FEED0C1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */,
 				FEED0CD951D843A8C8178C70 /* DownloadModels.swift in Sources */,
+				FEED0C24BCF1D4C1BFFB68F4 /* DownloadJobs.swift in Sources */,
 				FEED0CE174D572D0D49882E0 /* DownloadManager.swift in Sources */,
 				FEED0CA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */,
 				FEED0C0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */,
@@ -1940,6 +1949,7 @@
 				FEED0D9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */,
 				FEED0D1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */,
 				FEED0DD951D843A8C8178C70 /* DownloadModels.swift in Sources */,
+				FEED0D24BCF1D4C1BFFB68F4 /* DownloadJobs.swift in Sources */,
 				FEED0DE174D572D0D49882E0 /* DownloadManager.swift in Sources */,
 				FEED0DA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */,
 				FEED0D0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */,

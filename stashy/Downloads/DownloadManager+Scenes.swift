@@ -51,69 +51,45 @@ extension DownloadManager {
     /// so running it again after new scenes appeared only fetches the additions.
     func downloadScenes(for scope: SceneDownloadScope, limit: Int?, scopeName: String) {
         guard requireDownloadEntitlement() else { return }
-        fetchScenesForDownload(scope: scope, limit: limit) { [weak self] scenes in
-            guard let self else { return }
-            Task { @MainActor in
-                let pending = scenes.filter { !self.isDownloaded(id: $0.id) && self.activeDownloads[$0.id] == nil }
-                guard !pending.isEmpty else {
-                    self.notifyDownload(
-                        scenes.isEmpty ? tr("empty_scenes_for_arg", scopeName) : tr("all_scenes_already_downloaded"),
-                        icon: "checkmark.circle.fill",
-                        isError: false
-                    )
-                    return
-                }
+        let generation = storeGeneration
+        let sceneFilter = scope.sceneFilter
+        Task {
+            let query = GraphQLQueries.queryWithFragments("findScenes")
+            let listing = await DownloadListWalker.collect(
+                limit: limit, pageSize: 100, isCurrent: { self.storeGeneration == generation }
+            ) { page, perPage -> (items: [Scene], total: Int) in
+                let response: AltScenesResponse = try await GraphQLClient.shared.execute(query: query, variables: [
+                    "filter": ["page": page, "per_page": perPage, "sort": "date", "direction": "DESC"],
+                    "scene_filter": sceneFilter
+                ])
+                guard let found = response.data?.findScenes else { throw URLError(.cannotParseResponse) }
+                return (found.scenes, found.count)
+            }
+            guard let listing else { return }
+            let fresh = listing.items.filter {
+                !self.isDownloaded(id: $0.id) && (self.activeDownloads[$0.id].map(\.failed) ?? true)
+            }
+            if !fresh.isEmpty { self.downloadScenes(fresh) }
+            if !listing.isComplete {
+                self.notifyIncompleteList(isEmpty: listing.items.isEmpty)
+            } else if fresh.isEmpty {
                 self.notifyDownload(
-                    tr("downloading_arg_scene_s_from", pending.count, scopeName),
-                    icon: "arrow.down.circle.fill",
-                    isError: false
+                    listing.items.isEmpty ? tr("empty_scenes_for_arg", scopeName) : tr("all_scenes_already_downloaded"),
+                    icon: "checkmark.circle.fill"
                 )
-                for scene in pending {
-                    self.downloadScene(scene)
-                }
+            } else {
+                self.notifyDownload(tr("downloading_arg_scene_s_from", fresh.count, scopeName), icon: "arrow.down.circle.fill")
             }
         }
     }
 
-    /// Newest-first scene page walk for a bulk download. Mirrors `fetchTagImagesForDownload`.
-    private func fetchScenesForDownload(
-        scope: SceneDownloadScope,
-        limit: Int?,
-        completion: @escaping ([Scene]) -> Void
-    ) {
-        Task {
-            let query = GraphQLQueries.queryWithFragments("findScenes")
-            var collected: [Scene] = []
-            var total = 0
-            var page = 1
-            let perPage = min(limit ?? 100, 100)
-            while true {
-                let variables: [String: Any] = [
-                    "filter": ["page": page, "per_page": perPage, "sort": "date", "direction": "DESC"],
-                    "scene_filter": scope.sceneFilter
-                ]
-                do {
-                    let response: AltScenesResponse = try await GraphQLClient.shared.execute(
-                        query: query,
-                        variables: variables
-                    )
-                    let scenes = response.data?.findScenes?.scenes ?? []
-                    total = response.data?.findScenes?.count ?? total
-                    collected.append(contentsOf: scenes)
-                    if let limit, collected.count >= limit {
-                        collected = Array(collected.prefix(limit))
-                        break
-                    }
-                    if scenes.count < perPage || collected.count >= total { break }
-                    page += 1
-                    if page > 50 { break }
-                } catch {
-                    AppLog.error("📥 Scene fetch for bulk download failed: \(error)")
-                    break
-                }
-            }
-            completion(collected)
-        }
+    /// A page of the list could not be loaded: say so instead of quietly fetching less.
+    func notifyIncompleteList(isEmpty: Bool) {
+        notifyDownload(
+            isEmpty ? tr("error_download") : tr("error_download_list_incomplete"),
+            icon: "exclamationmark.triangle.fill",
+            isError: true
+        )
     }
 }
 #endif

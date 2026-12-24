@@ -585,8 +585,8 @@ private struct GroupsViewContent: View {
             case .success:
                 HapticManager.success()
                 viewModel.fetchSavedFilters()
-            case .failure(let error):
-                ToastManager.shared.show(tr("action_save_failed_arg", error.localizedDescription), icon: "exclamationmark.triangle.fill", style: .error)
+            case .failure:
+                break // The view model shows the reason.
             }
         }
     }
@@ -610,8 +610,8 @@ private struct GroupsViewContent: View {
                 groupsPresetRowSelection = ListLivePresetTag.serverRow(saved.id)
                 selectedFilter = saved
                 viewModel.fetchSavedFilters()
-            case .failure(let error):
-                ToastManager.shared.show(tr("action_save_failed_arg", error.localizedDescription), icon: "exclamationmark.triangle.fill", style: .error)
+            case .failure:
+                break // The view model shows the reason.
             }
         }
     }
@@ -626,8 +626,8 @@ private struct GroupsViewContent: View {
             case .success:
                 HapticManager.success()
                 viewModel.fetchSavedFilters()
-            case .failure(let error):
-                ToastManager.shared.show(tr("action_rename_failed_arg", error.localizedDescription), icon: "exclamationmark.triangle.fill", style: .error)
+            case .failure:
+                break // The view model shows the reason.
             }
         }
     }
@@ -643,8 +643,8 @@ private struct GroupsViewContent: View {
                 groupsCriteriaDocument.clear()
                 viewModel.fetchSavedFilters()
                 performSearch()
-            case .failure(let error):
-                ToastManager.shared.show(tr("action_delete_failed_arg", error.localizedDescription), icon: "exclamationmark.triangle.fill", style: .error)
+            case .failure:
+                break // The view model shows the reason.
             }
         }
     }
@@ -727,7 +727,7 @@ private struct GroupsViewContent: View {
                     StandardLoadingView(message: tr("loading_groups"))
                 }
             } else if viewModel.groups.isEmpty && viewModel.errorMessage != nil {
-                ConnectionErrorView { performSearch() }
+                ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable")) { performSearch() }
             } else if viewModel.groups.isEmpty {
                 VStack(spacing: 0) {
                     if !groupsCriteriaDocument.isEmpty || activePresetName != nil { quickBar }
@@ -859,7 +859,7 @@ private struct GroupsViewContent: View {
         SharedEmptyStateView(
             icon: "rectangle.stack.fill",
             title: tr("empty_groups_found"),
-            buttonText: tr("action_load_groups"),
+            buttonText: tr("action_reload"),
             onRetry: { performSearch() }
         )
     }
@@ -1247,10 +1247,11 @@ struct GroupDetailView: View {
         if effectiveScenes > 0 { tabs.append(.scenes) }
         if effectiveSubGroups > 0 { tabs.append(.groups) }
         if effectiveGalleries > 0 { tabs.append(.galleries) }
-        if viewModel.totalDetailPerformers > 0 { tabs.append(.performers) }
-        if viewModel.totalDetailStudios > 0 { tabs.append(.studios) }
-        if viewModel.totalDetailTags > 0 { tabs.append(.tags) }
-        if viewModel.totalDetailImages > 0 { tabs.append(.images) }
+        // A section stays while its own filter hides everything, or the filter could not be undone.
+        if viewModel.totalDetailPerformers > 0 || linkedPerformers.catalogFilterSortFABActive { tabs.append(.performers) }
+        if viewModel.totalDetailStudios > 0 || linkedStudios.catalogFilterSortFABActive { tabs.append(.studios) }
+        if viewModel.totalDetailTags > 0 || linkedTags.catalogFilterSortFABActive { tabs.append(.tags) }
+        if viewModel.totalDetailImages > 0 || linkedImages.catalogFilterSortFABActive { tabs.append(.images) }
         return tabs
     }
 

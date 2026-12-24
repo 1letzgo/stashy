@@ -25,6 +25,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // The statistics manager listens for the server-ready notification to refresh
         // stale tag statistics; a lazy singleton nobody touches before that misses it.
         _ = AITagSuggestionManager.shared
+        // Picks up downloads the last run did not finish, and files that arrived meanwhile.
+        _ = DownloadManager.shared
         // Mixable idle audio category, never activated here: opening the app must not stop
         // Music / podcasts. The session is taken only once a player makes sound.
         AudioSessionCoordinator.shared.prepareIdleSession()

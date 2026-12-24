@@ -405,6 +405,7 @@ private struct RecommendationAdjustmentPicker: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(tr("action_clear_search"))
             }
         }
         .padding(.horizontal, 14)

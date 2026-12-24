@@ -32,6 +32,7 @@ struct SceneTagsCard: View {
                         Image(systemName: "pencil.circle.fill")
                             .font(.system(size: 20))
                             .foregroundColor(appearanceManager.tintColor)
+                            .accessibilityLabel(tr("action_edit_tags"))
                     }
                 }
             }
