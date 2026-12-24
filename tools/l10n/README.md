@@ -66,9 +66,13 @@ styling belong in code (`"✓ " + tr("off")`, `tr("o_count").uppercased()`), not
 
 1. Add the key with its English text to `android/app/src/main/res/values/strings.xml`.
 2. Use it on both platforms (`tr(...)`), also on Android when the feature is iOS-first.
-3. `tools/l10n/tolgee.sh push` sends new keys and changed English to Tolgee.
-4. Translate in Tolgee, then `tools/l10n/tolgee.sh pull` writes `Localizable.xcstrings` and the
-   `values-*/strings.xml` files. Commit them.
+3. Translate it into all 16 languages in the same change, in `Localizable.xcstrings`
+   (state `needs_review`) and the `values-*/strings.xml` files, same wording on both platforms.
+4. `tools/l10n/tolgee.sh push` sends new keys and changed English to Tolgee. Send the new
+   translations with `push_language.py <lang> <file.json> --keep` too: a pull replaces both
+   platforms' files with what Tolgee has, so anything missing there would be lost.
+5. Corrections happen in Tolgee, then `tools/l10n/tolgee.sh pull` writes `Localizable.xcstrings`
+   and the `values-*/strings.xml` files. Commit them.
 
 Both commands need `TOLGEE_API_KEY` (a project API key of "stashy", Tolgee › Project › Integrate
 or Settings › API keys) in the environment. Never commit it.
