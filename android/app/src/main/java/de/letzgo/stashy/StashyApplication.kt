@@ -63,7 +63,8 @@ class StashyApplication : Application(), SingletonImageLoader.Factory {
                 // Per-server keys without apikey (iOS ImageCacheManager).
                 add(de.letzgo.stashy.data.ImageCacheKeys.interceptor)
                 add(SvgDecoder.Factory())
-                add(AnimatedImageDecoder.Factory())
+                // Android 8 has no ImageDecoder yet.
+                add(if (android.os.Build.VERSION.SDK_INT >= 28) AnimatedImageDecoder.Factory() else coil3.gif.GifDecoder.Factory())
             }
             .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.25).build() }
             // One directory per server (iOS `StashyImageCache/<serverID>`).

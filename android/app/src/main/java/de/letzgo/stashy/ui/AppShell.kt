@@ -55,6 +55,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -190,7 +191,12 @@ fun AppShell() {
             },
             label = "nav",
         ) { (tab, screen) ->
-            val key = screen?.key ?: "root-${tab.name}"
+            // Per opened page, not per content: the same scene can be open in two tabs (or be left and
+            // reopened) while both are on screen during the transition, and a key may exist only once.
+            val key = screen?.let { "${it.key}@${System.identityHashCode(it)}" } ?: "root-${tab.name}"
+            DisposableEffect(key) {
+                onDispose { if (screen != null && MainTab.entries.none { t -> Nav.stack(t).any { it === screen } }) holder.removeState(key) }
+            }
             holder.SaveableStateProvider(key) {
                 Box(Modifier.fillMaxSize().background(p.background)) {
                     if (screen != null) screen.Content() else TabRoot(tab)
