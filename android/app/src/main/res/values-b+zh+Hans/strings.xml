@@ -2334,4 +2334,21 @@
   <string name="original">原始</string>
   <string name="streaming_quality">流媒体画质</string>
   <string name="hint_streaming_quality">“自动”和直接串流会播放原始文件。如果无法播放，则由服务器转换。除“原始”外的所有画质始终由服务器转换，可在网速较慢时节省流量。</string>
+  <string name="error_download_list_incomplete">无法加载完整列表。请重新下载以获取其余内容。</string>
+  <string name="action_choose_folders">选择文件夹</string>
+  <string name="empty_library_folders">此服务器没有资料库文件夹</string>
+  <string name="empty_sub_folders">没有子文件夹</string>
+  <string name="error_check_library_folders_arg">无法检查服务器的资料库文件夹，因此未启动任何任务：%1$s</string>
+  <string name="error_folders_outside_library_arg">不在服务器的资料库中，因此未启动任何任务：\n%1$s</string>
+  <string name="error_load_folders">无法载入文件夹</string>
+  <string name="error_no_folder_selected">未选择任何内容，因此未启动任何任务。</string>
+  <string name="error_scene_has_no_file">服务器上没有此短片的文件，因此未启动任何任务。</string>
+  <string name="hint_generate_folders_needs_031">为所选文件夹生成内容需要 Stash 0.31 或更高版本。</string>
+  <string name="hint_scope_arg_folders">仅对所选的 %1$s 个文件夹运行</string>
+  <string name="hint_scope_folder_arg">仅对 %1$s 运行</string>
+  <string name="hint_scope_folders_selected_arg">仅对以下文件夹运行：\n%1$s</string>
+  <string name="hint_scope_this_scene">仅对此短片运行</string>
+  <string name="hint_scope_whole_library">对整个资料库运行</string>
+  <string name="hint_task_folders">未选择文件夹时，任务将对整个资料库运行。文件夹包含其子文件夹。</string>
+  <string name="whole_library">整个资料库</string>
 </resources>

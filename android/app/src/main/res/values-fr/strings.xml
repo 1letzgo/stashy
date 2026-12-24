@@ -2334,4 +2334,21 @@
   <string name="original">Original</string>
   <string name="streaming_quality">Qualité de streaming</string>
   <string name="hint_streaming_quality">Automatique et Toujours le flux direct lisent le fichier original. S’il ne peut pas être lu, le serveur le convertit. Toute qualité autre qu’Original est toujours convertie par le serveur, ce qui économise des données sur les connexions lentes.</string>
+  <string name="error_download_list_incomplete">Impossible de charger toute la liste. Relancez le téléchargement pour obtenir le reste.</string>
+  <string name="action_choose_folders">Choisir des dossiers</string>
+  <string name="empty_library_folders">Ce serveur n\'a aucun dossier de bibliothèque</string>
+  <string name="empty_sub_folders">Aucun sous-dossier</string>
+  <string name="error_check_library_folders_arg">Impossible de vérifier les dossiers de la bibliothèque du serveur, rien n\'a donc été lancé : %1$s</string>
+  <string name="error_folders_outside_library_arg">Absent de la bibliothèque du serveur, rien n\'a donc été lancé :\n%1$s</string>
+  <string name="error_load_folders">Impossible de charger les dossiers</string>
+  <string name="error_no_folder_selected">Rien n\'est sélectionné, rien n\'a donc été lancé.</string>
+  <string name="error_scene_has_no_file">Le serveur n\'a aucun fichier pour cette scène, rien n\'a donc été lancé.</string>
+  <string name="hint_generate_folders_needs_031">La génération pour des dossiers choisis nécessite Stash 0.31 ou une version ultérieure.</string>
+  <string name="hint_scope_arg_folders">S\'exécute uniquement sur les %1$s dossiers choisis</string>
+  <string name="hint_scope_folder_arg">S\'exécute uniquement sur %1$s</string>
+  <string name="hint_scope_folders_selected_arg">S\'exécute uniquement sur :\n%1$s</string>
+  <string name="hint_scope_this_scene">S\'exécute uniquement sur cette scène</string>
+  <string name="hint_scope_whole_library">S\'exécute sur toute la bibliothèque</string>
+  <string name="hint_task_folders">Sans dossier choisi, la tâche s\'exécute sur toute la bibliothèque. Un dossier inclut ses sous-dossiers.</string>
+  <string name="whole_library">Toute la bibliothèque</string>
 </resources>

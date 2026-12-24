@@ -2334,4 +2334,21 @@
   <string name="original">Оригинал</string>
   <string name="streaming_quality">Качество трансляции</string>
   <string name="hint_streaming_quality">В автоматическом режиме и при прямом потоке воспроизводится исходный файл. Если его нельзя воспроизвести, сервер преобразует его. Любое качество, кроме оригинала, всегда преобразует сервер, что экономит трафик при медленном соединении.</string>
+  <string name="error_download_list_incomplete">Не удалось загрузить весь список. Запустите загрузку ещё раз, чтобы получить остальное.</string>
+  <string name="action_choose_folders">Выбрать папки</string>
+  <string name="empty_library_folders">На этом сервере нет папок библиотеки</string>
+  <string name="empty_sub_folders">Нет вложенных папок</string>
+  <string name="error_check_library_folders_arg">Не удалось проверить папки библиотеки сервера, поэтому ничего не запущено: %1$s</string>
+  <string name="error_folders_outside_library_arg">Нет в библиотеке сервера, поэтому ничего не запущено:\n%1$s</string>
+  <string name="error_load_folders">Не удалось загрузить папки</string>
+  <string name="error_no_folder_selected">Ничего не выбрано, поэтому ничего не запущено.</string>
+  <string name="error_scene_has_no_file">На сервере нет файла для этой сцены, поэтому ничего не запущено.</string>
+  <string name="hint_generate_folders_needs_031">Для генерации по выбранным папкам требуется Stash 0.31 или новее.</string>
+  <string name="hint_scope_arg_folders">Только для выбранных папок: %1$s</string>
+  <string name="hint_scope_folder_arg">Только для %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Только для:\n%1$s</string>
+  <string name="hint_scope_this_scene">Только для этой сцены</string>
+  <string name="hint_scope_whole_library">Для всей библиотеки</string>
+  <string name="hint_task_folders">Если папка не выбрана, задача выполняется для всей библиотеки. Папка включает вложенные папки.</string>
+  <string name="whole_library">Вся библиотека</string>
 </resources>

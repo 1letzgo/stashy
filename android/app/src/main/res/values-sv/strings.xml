@@ -2334,4 +2334,21 @@
   <string name="original">Original</string>
   <string name="streaming_quality">Strömningskvalitet</string>
   <string name="hint_streaming_quality">Automatisk och Alltid direktström spelar originalfilen. Om den inte kan spelas konverterar servern den. Alla andra kvaliteter än Original konverteras alltid av servern, vilket sparar data på långsamma anslutningar.</string>
+  <string name="error_download_list_incomplete">Det gick inte att ladda hela listan. Starta nedladdningen igen för att hämta resten.</string>
+  <string name="action_choose_folders">Välj mappar</string>
+  <string name="empty_library_folders">Den här servern har inga biblioteksmappar</string>
+  <string name="empty_sub_folders">Inga undermappar</string>
+  <string name="error_check_library_folders_arg">Kunde inte kontrollera serverns biblioteksmappar, så inget startades: %1$s</string>
+  <string name="error_folders_outside_library_arg">Finns inte i serverns bibliotek, så inget startades:\n%1$s</string>
+  <string name="error_load_folders">Kunde inte läsa in mappar</string>
+  <string name="error_no_folder_selected">Inget är valt, så inget startades.</string>
+  <string name="error_scene_has_no_file">Servern har ingen fil för den här scenen, så inget startades.</string>
+  <string name="hint_generate_folders_needs_031">Generering för valda mappar kräver Stash 0.31 eller senare.</string>
+  <string name="hint_scope_arg_folders">Körs bara på de %1$s valda mapparna</string>
+  <string name="hint_scope_folder_arg">Körs bara på %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Körs bara på:\n%1$s</string>
+  <string name="hint_scope_this_scene">Körs bara på den här scenen</string>
+  <string name="hint_scope_whole_library">Körs på hela biblioteket</string>
+  <string name="hint_task_folders">Utan en vald mapp körs uppgiften på hela biblioteket. En mapp omfattar sina undermappar.</string>
+  <string name="whole_library">Hela biblioteket</string>
 </resources>

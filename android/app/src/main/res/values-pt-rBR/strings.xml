@@ -2334,4 +2334,21 @@
   <string name="original">Original</string>
   <string name="streaming_quality">Qualidade do streaming</string>
   <string name="hint_streaming_quality">Automático e Sempre stream direto reproduzem o arquivo original. Se ele não puder ser reproduzido, o servidor o converte. Qualquer qualidade diferente de Original é sempre convertida pelo servidor, o que economiza dados em conexões lentas.</string>
+  <string name="error_download_list_incomplete">Não foi possível carregar a lista completa. Inicie o download novamente para obter o restante.</string>
+  <string name="action_choose_folders">Escolher pastas</string>
+  <string name="empty_library_folders">Este servidor não tem pastas de biblioteca</string>
+  <string name="empty_sub_folders">Nenhuma subpasta</string>
+  <string name="error_check_library_folders_arg">Não foi possível verificar as pastas da biblioteca do servidor, então nada foi iniciado: %1$s</string>
+  <string name="error_folders_outside_library_arg">Não está na biblioteca do servidor, então nada foi iniciado:\n%1$s</string>
+  <string name="error_load_folders">Não foi possível carregar as pastas</string>
+  <string name="error_no_folder_selected">Nada está selecionado, então nada foi iniciado.</string>
+  <string name="error_scene_has_no_file">O servidor não tem nenhum arquivo para esta cena, então nada foi iniciado.</string>
+  <string name="hint_generate_folders_needs_031">Gerar para pastas escolhidas requer o Stash 0.31 ou mais recente.</string>
+  <string name="hint_scope_arg_folders">Executa somente nas %1$s pastas escolhidas</string>
+  <string name="hint_scope_folder_arg">Executa somente em %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Executa somente em:\n%1$s</string>
+  <string name="hint_scope_this_scene">Executa somente nesta cena</string>
+  <string name="hint_scope_whole_library">Executa em toda a biblioteca</string>
+  <string name="hint_task_folders">Sem uma pasta escolhida, a tarefa é executada em toda a biblioteca. Uma pasta inclui suas subpastas.</string>
+  <string name="whole_library">Toda a biblioteca</string>
 </resources>

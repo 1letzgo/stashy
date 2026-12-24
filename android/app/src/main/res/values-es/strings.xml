@@ -2334,4 +2334,21 @@
   <string name="original">Original</string>
   <string name="streaming_quality">Calidad de streaming</string>
   <string name="hint_streaming_quality">Automático y Siempre transmisión directa reproducen el archivo original. Si no se puede reproducir, el servidor lo convierte. Cualquier calidad distinta de Original siempre la convierte el servidor, lo que ahorra datos en conexiones lentas.</string>
+  <string name="error_download_list_incomplete">No se pudo cargar la lista completa. Vuelve a iniciar la descarga para obtener el resto.</string>
+  <string name="action_choose_folders">Elegir carpetas</string>
+  <string name="empty_library_folders">Este servidor no tiene carpetas de biblioteca</string>
+  <string name="empty_sub_folders">No hay subcarpetas</string>
+  <string name="error_check_library_folders_arg">No se pudieron comprobar las carpetas de la biblioteca del servidor, así que no se inició nada: %1$s</string>
+  <string name="error_folders_outside_library_arg">No está en la biblioteca del servidor, así que no se inició nada:\n%1$s</string>
+  <string name="error_load_folders">No se pudieron cargar las carpetas</string>
+  <string name="error_no_folder_selected">No hay nada seleccionado, así que no se inició nada.</string>
+  <string name="error_scene_has_no_file">El servidor no tiene ningún archivo para esta escena, así que no se inició nada.</string>
+  <string name="hint_generate_folders_needs_031">Generar para carpetas elegidas requiere Stash 0.31 o posterior.</string>
+  <string name="hint_scope_arg_folders">Se ejecuta solo en las %1$s carpetas elegidas</string>
+  <string name="hint_scope_folder_arg">Se ejecuta solo en %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Se ejecuta solo en:\n%1$s</string>
+  <string name="hint_scope_this_scene">Se ejecuta solo en esta escena</string>
+  <string name="hint_scope_whole_library">Se ejecuta en toda la biblioteca</string>
+  <string name="hint_task_folders">Si no eliges ninguna carpeta, la tarea se ejecuta en toda la biblioteca. Una carpeta incluye sus subcarpetas.</string>
+  <string name="whole_library">Toda la biblioteca</string>
 </resources>

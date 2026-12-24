@@ -2334,4 +2334,21 @@
   <string name="original">オリジナル</string>
   <string name="streaming_quality">ストリーミング画質</string>
   <string name="hint_streaming_quality">「自動」と直接ストリームでは元のファイルを再生します。再生できない場合はサーバーが変換します。「オリジナル」以外の画質は常にサーバーが変換するため、低速な接続でデータ量を節約できます。</string>
+  <string name="error_download_list_incomplete">リスト全体を読み込めませんでした。残りを取得するには、もう一度ダウンロードしてください。</string>
+  <string name="action_choose_folders">フォルダを選択</string>
+  <string name="empty_library_folders">このサーバーにはライブラリフォルダがありません</string>
+  <string name="empty_sub_folders">サブフォルダはありません</string>
+  <string name="error_check_library_folders_arg">サーバーのライブラリフォルダを確認できなかったため、何も開始されませんでした: %1$s</string>
+  <string name="error_folders_outside_library_arg">サーバーのライブラリにないため、何も開始されませんでした:\n%1$s</string>
+  <string name="error_load_folders">フォルダを読み込めませんでした</string>
+  <string name="error_no_folder_selected">何も選択されていないため、何も開始されませんでした。</string>
+  <string name="error_scene_has_no_file">サーバーにこのシーンのファイルがないため、何も開始されませんでした。</string>
+  <string name="hint_generate_folders_needs_031">選択したフォルダの生成にはStash 0.31以降が必要です。</string>
+  <string name="hint_scope_arg_folders">選択した%1$s個のフォルダのみで実行</string>
+  <string name="hint_scope_folder_arg">%1$s のみで実行</string>
+  <string name="hint_scope_folders_selected_arg">次のフォルダのみで実行:\n%1$s</string>
+  <string name="hint_scope_this_scene">このシーンのみで実行</string>
+  <string name="hint_scope_whole_library">ライブラリ全体で実行</string>
+  <string name="hint_task_folders">フォルダを選択しない場合、タスクはライブラリ全体で実行されます。フォルダにはサブフォルダも含まれます。</string>
+  <string name="whole_library">ライブラリ全体</string>
 </resources>

@@ -2334,4 +2334,21 @@
   <string name="original">Originale</string>
   <string name="streaming_quality">Qualità dello streaming</string>
   <string name="hint_streaming_quality">Automatico e Sempre streaming diretto riproducono il file originale. Se non è riproducibile, il server lo converte. Ogni qualità diversa da Originale viene sempre convertita dal server, risparmiando dati sulle connessioni lente.</string>
+  <string name="error_download_list_incomplete">Impossibile caricare l\'intero elenco. Avvia di nuovo il download per ottenere il resto.</string>
+  <string name="action_choose_folders">Scegli cartelle</string>
+  <string name="empty_library_folders">Questo server non ha cartelle della libreria</string>
+  <string name="empty_sub_folders">Nessuna sottocartella</string>
+  <string name="error_check_library_folders_arg">Impossibile verificare le cartelle della libreria del server, quindi non è stato avviato nulla: %1$s</string>
+  <string name="error_folders_outside_library_arg">Non presente nella libreria del server, quindi non è stato avviato nulla:\n%1$s</string>
+  <string name="error_load_folders">Impossibile caricare le cartelle</string>
+  <string name="error_no_folder_selected">Non è selezionato nulla, quindi non è stato avviato nulla.</string>
+  <string name="error_scene_has_no_file">Il server non ha alcun file per questa scena, quindi non è stato avviato nulla.</string>
+  <string name="hint_generate_folders_needs_031">La generazione per le cartelle scelte richiede Stash 0.31 o versioni successive.</string>
+  <string name="hint_scope_arg_folders">Viene eseguita solo sulle %1$s cartelle scelte</string>
+  <string name="hint_scope_folder_arg">Viene eseguita solo su %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Viene eseguita solo su:\n%1$s</string>
+  <string name="hint_scope_this_scene">Viene eseguita solo su questa scena</string>
+  <string name="hint_scope_whole_library">Viene eseguita sull\'intera libreria</string>
+  <string name="hint_task_folders">Se non scegli una cartella, l\'attività viene eseguita sull\'intera libreria. Una cartella include le sue sottocartelle.</string>
+  <string name="whole_library">Intera libreria</string>
 </resources>

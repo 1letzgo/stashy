@@ -2334,4 +2334,21 @@
   <string name="original">Original</string>
   <string name="streaming_quality">Streaming-Qualität</string>
   <string name="hint_streaming_quality">Automatisch und Immer Direktstream spielen die Originaldatei ab. Klappt das nicht, wandelt der Server sie um. Jede andere Qualität als Original wandelt immer der Server um, das spart bei langsamer Verbindung Daten.</string>
+  <string name="error_download_list_incomplete">Die Liste konnte nicht vollständig geladen werden. Starte den Download erneut, um den Rest zu laden.</string>
+  <string name="action_choose_folders">Ordner auswählen</string>
+  <string name="empty_library_folders">Dieser Server hat keine Bibliotheksordner</string>
+  <string name="empty_sub_folders">Keine Unterordner</string>
+  <string name="error_check_library_folders_arg">Die Bibliotheksordner des Servers konnten nicht geprüft werden, daher wurde nichts gestartet: %1$s</string>
+  <string name="error_folders_outside_library_arg">Nicht in der Bibliothek des Servers, daher wurde nichts gestartet:\n%1$s</string>
+  <string name="error_load_folders">Ordner konnten nicht geladen werden</string>
+  <string name="error_no_folder_selected">Es ist nichts ausgewählt, daher wurde nichts gestartet.</string>
+  <string name="error_scene_has_no_file">Der Server hat keine Datei zu dieser Szene, daher wurde nichts gestartet.</string>
+  <string name="hint_generate_folders_needs_031">Generieren für ausgewählte Ordner benötigt Stash 0.31 oder neuer.</string>
+  <string name="hint_scope_arg_folders">Läuft nur für die %1$s ausgewählten Ordner</string>
+  <string name="hint_scope_folder_arg">Läuft nur für %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Läuft nur für:\n%1$s</string>
+  <string name="hint_scope_this_scene">Läuft nur für diese Szene</string>
+  <string name="hint_scope_whole_library">Läuft für die ganze Bibliothek</string>
+  <string name="hint_task_folders">Ohne ausgewählten Ordner läuft die Aufgabe für die ganze Bibliothek. Ein Ordner schließt seine Unterordner ein.</string>
+  <string name="whole_library">Ganze Bibliothek</string>
 </resources>

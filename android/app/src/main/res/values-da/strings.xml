@@ -2334,4 +2334,21 @@
   <string name="original">Original</string>
   <string name="streaming_quality">Streamingkvalitet</string>
   <string name="hint_streaming_quality">Automatisk og Altid direkte stream afspiller originalfilen. Hvis den ikke kan afspilles, konverterer serveren den. Alle andre kvaliteter end Original konverteres altid af serveren, hvilket sparer data på langsomme forbindelser.</string>
+  <string name="error_download_list_incomplete">Hele listen kunne ikke indlæses. Start downloadet igen for at få resten.</string>
+  <string name="action_choose_folders">Vælg mapper</string>
+  <string name="empty_library_folders">Denne server har ingen biblioteksmapper</string>
+  <string name="empty_sub_folders">Ingen undermapper</string>
+  <string name="error_check_library_folders_arg">Serverens biblioteksmapper kunne ikke kontrolleres, så intet blev startet: %1$s</string>
+  <string name="error_folders_outside_library_arg">Ikke i serverens bibliotek, så intet blev startet:\n%1$s</string>
+  <string name="error_load_folders">Kunne ikke indlæse mapper</string>
+  <string name="error_no_folder_selected">Intet er valgt, så intet blev startet.</string>
+  <string name="error_scene_has_no_file">Serveren har ingen fil til denne scene, så intet blev startet.</string>
+  <string name="hint_generate_folders_needs_031">Generering for valgte mapper kræver Stash 0.31 eller nyere.</string>
+  <string name="hint_scope_arg_folders">Kører kun på de %1$s valgte mapper</string>
+  <string name="hint_scope_folder_arg">Kører kun på %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Kører kun på:\n%1$s</string>
+  <string name="hint_scope_this_scene">Kører kun på denne scene</string>
+  <string name="hint_scope_whole_library">Kører på hele biblioteket</string>
+  <string name="hint_task_folders">Uden en valgt mappe kører opgaven på hele biblioteket. En mappe omfatter sine undermapper.</string>
+  <string name="whole_library">Hele biblioteket</string>
 </resources>

@@ -2334,4 +2334,21 @@
   <string name="original">Oryginał</string>
   <string name="streaming_quality">Jakość strumieniowania</string>
   <string name="hint_streaming_quality">Tryb automatyczny i strumień bezpośredni odtwarzają oryginalny plik. Jeśli nie da się go odtworzyć, konwertuje go serwer. Każdą jakość inną niż Oryginał zawsze konwertuje serwer, co oszczędza dane przy wolnym połączeniu.</string>
+  <string name="error_download_list_incomplete">Nie udało się wczytać całej listy. Uruchom pobieranie ponownie, aby pobrać resztę.</string>
+  <string name="action_choose_folders">Wybierz foldery</string>
+  <string name="empty_library_folders">Ten serwer nie ma folderów biblioteki</string>
+  <string name="empty_sub_folders">Brak podfolderów</string>
+  <string name="error_check_library_folders_arg">Nie można sprawdzić folderów biblioteki serwera, więc niczego nie uruchomiono: %1$s</string>
+  <string name="error_folders_outside_library_arg">Brak w bibliotece serwera, więc niczego nie uruchomiono:\n%1$s</string>
+  <string name="error_load_folders">Nie można wczytać folderów</string>
+  <string name="error_no_folder_selected">Nic nie wybrano, więc niczego nie uruchomiono.</string>
+  <string name="error_scene_has_no_file">Serwer nie ma pliku dla tej sceny, więc niczego nie uruchomiono.</string>
+  <string name="hint_generate_folders_needs_031">Generowanie dla wybranych folderów wymaga Stash 0.31 lub nowszego.</string>
+  <string name="hint_scope_arg_folders">Tylko wybrane foldery: %1$s</string>
+  <string name="hint_scope_folder_arg">Tylko %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Tylko:\n%1$s</string>
+  <string name="hint_scope_this_scene">Tylko ta scena</string>
+  <string name="hint_scope_whole_library">Dotyczy całej biblioteki</string>
+  <string name="hint_task_folders">Bez wybranego folderu zadanie obejmuje całą bibliotekę. Folder obejmuje też swoje podfoldery.</string>
+  <string name="whole_library">Cała biblioteka</string>
 </resources>

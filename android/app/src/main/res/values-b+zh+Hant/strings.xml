@@ -2334,4 +2334,21 @@
   <string name="original">原始</string>
   <string name="streaming_quality">串流畫質</string>
   <string name="hint_streaming_quality">「自動」和直接串流會播放原始檔案。如果無法播放，則由伺服器轉換。除「原始」外的所有畫質一律由伺服器轉換，可在網速較慢時節省流量。</string>
+  <string name="error_download_list_incomplete">無法載入完整清單。請重新下載以取得其餘內容。</string>
+  <string name="action_choose_folders">選擇資料夾</string>
+  <string name="empty_library_folders">此伺服器沒有資料庫資料夾</string>
+  <string name="empty_sub_folders">沒有子資料夾</string>
+  <string name="error_check_library_folders_arg">無法檢查伺服器的資料庫資料夾，因此未啟動任何工作：%1$s</string>
+  <string name="error_folders_outside_library_arg">不在伺服器的資料庫中，因此未啟動任何工作：\n%1$s</string>
+  <string name="error_load_folders">無法載入資料夾</string>
+  <string name="error_no_folder_selected">未選擇任何內容，因此未啟動任何工作。</string>
+  <string name="error_scene_has_no_file">伺服器上沒有此短片的檔案，因此未啟動任何工作。</string>
+  <string name="hint_generate_folders_needs_031">為所選資料夾產生內容需要 Stash 0.31 或更新版本。</string>
+  <string name="hint_scope_arg_folders">僅對所選的 %1$s 個資料夾執行</string>
+  <string name="hint_scope_folder_arg">僅對 %1$s 執行</string>
+  <string name="hint_scope_folders_selected_arg">僅對以下資料夾執行：\n%1$s</string>
+  <string name="hint_scope_this_scene">僅對此短片執行</string>
+  <string name="hint_scope_whole_library">對整個資料庫執行</string>
+  <string name="hint_task_folders">未選擇資料夾時，工作會對整個資料庫執行。資料夾包含其子資料夾。</string>
+  <string name="whole_library">整個資料庫</string>
 </resources>

@@ -2334,4 +2334,21 @@
   <string name="original">Origineel</string>
   <string name="streaming_quality">Streamingkwaliteit</string>
   <string name="hint_streaming_quality">Automatisch en Altijd directe stream spelen het originele bestand af. Kan het niet worden afgespeeld, dan zet de server het om. Elke andere kwaliteit dan Origineel wordt altijd door de server omgezet, wat data bespaart bij trage verbindingen.</string>
+  <string name="error_download_list_incomplete">De volledige lijst kon niet worden geladen. Start de download opnieuw om de rest te krijgen.</string>
+  <string name="action_choose_folders">Mappen kiezen</string>
+  <string name="empty_library_folders">Deze server heeft geen bibliotheekmappen</string>
+  <string name="empty_sub_folders">Geen submappen</string>
+  <string name="error_check_library_folders_arg">Kan de bibliotheekmappen van de server niet controleren, dus er is niets gestart: %1$s</string>
+  <string name="error_folders_outside_library_arg">Niet in de bibliotheek van de server, dus er is niets gestart:\n%1$s</string>
+  <string name="error_load_folders">Kan mappen niet laden</string>
+  <string name="error_no_folder_selected">Er is niets geselecteerd, dus er is niets gestart.</string>
+  <string name="error_scene_has_no_file">De server heeft geen bestand voor deze scène, dus er is niets gestart.</string>
+  <string name="hint_generate_folders_needs_031">Genereren voor gekozen mappen vereist Stash 0.31 of nieuwer.</string>
+  <string name="hint_scope_arg_folders">Wordt alleen uitgevoerd op de %1$s gekozen mappen</string>
+  <string name="hint_scope_folder_arg">Wordt alleen uitgevoerd op %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Wordt alleen uitgevoerd op:\n%1$s</string>
+  <string name="hint_scope_this_scene">Wordt alleen uitgevoerd op deze scène</string>
+  <string name="hint_scope_whole_library">Wordt uitgevoerd op de hele bibliotheek</string>
+  <string name="hint_task_folders">Zonder gekozen map wordt de taak op de hele bibliotheek uitgevoerd. Een map omvat ook de submappen.</string>
+  <string name="whole_library">Hele bibliotheek</string>
 </resources>

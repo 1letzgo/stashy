@@ -2334,4 +2334,21 @@
   <string name="original">Orijinal</string>
   <string name="streaming_quality">Yayın kalitesi</string>
   <string name="hint_streaming_quality">Otomatik ve doğrudan akış orijinal dosyayı oynatır. Dosya oynatılamazsa sunucu dönüştürür. Orijinal dışındaki her kalite her zaman sunucuda dönüştürülür; bu, yavaş bağlantılarda veri tasarrufu sağlar.</string>
+  <string name="error_download_list_incomplete">Listenin tamamı yüklenemedi. Kalanları almak için indirmeyi yeniden başlat.</string>
+  <string name="action_choose_folders">Klasörleri Seç</string>
+  <string name="empty_library_folders">Bu sunucuda kütüphane klasörü yok</string>
+  <string name="empty_sub_folders">Alt klasör yok</string>
+  <string name="error_check_library_folders_arg">Sunucunun kütüphane klasörleri denetlenemedi, bu yüzden hiçbir şey başlatılmadı: %1$s</string>
+  <string name="error_folders_outside_library_arg">Sunucunun kütüphanesinde değil, bu yüzden hiçbir şey başlatılmadı:\n%1$s</string>
+  <string name="error_load_folders">Klasörler yüklenemedi</string>
+  <string name="error_no_folder_selected">Hiçbir şey seçilmedi, bu yüzden hiçbir şey başlatılmadı.</string>
+  <string name="error_scene_has_no_file">Sunucuda bu sahne için dosya yok, bu yüzden hiçbir şey başlatılmadı.</string>
+  <string name="hint_generate_folders_needs_031">Seçilen klasörler için oluşturma, Stash 0.31 veya daha yenisini gerektirir.</string>
+  <string name="hint_scope_arg_folders">Yalnızca seçilen %1$s klasörde çalışır</string>
+  <string name="hint_scope_folder_arg">Yalnızca şurada çalışır: %1$s</string>
+  <string name="hint_scope_folders_selected_arg">Yalnızca şuralarda çalışır:\n%1$s</string>
+  <string name="hint_scope_this_scene">Yalnızca bu sahnede çalışır</string>
+  <string name="hint_scope_whole_library">Tüm kütüphanede çalışır</string>
+  <string name="hint_task_folders">Klasör seçilmezse görev tüm kütüphanede çalışır. Bir klasör, alt klasörlerini de içerir.</string>
+  <string name="whole_library">Tüm kütüphane</string>
 </resources>
