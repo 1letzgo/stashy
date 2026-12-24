@@ -47,28 +47,11 @@ extension StashDBViewModel {
 
         let query = GraphQLQueries.queryWithFragments("findSceneMarkers")
         
-        var filterDict: [String: Any] = [
-            "page": page,
-            "per_page": markersPerPage,
-            "sort": sortBy.sortField == "random" ? randomSort(.markers) : sortBy.sortField,
-            "direction": sortBy.direction
-        ]
-        if !searchQuery.isEmpty {
-            filterDict["q"] = searchQuery
-        }
-        
         var variables: [String: Any] = [
-            "filter": filterDict
+            "filter": findFilter(page: page, perPage: markersPerPage, sort: sortBy, randomSeed: .markers, search: searchQuery)
         ]
-        
-        var markerFilter: [String: Any] = [:]
-        if let savedFilter = currentMarkerFilter {
-            if let dict = savedFilter.filterDict {
-                markerFilter = sanitizeFilter(dict, isMarker: true)
-            } else if let obj = savedFilter.object_filter, let objDict = obj.value as? [String: Any] {
-                markerFilter = sanitizeFilter(objDict, isMarker: true)
-            }
-        }
+
+        var markerFilter = savedCriteria(currentMarkerFilter, isMarker: true)
         if !currentMarkerLiveFilter.isEmpty {
             // Live filter layout: scene-level chips arrive under `scene_filter`, everything else
             // is a marker-level criterion from the criteria editor (SceneMarkerFilterType: `tags`
@@ -94,8 +77,7 @@ extension StashDBViewModel {
             variables["scene_marker_filter"] = markerFilter
         }
 
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             return
         }
 

@@ -311,11 +311,3 @@ struct ImagePaths: Codable, Equatable {
     let preview: String?
     let image: String?
 }
-
-struct ImagesResponse: Codable {
-    let data: ImagesData?
-}
-
-struct ImagesData: Codable {
-    let findImages: FindImagesResult
-}

@@ -25,21 +25,16 @@ extension StashDBViewModel {
         await withCheckedContinuation { continuation in
             let graphqlQuery = GraphQLQueries.queryWithFragments("findPerformers")
             
-            let body: [String: Any] = [
-                "query": graphqlQuery,
-                "variables": [
-                    "filter": [
-                        "q": query,
-                        "per_page": limit,
-                        "page": 1,
-                        "sort": "name",
-                        "direction": "ASC"
-                    ]
+            let variables: [String: Any] = [
+                "filter": [
+                    "q": query,
+                    "per_page": limit,
+                    "page": 1,
+                    "sort": "name",
+                    "direction": "ASC"
                 ]
             ]
-            
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(graphqlQuery, variables) else {
                 continuation.resume(returning: [])
                 return
             }
@@ -54,21 +49,16 @@ extension StashDBViewModel {
         await withCheckedContinuation { continuation in
             let graphqlQuery = GraphQLQueries.queryWithFragments("findStudios")
             
-            let body: [String: Any] = [
-                "query": graphqlQuery,
-                "variables": [
-                    "filter": [
-                        "q": query,
-                        "per_page": limit,
-                        "page": 1,
-                        "sort": "name",
-                        "direction": "ASC"
-                    ]
+            let variables: [String: Any] = [
+                "filter": [
+                    "q": query,
+                    "per_page": limit,
+                    "page": 1,
+                    "sort": "name",
+                    "direction": "ASC"
                 ]
             ]
-            
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(graphqlQuery, variables) else {
                 continuation.resume(returning: [])
                 return
             }
@@ -83,21 +73,16 @@ extension StashDBViewModel {
         await withCheckedContinuation { continuation in
             let graphqlQuery = GraphQLQueries.queryWithFragments("findGroups")
             
-            let body: [String: Any] = [
-                "query": graphqlQuery,
-                "variables": [
-                    "filter": [
-                        "q": query,
-                        "per_page": limit,
-                        "page": 1,
-                        "sort": "name",
-                        "direction": "ASC"
-                    ]
+            let variables: [String: Any] = [
+                "filter": [
+                    "q": query,
+                    "per_page": limit,
+                    "page": 1,
+                    "sort": "name",
+                    "direction": "ASC"
                 ]
             ]
-            
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(graphqlQuery, variables) else {
                 continuation.resume(returning: [])
                 return
             }
@@ -112,22 +97,17 @@ extension StashDBViewModel {
         await withCheckedContinuation { continuation in
             let graphqlQuery = GraphQLQueries.queryWithFragments("findTags")
 
-            let body: [String: Any] = [
-                "query": graphqlQuery,
-                "variables": [
-                    "filter": [
-                        "q": query,
-                        "per_page": limit,
-                        "page": 1,
-                        // Most-used first (same field as Tags catalog scene-count sort).
-                        "sort": TagSortOption.sceneCountDesc.sortField,
-                        "direction": TagSortOption.sceneCountDesc.direction
-                    ]
+            let variables: [String: Any] = [
+                "filter": [
+                    "q": query,
+                    "per_page": limit,
+                    "page": 1,
+                    // Most-used first (same field as Tags catalog scene-count sort).
+                    "sort": TagSortOption.sceneCountDesc.sortField,
+                    "direction": TagSortOption.sceneCountDesc.direction
                 ]
             ]
-            
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(graphqlQuery, variables) else {
                 continuation.resume(returning: [])
                 return
             }
@@ -166,20 +146,16 @@ extension StashDBViewModel {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
         return await withCheckedContinuation { continuation in
-            let body: [String: Any] = [
-                "query": GraphQLQueries.queryWithFragments("findScenesByCode"),
-                "variables": [
-                    "scene_filter": ["code": ["value": trimmed, "modifier": "INCLUDES"]],
-                    "filter": [
-                        "per_page": limit,
-                        "page": 1,
-                        "sort": "date",
-                        "direction": "DESC"
-                    ]
+            let variables: [String: Any] = [
+                "scene_filter": ["code": ["value": trimmed, "modifier": "INCLUDES"]],
+                "filter": [
+                    "per_page": limit,
+                    "page": 1,
+                    "sort": "date",
+                    "direction": "DESC"
                 ]
             ]
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(GraphQLQueries.queryWithFragments("findScenesByCode"), variables) else {
                 continuation.resume(returning: [])
                 return
             }
@@ -193,21 +169,16 @@ extension StashDBViewModel {
         await withCheckedContinuation { continuation in
             let graphqlQuery = GraphQLQueries.queryWithFragments("findScenes")
             
-            let body: [String: Any] = [
-                "query": graphqlQuery,
-                "variables": [
-                    "filter": [
-                        "q": query,
-                        "per_page": limit,
-                        "page": 1,
-                        "sort": "date",
-                        "direction": "DESC"
-                    ]
+            let variables: [String: Any] = [
+                "filter": [
+                    "q": query,
+                    "per_page": limit,
+                    "page": 1,
+                    "sort": "date",
+                    "direction": "DESC"
                 ]
             ]
-            
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(graphqlQuery, variables) else {
                 continuation.resume(returning: [])
                 return
             }
@@ -222,21 +193,16 @@ extension StashDBViewModel {
         await withCheckedContinuation { continuation in
             let graphqlQuery = GraphQLQueries.queryWithFragments("findImages")
 
-            let body: [String: Any] = [
-                "query": graphqlQuery,
-                "variables": [
-                    "filter": [
-                        "q": query,
-                        "per_page": limit,
-                        "page": 1,
-                        "sort": "date",
-                        "direction": "DESC"
-                    ]
+            let variables: [String: Any] = [
+                "filter": [
+                    "q": query,
+                    "per_page": limit,
+                    "page": 1,
+                    "sort": "date",
+                    "direction": "DESC"
                 ]
             ]
-
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(graphqlQuery, variables) else {
                 continuation.resume(returning: [])
                 return
             }
@@ -251,21 +217,16 @@ extension StashDBViewModel {
         await withCheckedContinuation { continuation in
             let graphqlQuery = GraphQLQueries.queryWithFragments("findGalleries")
             
-            let body: [String: Any] = [
-                "query": graphqlQuery,
-                "variables": [
-                    "filter": [
-                        "q": query,
-                        "per_page": limit,
-                        "page": 1,
-                        "sort": "date",
-                        "direction": "DESC"
-                    ]
+            let variables: [String: Any] = [
+                "filter": [
+                    "q": query,
+                    "per_page": limit,
+                    "page": 1,
+                    "sort": "date",
+                    "direction": "DESC"
                 ]
             ]
-            
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(graphqlQuery, variables) else {
                 continuation.resume(returning: [])
                 return
             }
@@ -280,21 +241,16 @@ extension StashDBViewModel {
         await withCheckedContinuation { continuation in
             let graphqlQuery = GraphQLQueries.queryWithFragments("findSceneMarkers")
             
-            let body: [String: Any] = [
-                "query": graphqlQuery,
-                "variables": [
-                    "filter": [
-                        "q": query,
-                        "per_page": limit,
-                        "page": 1,
-                        "sort": "title",
-                        "direction": "ASC"
-                    ]
+            let variables: [String: Any] = [
+                "filter": [
+                    "q": query,
+                    "per_page": limit,
+                    "page": 1,
+                    "sort": "title",
+                    "direction": "ASC"
                 ]
             ]
-            
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(graphqlQuery, variables) else {
                 continuation.resume(returning: [])
                 return
             }

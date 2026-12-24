@@ -30,8 +30,7 @@ extension StashDBViewModel {
     /// gallery takes the new cover (`GalleryCoverUpdated`) and Home rows reload it.
     func setGalleryCover(galleryId: String, image: StashImage, completion: @escaping (Bool) -> Void) {
         let variables: [String: Any] = ["input": ["gallery_id": galleryId, "cover_image_id": image.id]]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": GraphQLQueries.gallerySetCoverMutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(GraphQLQueries.gallerySetCoverMutation, variables) else {
             completion(false)
             return
         }

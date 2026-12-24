@@ -350,11 +350,11 @@ struct HomeRowView: View {
         case .studios:
             coordinator.navigateToStudios(sort: customStudioSort, filter: filter)
         case .galleries:
-            let sort = filter.flatMap { VM.savedFilterSortOption($0, VM.GallerySortOption.self, raw: { VM.GallerySortOption(rawValue: $0) }, field: { $0.sortField }, direction: { $0.direction }) }
+            let sort = filter.flatMap { VM.savedFilterSortOption($0, VM.GallerySortOption.self) }
                 ?? config.sortRaw.flatMap { VM.GallerySortOption(rawValue: $0) }
             coordinator.navigateToGalleries(sort: sort, filter: filter)
         default:
-            let sort = filter.flatMap { VM.savedFilterSortOption($0, VM.SceneSortOption.self, raw: { VM.SceneSortOption(rawValue: $0) }, field: { $0.sortField }, direction: { $0.direction }) }
+            let sort = filter.flatMap { VM.savedFilterSortOption($0, VM.SceneSortOption.self) }
                 ?? config.sortRaw.flatMap { VM.SceneSortOption(rawValue: $0) }
             coordinator.navigateToScenes(sort: sort, filter: filter)
         }
@@ -509,14 +509,14 @@ struct HomeRowView: View {
     private var customPerformerSort: StashDBViewModel.PerformerSortOption? {
         typealias VM = StashDBViewModel
         let filter = config.filterId.flatMap { viewModel.savedFilters[$0] }
-        return filter.flatMap { VM.savedFilterSortOption($0, VM.PerformerSortOption.self, raw: { VM.PerformerSortOption(rawValue: $0) }, field: { $0.sortField }, direction: { $0.direction }) }
+        return filter.flatMap { VM.savedFilterSortOption($0, VM.PerformerSortOption.self) }
             ?? config.sortRaw.flatMap { VM.PerformerSortOption(rawValue: $0) }
     }
 
     private var customStudioSort: StashDBViewModel.StudioSortOption? {
         typealias VM = StashDBViewModel
         let filter = config.filterId.flatMap { viewModel.savedFilters[$0] }
-        return filter.flatMap { VM.savedFilterSortOption($0, VM.StudioSortOption.self, raw: { VM.StudioSortOption(rawValue: $0) }, field: { $0.sortField }, direction: { $0.direction }) }
+        return filter.flatMap { VM.savedFilterSortOption($0, VM.StudioSortOption.self) }
             ?? config.sortRaw.flatMap { VM.StudioSortOption(rawValue: $0) }
     }
 

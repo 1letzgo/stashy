@@ -44,18 +44,8 @@ extension StashDBViewModel {
         let query = GraphQLQueries.queryWithFragments("findImages")
 
         let perPage = 100
-        var filterDict: [String: Any] = [
-            "page": page,
-            "per_page": perPage,
-            "sort": sortBy.sortField == "random" ? randomSort(.images) : sortBy.sortField,
-            "direction": sortBy.direction
-        ]
-        if !currentImageSearchQuery.isEmpty {
-            filterDict["q"] = currentImageSearchQuery
-        }
-
         var variables: [String: Any] = [
-            "filter": filterDict
+            "filter": findFilter(page: page, perPage: perPage, sort: sortBy, randomSeed: .images, search: currentImageSearchQuery)
         ]
 
         // Static path filter: exclude animated/video types (for StashLine mode)
@@ -68,47 +58,18 @@ extension StashDBViewModel {
             ]
         ]
 
-        // Performer filter (StashLine performer tap)
-        var performerFilter: [String: Any] = [:]
-        if let pid = imagePerformerIdFilter {
-            performerFilter["performers"] = ["value": [pid], "modifier": "INCLUDES"]
+        var imageFilter = savedCriteria(currentImageFilter)
+        if imageStaticPathFilter { imageFilter.merge(staticFilter) { _, new in new } }
+        // StashLine: a tapped performer.
+        if let performerId = imagePerformerIdFilter {
+            imageFilter["performers"] = ["value": [performerId], "modifier": "INCLUDES"]
         }
-
-        if let savedFilter = currentImageFilter {
-            if let dict = savedFilter.filterDict {
-                var sanitized = sanitizeFilter(dict)
-                if imageStaticPathFilter { sanitized.merge(staticFilter) { _, new in new } }
-                sanitized.merge(performerFilter) { _, new in new }
-                AppLog.debug("🔍 Image Filter sanitized: \(sanitized)")
-                variables["image_filter"] = sanitized
-            } else if let obj = savedFilter.object_filter {
-                if let objDict = obj.value as? [String: Any] {
-                    var sanitized = sanitizeFilter(objDict)
-                    if imageStaticPathFilter { sanitized.merge(staticFilter) { _, new in new } }
-                    sanitized.merge(performerFilter) { _, new in new }
-                    AppLog.debug("🔍 Image Object Filter sanitized: \(sanitized)")
-                    variables["image_filter"] = sanitized
-                } else {
-                    variables["image_filter"] = obj.value
-                }
-            }
-        } else {
-            var combined: [String: Any] = performerFilter
-            if imageStaticPathFilter { combined.merge(staticFilter) { _, new in new } }
-            if !combined.isEmpty { variables["image_filter"] = combined }
-        }
-
         if !currentImageLiveFilter.isEmpty {
-            if var imgf = variables["image_filter"] as? [String: Any] {
-                imgf.merge(currentImageLiveFilter) { _, new in new }
-                variables["image_filter"] = sanitizeFilter(imgf)
-            } else {
-                variables["image_filter"] = sanitizeFilter(currentImageLiveFilter)
-            }
+            imageFilter = sanitizeFilter(imageFilter.merging(currentImageLiveFilter) { _, live in live })
         }
-        
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        if !imageFilter.isEmpty { variables["image_filter"] = imageFilter }
+
+        guard let bodyString = Self.requestBody(query, variables) else {
             DispatchQueue.main.async {
                 self.isLoadingImages = false
                 let msg = tr("error_load_images")

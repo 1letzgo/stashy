@@ -92,355 +92,134 @@ extension StashDBViewModel {
     }
 
     func fetchScenesForHomeRow(config: HomeRowConfig, limit: Int = 10, forceRefresh: Bool = false, completion: @escaping ([Scene]) -> Void) {
-        let rowType = config.storeKey
-        
-        // Return cached data immediately if available
-        if !forceRefresh {
-            if let cached = homeRowScenes[rowType], !cached.isEmpty {
-                completion(cached)
-                return
-            }
+        let sort: SceneSortOption?
+        switch config.type {
+        case .lastPlayed: sort = .lastPlayedAtDesc
+        case .lastAdded3Min: sort = .createdAtDesc
+        case .newest3Min: sort = .dateDesc
+        case .mostViewed3Min: sort = .playCountDesc
+        case .topCounter3Min: sort = .oCounterDesc
+        case .topRating3Min: sort = .ratingDesc
+        case .random: sort = .random
+        default: sort = nil
         }
-        
-        // Already loading this row? Don't start another request
-        if isFetchingHomeRows.contains(rowType) || homeRowLoadingState[rowType] == true {
-            return
-        }
-        
-        isFetchingHomeRows.insert(rowType)
-        homeRowLoadingState[rowType] = true
-        
-        var sceneFilter: [String: Any] = [:]
-        var sortField = "date"
-        var sortDirection = "DESC"
-        
-        func setSort(_ option: SceneSortOption) {
-            sortField = option.sortField
-            sortDirection = option.direction
-        }
-        
-        // Check for Default Dashboard Filter
+
+        // The default dashboard filter, without its own order: the row brings one.
+        var criteria: [String: Any] = [:]
         if let filterId = TabManager.shared.getDefaultFilterId(for: .dashboard),
-           let savedFilter = savedFilters[filterId] {
-            // Apply saved filter criteria
-            if let criteria = savedFilter.filterDict {
-                 // Clean up criteria to ensure we don't have conflicting sorts? 
-                 // We use sanitizeFilter to handle compatibility (e.g. orientation without modifier)
-                 let sanitized = sanitizeFilter(criteria)
-                 
-                 for (key, value) in sanitized {
-                     if key == "sort" || key == "direction" { continue } // Skip sort from filter, use row logic
-                     sceneFilter[key] = value
-                 }
-            }
+           let filterDict = savedFilters[filterId]?.filterDict {
+            criteria = sanitizeFilter(filterDict)
+            criteria["sort"] = nil
+            criteria["direction"] = nil
         }
-        
-        switch config.type {
-        case .lastPlayed:
-            setSort(.lastPlayedAtDesc)
-        case .lastAdded3Min:
-            setSort(.createdAtDesc)
-        case .newest3Min:
-            setSort(.dateDesc)
-        case .mostViewed3Min:
-            setSort(.playCountDesc)
-        case .topCounter3Min:
-            setSort(.oCounterDesc)
-        case .topRating3Min:
-            setSort(.ratingDesc)
-        case .random:
-            setSort(.random)
-        case .statistics, .channels, .recommendations, .forgottenFavorites, .customFilter, .newPerformers, .performersHighestSceneCount, .performersHighestOCount, .performersHighestRating, .newStudios, .studiosHighestSceneCount, .newGalleries, .recentlyUpdatedGalleries, .galleriesHighestImageCount:
-            homeRowLoadingState[rowType] = false
-            completion([])
-            return
-        }
-        
-        // Construct the query
-        let perPage = limit
-        
-        // Apply stable random seed if sort is random
-        let finalSortField = sortField == "random" ? randomSort(.scenes) : sortField
-        
-        let queryVariables: [String: Any] = [
-            "filter": [
-                "page": 1,
-                "per_page": perPage,
-                "sort": finalSortField,
-                "direction": sortDirection
-            ],
-            "scene_filter": sceneFilter
-        ]
-        let gqlQuery = GraphQLQueries.queryWithFragments("findScenes")
-        
-        let body: [String: Any] = [
-            "query": gqlQuery,
-            "variables": queryVariables
-        ]
-        
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
-            homeRowLoadingState[rowType] = false
-            isFetchingHomeRows.remove(rowType)
-            completion([])
-            return
-        }
-        
-        performGraphQLQuery(query: bodyString) { [weak self] (response: AltScenesResponse?) in
-            DispatchQueue.main.async {
-                self?.homeRowLoadingState[rowType] = false
-                self?.isFetchingHomeRows.remove(rowType)
-                let scenes = response?.data?.findScenes?.scenes ?? []
-                // Cache the result
-                self?.homeRowScenes[rowType] = scenes
-                self?.markHomeRowLoaded(config)
-                completion(scenes)
-            }
-        }
+
+        loadHomeRow(
+            config, limit: limit, forceRefresh: forceRefresh,
+            rows: \.homeRowScenes, query: "findScenes", filterKey: "scene_filter", criteria: criteria, sort: sort, randomSeed: .scenes,
+            answer: { (response: AltScenesResponse) in response.data?.findScenes?.scenes },
+            completion: completion
+        )
     }
-    
+
     func fetchPerformersForHomeRow(config: HomeRowConfig, limit: Int = 10, forceRefresh: Bool = false, completion: @escaping ([Performer]) -> Void) {
-        let rowType = config.storeKey
-        
-        // Return cached data immediately if available
-        if !forceRefresh {
-            if let cached = homeRowPerformers[rowType], !cached.isEmpty {
-                completion(cached)
-                return
-            }
-        }
-        
-        // Already loading this row? Don't start another request
-        if isFetchingHomeRows.contains(rowType) || homeRowLoadingState[rowType] == true {
-            return
-        }
-        
-        isFetchingHomeRows.insert(rowType)
-        homeRowLoadingState[rowType] = true
-        
-        let performerFilter: [String: Any] = [:]
-        var sortField = "name"
-        var sortDirection = "ASC"
-        
-        func setSort(_ option: PerformerSortOption) {
-            sortField = option.sortField
-            sortDirection = option.direction
-        }
-        
+        let sort: PerformerSortOption?
         switch config.type {
-        case .newPerformers:
-            setSort(.createdAtDesc)
-        case .performersHighestSceneCount:
-            setSort(.sceneCountDesc)
-        case .performersHighestOCount:
-            setSort(.oCountDesc)
-        case .performersHighestRating:
-            setSort(.ratingDesc)
-        default:
-            homeRowLoadingState[rowType] = false
-            completion([])
-            return
+        case .newPerformers: sort = .createdAtDesc
+        case .performersHighestSceneCount: sort = .sceneCountDesc
+        case .performersHighestOCount: sort = .oCountDesc
+        case .performersHighestRating: sort = .ratingDesc
+        default: sort = nil
         }
-        
-        // Construct the query
-        let perPage = limit
-        
-        let queryVariables: [String: Any] = [
-            "filter": [
-                "page": 1,
-                "per_page": perPage,
-                "sort": sortField,
-                "direction": sortDirection
-            ],
-            "performer_filter": performerFilter
-        ]
-        
-        let gqlQuery = GraphQLQueries.queryWithFragments("findPerformers")
-        
-        let body: [String: Any] = [
-            "query": gqlQuery,
-            "variables": queryVariables
-        ]
-        
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
-            homeRowLoadingState[rowType] = false
-            isFetchingHomeRows.remove(rowType)
-            completion([])
-            return
-        }
-        
-        performGraphQLQuery(query: bodyString) { [weak self] (response: PerformersResponse?) in
-            DispatchQueue.main.async {
-                self?.homeRowLoadingState[rowType] = false
-                self?.isFetchingHomeRows.remove(rowType)
-                let performers = response?.data?.findPerformers.performers ?? []
-                // Cache the result
-                self?.homeRowPerformers[rowType] = performers
-                self?.markHomeRowLoaded(config)
-                completion(performers)
-            }
-        }
+        loadHomeRow(
+            config, limit: limit, forceRefresh: forceRefresh,
+            rows: \.homeRowPerformers, query: "findPerformers", filterKey: "performer_filter", sort: sort, randomSeed: .performers,
+            answer: { (response: PerformersResponse) in response.data?.findPerformers.performers },
+            completion: completion
+        )
     }
-    
+
     func fetchStudiosForHomeRow(config: HomeRowConfig, limit: Int = 10, forceRefresh: Bool = false, completion: @escaping ([Studio]) -> Void) {
-        let rowType = config.storeKey
-        
-        // Return cached data immediately if available
-        if !forceRefresh {
-            if let cached = homeRowStudios[rowType], !cached.isEmpty {
-                completion(cached)
-                return
-            }
-        }
-        
-        // Already loading this row? Don't start another request
-        if isFetchingHomeRows.contains(rowType) || homeRowLoadingState[rowType] == true {
-            return
-        }
-        
-        isFetchingHomeRows.insert(rowType)
-        homeRowLoadingState[rowType] = true
-        
-        var sortField = "name"
-        var sortDirection = "ASC"
-        
-        func setSort(_ option: StudioSortOption) {
-            sortField = option.sortField
-            sortDirection = option.direction
-        }
-        
+        let sort: StudioSortOption?
         switch config.type {
-        case .newStudios:
-            setSort(.createdAtDesc)
-        case .studiosHighestSceneCount:
-            setSort(.sceneCountDesc)
-        default:
-            homeRowLoadingState[rowType] = false
-            completion([])
-            return
+        case .newStudios: sort = .createdAtDesc
+        case .studiosHighestSceneCount: sort = .sceneCountDesc
+        default: sort = nil
         }
-        
-        // Construct the query
-        let perPage = limit
-        
-        let queryVariables: [String: Any] = [
-            "filter": [
-                "page": 1,
-                "per_page": perPage,
-                "sort": sortField,
-                "direction": sortDirection
-            ]
-        ]
-        
-        let gqlQuery = GraphQLQueries.queryWithFragments("findStudios")
-        
-        let body: [String: Any] = [
-            "query": gqlQuery,
-            "variables": queryVariables
-        ]
-        
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
-            homeRowLoadingState[rowType] = false
-            isFetchingHomeRows.remove(rowType)
-            completion([])
-            return
-        }
-        
-        performGraphQLQuery(query: bodyString) { [weak self] (response: StudiosResponse?) in
-            DispatchQueue.main.async {
-                self?.homeRowLoadingState[rowType] = false
-                self?.isFetchingHomeRows.remove(rowType)
-                let studios = response?.data?.findStudios.studios ?? []
-                // Cache the result
-                self?.homeRowStudios[rowType] = studios
-                self?.markHomeRowLoaded(config)
-                completion(studios)
-            }
-        }
+        loadHomeRow(
+            config, limit: limit, forceRefresh: forceRefresh,
+            rows: \.homeRowStudios, query: "findStudios", filterKey: "studio_filter", sort: sort, randomSeed: .studios,
+            answer: { (response: StudiosResponse) in response.data?.findStudios.studios },
+            completion: completion
+        )
     }
-    
+
     func fetchGalleriesForHomeRow(config: HomeRowConfig, limit: Int = 10, forceRefresh: Bool = false, completion: @escaping ([Gallery]) -> Void) {
-        let rowType = config.storeKey
-        
-        // Return cached data immediately if available
-        if !forceRefresh {
-            if let cached = homeRowGalleries[rowType], !cached.isEmpty {
-                completion(cached)
-                return
-            }
-        }
-        
-        // Already loading this row? Don't start another request
-        if isFetchingHomeRows.contains(rowType) || homeRowLoadingState[rowType] == true {
-            return
-        }
-        
-        isFetchingHomeRows.insert(rowType)
-        homeRowLoadingState[rowType] = true
-        
-        var sortField = "title"
-        var sortDirection = "ASC"
-        
-        func setSort(_ option: GallerySortOption) {
-            sortField = option.sortField
-            sortDirection = option.direction
-        }
-        
+        let sort: GallerySortOption?
         switch config.type {
-        case .newGalleries:
-            setSort(.createdAtDesc)
-        case .recentlyUpdatedGalleries:
-            setSort(.updatedAtDesc)
-        case .galleriesHighestImageCount:
-            setSort(.imageCountDesc)
-        default:
-            homeRowLoadingState[rowType] = false
+        case .newGalleries: sort = .createdAtDesc
+        case .recentlyUpdatedGalleries: sort = .updatedAtDesc
+        case .galleriesHighestImageCount: sort = .imageCountDesc
+        default: sort = nil
+        }
+        loadHomeRow(
+            config, limit: limit, forceRefresh: forceRefresh,
+            rows: \.homeRowGalleries, query: "findGalleries", filterKey: "gallery_filter", sort: sort, randomSeed: .galleries,
+            answer: { (response: GalleriesResponse) in response.data?.findGalleries.galleries },
+            completion: completion
+        )
+    }
+
+    /// Loads one built-in row, unless it is cached (without `forceRefresh`) or already on its way.
+    /// `sort` is `nil` when the row's type belongs to another kind: the row stays empty.
+    private func loadHomeRow<Item, Response: Decodable>(
+        _ config: HomeRowConfig,
+        limit: Int,
+        forceRefresh: Bool,
+        rows: ReferenceWritableKeyPath<StashDBViewModel, [HomeRowKey: [Item]]>,
+        query: String,
+        filterKey: String,
+        criteria: [String: Any] = [:],
+        sort: (any ListSortOption)?,
+        randomSeed: RandomSeedKind,
+        answer: @escaping (Response) -> [Item]?,
+        completion: @escaping ([Item]) -> Void
+    ) {
+        let key = config.storeKey
+        if !forceRefresh, let cached = self[keyPath: rows][key], !cached.isEmpty {
+            completion(cached)
+            return
+        }
+        if isFetchingHomeRows.contains(key) || homeRowLoadingState[key] == true { return }
+
+        guard let sort else {
+            homeRowLoadingState[key] = false
             completion([])
             return
         }
-        
-        // Construct the query
-        let perPage = limit
-        
-        let queryVariables: [String: Any] = [
-            "filter": [
-                "page": 1,
-                "per_page": perPage,
-                "sort": sortField,
-                "direction": sortDirection
-            ]
-        ]
-        
-        let gqlQuery = GraphQLQueries.queryWithFragments("findGalleries")
-        
-        let body: [String: Any] = [
-            "query": gqlQuery,
-            "variables": queryVariables
-        ]
-        
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
-            homeRowLoadingState[rowType] = false
-            isFetchingHomeRows.remove(rowType)
+        var variables: [String: Any] = ["filter": findFilter(page: 1, perPage: limit, sort: sort, randomSeed: randomSeed)]
+        if !criteria.isEmpty { variables[filterKey] = criteria }
+        guard let bodyString = Self.requestBody(GraphQLQueries.queryWithFragments(query), variables) else {
+            homeRowLoadingState[key] = false
             completion([])
             return
         }
-        
-        performGraphQLQuery(query: bodyString) { [weak self] (response: GalleriesResponse?) in
+
+        isFetchingHomeRows.insert(key)
+        homeRowLoadingState[key] = true
+        performGraphQLQuery(query: bodyString) { [weak self] (response: Response?) in
             DispatchQueue.main.async {
-                self?.homeRowLoadingState[rowType] = false
-                self?.isFetchingHomeRows.remove(rowType)
-                let galleries = response?.data?.findGalleries.galleries ?? []
-                // Cache the result
-                self?.homeRowGalleries[rowType] = galleries
-                self?.markHomeRowLoaded(config)
-                completion(galleries)
+                let items = response.flatMap(answer) ?? []
+                if let self {
+                    self.homeRowLoadingState[key] = false
+                    self.isFetchingHomeRows.remove(key)
+                    self[keyPath: rows][key] = items
+                    self.markHomeRowLoaded(config)
+                }
+                completion(items)
             }
         }
     }
-    
+
     // MARK: - Custom filter rows (Home)
 
     /// What a custom row shows: kind, filter id and the filter's definition (a changed filter reloads it).
@@ -481,34 +260,37 @@ extension StashDBViewModel {
 
     /// The sort option a saved filter encodes for one list kind: the stashy `sortRaw`, then the
     /// filter's own `sortby` / direction matched against the kind's options. `nil` when none fits.
-    static func savedFilterSortOption<S: CaseIterable>(
-        _ filter: SavedFilter, _ type: S.Type,
-        raw: (String) -> S?, field: (S) -> String, direction: (S) -> String
-    ) -> S? {
-        if let stored = filter.stashySortRaw, let option = raw(stored) { return option }
+    static func savedFilterSortOption<S>(_ filter: SavedFilter, _ type: S.Type) -> S?
+    where S: ListSortOption & CaseIterable & RawRepresentable, S.RawValue == String {
+        if let stored = filter.stashySortRaw, let option = S(rawValue: stored) { return option }
         guard let pair = filter.encodedSortPair else { return nil }
-        var f = pair.field.lowercased()
-        if f.hasPrefix("random") { return raw("random") }
-        if f == "rating100" { f = "rating" }
-        let d = pair.direction.uppercased()
-        return S.allCases.first { field($0) == f && direction($0) == d }
+        var field = pair.field.lowercased()
+        if field.hasPrefix("random") { return S(rawValue: "random") }
+        if field == "rating100" { field = "rating" }
+        let direction = pair.direction.uppercased()
+        return S.allCases.first { $0.sortField == field && $0.direction == direction }
     }
 
-    /// Sort field + direction for a custom row. Options that need Stash 0.32 already fall back
-    /// through their `sortField`; a field no option knows is only sent to a 0.32+ server.
-    private func customHomeRowSort<S: CaseIterable>(
-        _ filter: SavedFilter, _ type: S.Type, seed: RandomSeedKind,
-        raw: (String) -> S?, field: (S) -> String, direction: (S) -> String,
-        fallback: (field: String, direction: String)
-    ) -> (field: String, direction: String) {
-        var result = fallback
-        if let option = Self.savedFilterSortOption(filter, type, raw: raw, field: field, direction: direction) {
-            result = (field(option), direction(option))
-        } else if StashServerCapabilities.supports032, let pair = filter.encodedSortPair {
-            result = (pair.field, pair.direction.uppercased())
+    /// Sort field + direction for a custom row: the sort the row was built from, else the one of
+    /// its saved filter. Options that need Stash 0.32 already fall back through their
+    /// `sortField`; a field no option knows is only sent to a 0.32+ server.
+    private func customHomeRowSort<S>(
+        _ config: HomeRowConfig, _ filter: SavedFilter?, _ type: S.Type, seed: RandomSeedKind, fallback: S
+    ) -> [String: Any]
+    where S: ListSortOption & CaseIterable & RawRepresentable, S.RawValue == String {
+        var field = fallback.sortField
+        var direction = fallback.direction
+        let option = config.filterId == nil
+            ? config.sortRaw.flatMap(S.init(rawValue:))
+            : filter.flatMap { Self.savedFilterSortOption($0, type) }
+        if let option {
+            field = option.sortField
+            direction = option.direction
+        } else if StashServerCapabilities.supports032, let pair = filter?.encodedSortPair {
+            field = pair.field
+            direction = pair.direction.uppercased()
         }
-        if result.field == "random" { result.field = randomSort(seed) }
-        return result
+        return ["sort": field == "random" ? randomSort(seed) : field, "direction": direction]
     }
 
     private func finishCustomHomeRow(_ config: HomeRowConfig, signature: String) {
@@ -526,7 +308,6 @@ extension StashDBViewModel {
         let key = config.storeKey
         guard !isFetchingHomeRows.contains(key) else { return }
         let store = homeRowStore(for: config)
-        let signature = customHomeRowSignature(config)
 
         // Built from a sort: no saved filter, the whole library in that order.
         let sortOnly = config.filterId == nil
@@ -540,52 +321,11 @@ extension StashDBViewModel {
             homeRowStudios[key] = []
             homeRowGalleries[key] = []
             store.missingFilter = true
-            finishCustomHomeRow(config, signature: signature)
+            finishCustomHomeRow(config, signature: customHomeRowSignature(config))
             return
         }
         store.missingFilter = false
 
-        var sort: (field: String, direction: String) = (sortOnly?.field ?? "", sortOnly?.direction ?? "")
-        let queryName: String
-        let filterKey: String
-        switch mode {
-        case .scenes:
-            if sort.field == "random" { sort.field = randomSort(.scenes) }
-            if let filter { sort = customHomeRowSort(filter, SceneSortOption.self, seed: .scenes,
-                                     raw: { SceneSortOption(rawValue: $0) }, field: { $0.sortField }, direction: { $0.direction },
-                                     fallback: ("date", "DESC")) }
-            queryName = "findScenes"; filterKey = "scene_filter"
-        case .performers:
-            if sort.field == "random" { sort.field = randomSort(.performers) }
-            if let filter { sort = customHomeRowSort(filter, PerformerSortOption.self, seed: .performers,
-                                     raw: { PerformerSortOption(rawValue: $0) }, field: { $0.sortField }, direction: { $0.direction },
-                                     fallback: ("name", "ASC")) }
-            queryName = "findPerformers"; filterKey = "performer_filter"
-        case .studios:
-            if sort.field == "random" { sort.field = randomSort(.studios) }
-            if let filter { sort = customHomeRowSort(filter, StudioSortOption.self, seed: .studios,
-                                     raw: { StudioSortOption(rawValue: $0) }, field: { $0.sortField }, direction: { $0.direction },
-                                     fallback: ("name", "ASC")) }
-            queryName = "findStudios"; filterKey = "studio_filter"
-        case .galleries:
-            if sort.field == "random" { sort.field = randomSort(.galleries) }
-            if let filter { sort = customHomeRowSort(filter, GallerySortOption.self, seed: .galleries,
-                                     raw: { GallerySortOption(rawValue: $0) }, field: { $0.sortField }, direction: { $0.direction },
-                                     fallback: ("date", "DESC")) }
-            queryName = "findGalleries"; filterKey = "gallery_filter"
-        default:
-            homeRowLoadingState[key] = false
-            return
-        }
-
-        var variables: [String: Any] = [
-            "filter": [
-                "page": 1,
-                "per_page": limit,
-                "sort": sort.field,
-                "direction": sort.direction
-            ]
-        ]
         // `criteriaObjectFilter()` lives in the filter editor, which tvOS does not build
         // (custom rows are not offered there).
         #if os(tvOS)
@@ -594,49 +334,63 @@ extension StashDBViewModel {
         let rawCriteria = filter?.criteriaObjectFilter() ?? [:]
         #endif
         let criteria = sanitizeFilter(rawCriteria)
-        if !criteria.isEmpty { variables[filterKey] = criteria }
 
-        let body: [String: Any] = [
-            "query": GraphQLQueries.queryWithFragments(queryName),
-            "variables": variables
-        ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        switch mode {
+        case .scenes:
+            loadCustomHomeRow(
+                config, limit: limit, criteria: criteria, rows: \.homeRowScenes,
+                query: "findScenes", filterKey: "scene_filter",
+                order: customHomeRowSort(config, filter, SceneSortOption.self, seed: .scenes, fallback: .dateDesc)
+            ) { (response: AltScenesResponse) in response.data?.findScenes?.scenes }
+        case .performers:
+            loadCustomHomeRow(
+                config, limit: limit, criteria: criteria, rows: \.homeRowPerformers,
+                query: "findPerformers", filterKey: "performer_filter",
+                order: customHomeRowSort(config, filter, PerformerSortOption.self, seed: .performers, fallback: .nameAsc)
+            ) { (response: PerformersResponse) in response.data?.findPerformers.performers }
+        case .studios:
+            loadCustomHomeRow(
+                config, limit: limit, criteria: criteria, rows: \.homeRowStudios,
+                query: "findStudios", filterKey: "studio_filter",
+                order: customHomeRowSort(config, filter, StudioSortOption.self, seed: .studios, fallback: .nameAsc)
+            ) { (response: StudiosResponse) in response.data?.findStudios.studios }
+        case .galleries:
+            loadCustomHomeRow(
+                config, limit: limit, criteria: criteria, rows: \.homeRowGalleries,
+                query: "findGalleries", filterKey: "gallery_filter",
+                order: customHomeRowSort(config, filter, GallerySortOption.self, seed: .galleries, fallback: .dateDesc)
+            ) { (response: GalleriesResponse) in response.data?.findGalleries.galleries }
+        default:
+            homeRowLoadingState[key] = false
+        }
+    }
+
+    private func loadCustomHomeRow<Item, Response: Decodable>(
+        _ config: HomeRowConfig,
+        limit: Int,
+        criteria: [String: Any],
+        rows: ReferenceWritableKeyPath<StashDBViewModel, [HomeRowKey: [Item]]>,
+        query: String,
+        filterKey: String,
+        order: [String: Any],
+        answer: @escaping (Response) -> [Item]?
+    ) {
+        let key = config.storeKey
+        let signature = customHomeRowSignature(config)
+        var variables: [String: Any] = ["filter": order.merging(["page": 1, "per_page": limit]) { order, _ in order }]
+        if !criteria.isEmpty { variables[filterKey] = criteria }
+        guard let bodyString = Self.requestBody(GraphQLQueries.queryWithFragments(query), variables) else {
             homeRowLoadingState[key] = false
             return
         }
 
         isFetchingHomeRows.insert(key)
         homeRowLoadingState[key] = true
-
-        switch mode {
-        case .scenes:
-            performGraphQLQuery(query: bodyString) { [weak self] (response: AltScenesResponse?) in
-                DispatchQueue.main.async {
-                    self?.homeRowScenes[key] = response?.data?.findScenes?.scenes ?? []
-                    self?.finishCustomHomeRow(config, signature: signature)
-                }
-            }
-        case .performers:
-            performGraphQLQuery(query: bodyString) { [weak self] (response: PerformersResponse?) in
-                DispatchQueue.main.async {
-                    self?.homeRowPerformers[key] = response?.data?.findPerformers.performers ?? []
-                    self?.finishCustomHomeRow(config, signature: signature)
-                }
-            }
-        case .studios:
-            performGraphQLQuery(query: bodyString) { [weak self] (response: StudiosResponse?) in
-                DispatchQueue.main.async {
-                    self?.homeRowStudios[key] = response?.data?.findStudios.studios ?? []
-                    self?.finishCustomHomeRow(config, signature: signature)
-                }
-            }
-        default:
-            performGraphQLQuery(query: bodyString) { [weak self] (response: GalleriesResponse?) in
-                DispatchQueue.main.async {
-                    self?.homeRowGalleries[key] = response?.data?.findGalleries.galleries ?? []
-                    self?.finishCustomHomeRow(config, signature: signature)
-                }
+        performGraphQLQuery(query: bodyString) { [weak self] (response: Response?) in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self[keyPath: rows][key] = response.flatMap(answer) ?? []
+                self.finishCustomHomeRow(config, signature: signature)
             }
         }
     }

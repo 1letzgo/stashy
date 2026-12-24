@@ -679,17 +679,10 @@ extension StashDBViewModel {
     
     /// Merges optional saved filter with `scope` (parent-entity constraint wins on key collision), then applies `live`.
     func mergeDetailScopeWithSavedAndLiveFilters(scope: [String: Any], saved: SavedFilter?, live: [String: Any]?) -> [String: Any] {
-        var merged: [String: Any] = [:]
-        if let saved {
-            if let dict = saved.filterDict {
-                merged = sanitizeFilter(dict)
-            } else if let obj = saved.object_filter, let d = obj.value as? [String: Any] {
-                merged = sanitizeFilter(d)
-            }
-            // A root OR would be ORed with the page scope set next to it. Same as
-            // `FilterCriteriaDocument.isolatingRootOr`, inlined: that type is not in the tvOS target.
-            if merged["OR"] != nil { merged = ["AND": merged] }
-        }
+        var merged = savedCriteria(saved)
+        // A root OR would be ORed with the page scope set next to it. Same as
+        // `FilterCriteriaDocument.isolatingRootOr`, inlined: that type is not in the tvOS target.
+        if merged["OR"] != nil { merged = ["AND": merged] }
         for (k, v) in scope {
             merged[k] = v
         }

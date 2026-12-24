@@ -9,8 +9,7 @@ extension StashDBViewModel {
     func updateGalleryPerformers(galleryId: String, performerIds: [String], completion: @escaping (Bool) -> Void) {
         let mutation = GraphQLQueries.galleryUpdatePerformersMutation
         let variables: [String: Any] = ["input": ["id": galleryId, "performer_ids": performerIds]]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false); return
         }
         performGraphQLQuery(query: bodyString) { (response: GalleryUpdateResponse?) in
@@ -24,8 +23,7 @@ extension StashDBViewModel {
         let mutation = GraphQLQueries.galleryUpdateStudioMutation
         let input: [String: Any] = ["id": galleryId, "studio_id": studioId ?? NSNull()]
         let variables: [String: Any] = ["input": input]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false); return
         }
         performGraphQLQuery(query: bodyString) { (response: GalleryUpdateResponse?) in
@@ -37,8 +35,7 @@ extension StashDBViewModel {
 
     func updateGalleryTags(galleryId: String, tagIds: [String], completion: @escaping (Bool) -> Void) {
         let variables: [String: Any] = ["input": ["id": galleryId, "tag_ids": tagIds]]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": GraphQLQueries.galleryUpdatePerformersMutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(GraphQLQueries.galleryUpdatePerformersMutation, variables) else {
             completion(false); return
         }
         performGraphQLQuery(query: bodyString) { (response: GalleryUpdateResponse?) in
@@ -52,8 +49,7 @@ extension StashDBViewModel {
     /// scene page whose link changed reload (`GallerySceneLinksChanged`: `galleryId`, `sceneIds`).
     func updateGalleryScenes(galleryId: String, sceneIds: [String], previousSceneIds: [String], completion: @escaping (Bool) -> Void) {
         let variables: [String: Any] = ["input": ["id": galleryId, "scene_ids": sceneIds]]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": GraphQLQueries.galleryUpdatePerformersMutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(GraphQLQueries.galleryUpdatePerformersMutation, variables) else {
             completion(false); return
         }
         let changed = Array(Set(sceneIds).symmetricDifference(previousSceneIds))
@@ -88,8 +84,7 @@ extension StashDBViewModel {
         input["details"] = details ?? NSNull()
 
         let variables: [String: Any] = ["input": input]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false)
             return
         }

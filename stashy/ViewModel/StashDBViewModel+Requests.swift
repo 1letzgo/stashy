@@ -6,6 +6,12 @@
 import Foundation
 
 extension StashDBViewModel {
+    /// The JSON text of a GraphQL request, as `performGraphQLQuery` takes it.
+    nonisolated static func requestBody(_ query: String, _ variables: [String: Any]) -> String? {
+        guard let data = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     func performGraphQLMutationSilent(query: String, completion: @escaping ([String: StashJSONValue]?) -> Void) {
         // Route through GraphQLClient so server-switch cancelAllRequests() covers mutations.
         GraphQLClient.shared.execute(query: query) { (result: Result<[String: StashJSONValue], GraphQLNetworkError>) in

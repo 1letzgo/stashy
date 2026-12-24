@@ -1517,9 +1517,6 @@ struct SceneDetailView: View {
 
 // Extensions for Scene conversion
 
-// Scene detail helpers
-// REMOVED: Now in StashDBViewModel.swift
-
 // Extension to convert ScenePerformer to Performer for navigation
 extension ScenePerformer {
     func toPerformer() -> Performer {

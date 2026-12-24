@@ -6,6 +6,22 @@
 import SwiftUI
 import Combine
 
+/// A sort option as the server understands it.
+protocol ListSortOption {
+    var sortField: String { get }
+    /// `ASC` or `DESC`.
+    var direction: String { get }
+}
+
+extension StashDBViewModel.SceneSortOption: ListSortOption {}
+extension StashDBViewModel.SceneMarkerSortOption: ListSortOption {}
+extension StashDBViewModel.PerformerSortOption: ListSortOption {}
+extension StashDBViewModel.StudioSortOption: ListSortOption {}
+extension StashDBViewModel.TagSortOption: ListSortOption {}
+extension StashDBViewModel.GroupSortOption: ListSortOption {}
+extension StashDBViewModel.GallerySortOption: ListSortOption {}
+extension StashDBViewModel.ImageSortOption: ListSortOption {}
+
 extension StashDBViewModel {
     // Gallery Sort Options
     enum GallerySortOption: String, CaseIterable, StashVersionedSortOption {

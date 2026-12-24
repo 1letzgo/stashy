@@ -163,9 +163,7 @@ extension StashDBViewModel {
             }
 
             let identifyQuery = GraphQLQueries.loadQuery(named: "metadataIdentify")
-            let body: [String: Any] = ["query": identifyQuery, "variables": ["input": input]]
-            guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-                  let bodyString = String(data: bodyData, encoding: .utf8) else {
+            guard let bodyString = Self.requestBody(identifyQuery, ["input": input]) else {
                 completion(false, tr("error_build_identify_request"), nil)
                 return
             }
@@ -271,9 +269,7 @@ extension StashDBViewModel {
 
     private func fetchJob(id jobId: String, completion: @escaping (StashJob?) -> Void) {
         let query = GraphQLQueries.loadQuery(named: "findJob")
-        let body: [String: Any] = ["query": query, "variables": ["input": ["id": jobId]]]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, ["input": ["id": jobId]]) else {
             completion(nil)
             return
         }
@@ -337,9 +333,7 @@ extension StashDBViewModel {
             input["markerIDs"] = markerIDs
         }
         let query = GraphQLQueries.loadQuery(named: "metadataGenerate")
-        let body: [String: Any] = ["query": query, "variables": ["input": input]]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, ["input": input]) else {
             completion(false, tr("error_build_generate_request"), nil)
             return
         }

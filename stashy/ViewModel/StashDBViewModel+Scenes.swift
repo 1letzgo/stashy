@@ -84,30 +84,10 @@ extension StashDBViewModel {
         completion: @escaping (_ scenes: [Scene], _ total: Int) -> Void
     ) {
         let query = GraphQLQueries.queryWithFragments("findScenes")
-        let filterDict: [String: Any] = [
-            "page": page,
-            "per_page": perPage,
-            "sort": sortBy.sortField == "random" ? randomSort(.scenes) : sortBy.sortField,
-            "direction": sortBy.direction
-        ]
-        var variables: [String: Any] = ["filter": filterDict]
-        if let savedFilter = filter {
-            var sceneFilter: [String: Any] = [:]
-            if let dict = savedFilter.filterDict {
-                sceneFilter = sanitizeFilter(dict)
-            } else if let obj = savedFilter.object_filter, let objDict = obj.value as? [String: Any] {
-                sceneFilter = sanitizeFilter(objDict)
-            }
-            if !sceneFilter.isEmpty {
-                variables["scene_filter"] = sceneFilter
-            }
-        }
-        let body: [String: Any] = [
-            "query": query,
-            "variables": variables
-        ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        var variables: [String: Any] = ["filter": findFilter(page: page, perPage: perPage, sort: sortBy, randomSeed: .scenes)]
+        let sceneFilter = savedCriteria(filter)
+        if !sceneFilter.isEmpty { variables["scene_filter"] = sceneFilter }
+        guard let bodyString = Self.requestBody(query, variables) else {
             completion([], 0)
             return
         }
@@ -175,67 +155,21 @@ extension StashDBViewModel {
         }
         errorMessage = nil
 
-        // Query using Variables to support complex filters
-        // Matches user provided structure: scene_filter first
-        // Query using Variables to support complex filters
-        // Matches user provided structure: scene_filter first
         let query = GraphQLQueries.queryWithFragments(currentScenesForFeeds && !previewOnly ? "findScenesFeed" : "findScenes")
         
-        var filterDict: [String: Any] = [
-            "page": page,
-            "per_page": scenesPerPage,
-            "sort": sortBy.sortField == "random" ? randomSort(previewOnly ? .previews : .scenes) : sortBy.sortField,
-            "direction": sortBy.direction
-        ]
-        if !searchQuery.isEmpty {
-            filterDict["q"] = searchQuery
-        }
-        
+        // `object_filter` already holds the chips merged at save time; the old
+        // `ui_options.stashy.liveFragment` copy is not layered on top any more, or it would
+        // undo edits made in Stash itself. The live chips (scenes and previews have their own) win.
+        let sceneFilter = criteria(
+            saved: previewOnly ? currentPreviewFilter : currentSceneFilter,
+            live: previewOnly ? currentPreviewLiveFilter : currentSceneLiveFilter
+        )
         var variables: [String: Any] = [
-            "filter": filterDict
+            "filter": findFilter(page: page, perPage: scenesPerPage, sort: sortBy, randomSeed: previewOnly ? .previews : .scenes, search: searchQuery)
         ]
-        
-        if let savedFilter = previewOnly ? currentPreviewFilter : currentSceneFilter {
-            if let dict = savedFilter.filterDict {
-                let sanitized = sanitizeFilter(dict)
-                #if DEBUG
-                AppLog.debug("🔍 Scene Filter sanitized: \(sanitized)")
-                #endif
-                variables["scene_filter"] = sanitized
-            } else if let obj = savedFilter.object_filter {
-                // Also sanitize object_filter content to handle boolean flags and nested structures
-                if let objDict = obj.value as? [String: Any] {
-                    let sanitized = sanitizeFilter(objDict)
-                    #if DEBUG
-                    AppLog.debug("🔍 Object Filter sanitized: \(sanitized)")
-                    #endif
-                    variables["scene_filter"] = sanitized
-                } else {
-                    variables["scene_filter"] = obj.value
-                }
-            }
-            // `object_filter` already holds the chips merged at save time; the old
-            // `ui_options.stashy.liveFragment` copy is not layered on top any more, or it would
-            // undo edits made in Stash itself.
-        }
+        if !sceneFilter.isEmpty { variables["scene_filter"] = sceneFilter }
 
-        // Merge live filter on top of saved filter (Reels scenes vs previews use separate live dicts).
-        let liveForThisQuery: [String: Any] = previewOnly ? currentPreviewLiveFilter : currentSceneLiveFilter
-        if !liveForThisQuery.isEmpty {
-            var merged = (variables["scene_filter"] as? [String: Any]) ?? [:]
-            for (key, value) in liveForThisQuery {
-                merged[key] = value
-            }
-            variables["scene_filter"] = sanitizeFilter(merged)
-        }
-        
-        let body: [String: Any] = [
-            "query": query,
-            "variables": variables
-        ]
-        
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             AppLog.error("❌ Error constructing request body in loadScenesPage")
             return
         }
@@ -377,8 +311,7 @@ extension StashDBViewModel {
         
         let variables: [String: Any] = ["id": sceneId]
         
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             completion(nil)
             return
         }

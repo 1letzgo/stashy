@@ -17,8 +17,7 @@ extension StashDBViewModel {
             ]
         ]
         
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false)
             return
         }
@@ -41,8 +40,7 @@ extension StashDBViewModel {
                 "image": imageURL
             ]
         ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false)
             return
         }
@@ -56,8 +54,7 @@ extension StashDBViewModel {
     /// Replaces the performer's own tags (the pencil of the Tags card on the performer page).
     func updatePerformerTags(performerId: String, tagIds: [String], completion: @escaping (Bool) -> Void) {
         let variables: [String: Any] = ["input": ["id": performerId, "tag_ids": tagIds]]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": GraphQLQueries.performerUpdateTagsMutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(GraphQLQueries.performerUpdateTagsMutation, variables) else {
             completion(false)
             return
         }
@@ -114,8 +111,7 @@ extension StashDBViewModel {
         if let tagIds { input["tag_ids"] = tagIds }
 
         let variables: [String: Any] = ["input": input]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false)
             return
         }
@@ -136,8 +132,7 @@ extension StashDBViewModel {
             ]
         ]
         
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false)
             return
         }
@@ -155,8 +150,7 @@ extension StashDBViewModel {
     /// Sets or clears (nil) the studio a studio belongs to.
     func updateStudioParent(studioId: String, parentId: String?, completion: @escaping (Bool) -> Void) {
         let input: [String: Any] = ["id": studioId, "parent_id": parentId ?? NSNull()]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": GraphQLQueries.studioUpdateParentMutation, "variables": ["input": input]]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(GraphQLQueries.studioUpdateParentMutation, ["input": input]) else {
             completion(false)
             return
         }
@@ -191,8 +185,7 @@ extension StashDBViewModel {
         input["rating100"] = rating100 ?? NSNull()
 
         let variables: [String: Any] = ["input": input]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false)
             return
         }

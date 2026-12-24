@@ -18,8 +18,7 @@ extension StashDBViewModel {
             }
             """
         let variables: [String: Any] = ["id": groupId]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             completion(nil)
             return
         }
@@ -59,8 +58,7 @@ extension StashDBViewModel {
         let variables: [String: Any] = [
             "group_filter": ["containing_groups": ["value": [groupId], "modifier": "INCLUDES", "depth": -1]]
         ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             completion(nil)
             return
         }
@@ -93,8 +91,7 @@ extension StashDBViewModel {
         input.merge(extra) { _, new in new }
 
         let variables: [String: Any] = ["input": input]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": mutation, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(mutation, variables) else {
             completion(false)
             return
         }

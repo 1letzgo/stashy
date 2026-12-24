@@ -588,6 +588,9 @@
 		FEED0B744F88C964F5AD9F69 /* Funscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A744F88C964F5AD9F69 /* Funscript.swift */; };
 		FEED0C744F88C964F5AD9F69 /* Funscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A744F88C964F5AD9F69 /* Funscript.swift */; };
 		FEED0D744F88C964F5AD9F69 /* Funscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A744F88C964F5AD9F69 /* Funscript.swift */; };
+		FEED0BE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift */; };
+		FEED0CE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift */; };
+		FEED0DE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -840,6 +843,7 @@
 		FEED0AAA1D81B14DD6C161FD /* ButtplugManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtplugManager.swift; sourceTree = "<group>"; };
 		FEED0AAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoveSpouseManager.swift; sourceTree = "<group>"; };
 		FEED0A744F88C964F5AD9F69 /* Funscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Funscript.swift; sourceTree = "<group>"; };
+		FEED0AE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+PagedLists.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1050,6 +1054,7 @@
 				FEED0A75799FD04C319DB32B /* StashDBViewModel+Images.swift */,
 				FEED0AA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift */,
 				FEED0A3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift */,
+				FEED0AE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift */,
 				FEED0A796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift */,
 				FEED0A8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift */,
 				FEED0AD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift */,
@@ -1525,6 +1530,7 @@
 				DEE9111C0000000000000002 /* StashyDeepLink.swift in Sources */,
 				DF22BB272F167CDC007C2090 /* ImageCacheManager.swift in Sources */,
 				08FB77A1FE84155DC02AAC07 /* StashDBViewModel.swift in Sources */,
+				FEED0BE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift in Sources */,
 				FEED0B7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */,
 				FEED0B9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */,
 				FEED0B2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */,
@@ -1690,6 +1696,7 @@
 				FDFEA639517B4DF2B8490448 /* App.swift in Sources */,
 				AAB8EA012D744BBCB254F7D6 /* MainTabView.swift in Sources */,
 				4641A386019F4F5F81B587A8 /* StashDBViewModel.swift in Sources */,
+				FEED0CE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift in Sources */,
 				FEED0C7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */,
 				FEED0C9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */,
 				FEED0C2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */,
@@ -1885,6 +1892,7 @@
 				DEE9111C0000000000000003 /* StashyDeepLink.swift in Sources */,
 				MAC00000000000000000003B /* ImageCacheManager.swift in Sources */,
 				MAC00000000000000000003C /* StashDBViewModel.swift in Sources */,
+				FEED0DE694FBBA960735D1E5 /* StashDBViewModel+PagedLists.swift in Sources */,
 				FEED0D7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */,
 				FEED0D9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */,
 				FEED0D2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */,

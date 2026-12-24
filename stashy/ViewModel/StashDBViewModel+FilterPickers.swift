@@ -22,8 +22,7 @@ extension StashDBViewModel {
             "filter": ["per_page": 1000, "sort": "scenes_count", "direction": "DESC"],
             "performer_filter": [:]
         ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             completion([]); return
         }
         performGraphQLQuery(query: bodyString) { (response: PerformersResponse?) in
@@ -41,8 +40,7 @@ extension StashDBViewModel {
                 : ["per_page": 1000, "sort": "scenes_count", "direction": "DESC"],
             "studio_filter": [:]
         ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             completion([]); return
         }
         performGraphQLQuery(query: bodyString) { (response: StudiosResponse?) in
@@ -78,8 +76,7 @@ extension StashDBViewModel {
             ],
             "studio_filter": sanitizeFilter(studioFilter)
         ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             Task { @MainActor in completion([]) }
             return
         }
@@ -111,8 +108,7 @@ extension StashDBViewModel {
                 "scene_count": ["value": 0, "modifier": "GREATER_THAN"]
             ])
         ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             Task { @MainActor in completion([]) }
             return
         }
@@ -136,8 +132,7 @@ extension StashDBViewModel {
                 "image_count": ["value": 0, "modifier": "GREATER_THAN"]
             ])
         ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             Task { @MainActor in completion([]) }
             return
         }
@@ -170,8 +165,7 @@ extension StashDBViewModel {
                 countField: ["value": 0, "modifier": "GREATER_THAN"]
             ])
         }
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             Task { @MainActor in completion([]) }
             return
         }
@@ -325,8 +319,7 @@ extension StashDBViewModel {
             variables["folder_filter"] = ["path": ["value": term, "modifier": "INCLUDES"]]
         }
         let query = GraphQLQueries.loadQuery(named: "findFolderPickerOptions")
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             Task { @MainActor in completion([]) }
             return
         }
@@ -362,8 +355,7 @@ extension StashDBViewModel {
                 "scene_count": ["value": 0, "modifier": "GREATER_THAN"]
             ])
         ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             Task { @MainActor in completion([]) }
             return
         }
@@ -377,8 +369,7 @@ extension StashDBViewModel {
     func fetchAllGroupsForScene(completion: @escaping ([StashGroup]) -> Void) {
         let query = GraphQLQueries.findGroupsForSceneQuery
         let variables: [String: Any] = ["filter": ["per_page": -1, "sort": "name", "direction": "ASC"]]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else { completion([]); return }
+        guard let bodyString = Self.requestBody(query, variables) else { completion([]); return }
         struct Resp: Codable { let data: RData? }
         struct RData: Codable { let findGroups: RGroups }
         struct RGroups: Codable { let groups: [StashGroup] }
@@ -404,8 +395,7 @@ extension StashDBViewModel {
                 ]
             ]
         }
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else { completion([]); return }
+        guard let bodyString = Self.requestBody(query, variables) else { completion([]); return }
         struct Resp: Codable { let data: RData? }
         struct RData: Codable { let findGalleries: RGalleries }
         struct RGalleries: Codable { let galleries: [Gallery] }
@@ -432,8 +422,7 @@ extension StashDBViewModel {
             "tag_filter": [:]
         ]
         
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             completion([])
             return
         }

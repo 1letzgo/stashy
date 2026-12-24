@@ -556,11 +556,8 @@ class StashDBViewModel: ObservableObject {
     var scenesFetchGeneration = 0
     var previewsFetchGeneration = 0
     var markersFetchGeneration = 0
-    var performersFetchGeneration = 0
-    var studiosFetchGeneration = 0
-    var tagsFetchGeneration = 0
-    var groupsFetchGeneration = 0
-    var galleriesFetchGeneration = 0
+    /// Counts the restarts of each paged list (see `StashDBViewModel+PagedLists.swift`).
+    var listGenerations: [AnyKeyPath: Int] = [:]
 
     /// Last filter/live used for `fetchGalleryImages` (pagination keeps same criteria).
     var galleryImagesActiveGalleryId: String = ""
@@ -749,11 +746,7 @@ class StashDBViewModel: ObservableObject {
         isLoadingScenes = false
         previewsFetchGeneration += 1
         markersFetchGeneration += 1
-        performersFetchGeneration += 1
-        studiosFetchGeneration += 1
-        tagsFetchGeneration += 1
-        groupsFetchGeneration += 1
-        galleriesFetchGeneration += 1
+        invalidateCatalogLists()
         isLoadingPerformers = false
         isLoadingMorePerformers = false
         isLoadingStudios = false

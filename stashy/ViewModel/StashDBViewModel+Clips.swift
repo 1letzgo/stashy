@@ -16,33 +16,11 @@ extension StashDBViewModel {
         completion: @escaping (_ images: [StashImage], _ total: Int) -> Void
     ) {
         let query = GraphQLQueries.queryWithFragments("findImages")
-        var imageFilter: [String: Any] = [:]
-        if let savedFilter = filter {
-            if let dict = savedFilter.filterDict {
-                for (key, value) in sanitizeFilter(dict) where key != "path" {
-                    imageFilter[key] = value
-                }
-            } else if let obj = savedFilter.object_filter, let objDict = obj.value as? [String: Any] {
-                for (key, value) in sanitizeFilter(objDict) where key != "path" {
-                    imageFilter[key] = value
-                }
-            }
-        }
         let variables: [String: Any] = [
-            "filter": [
-                "page": page,
-                "per_page": perPage,
-                "sort": sortBy.sortField == "random" ? randomSort(.images) : sortBy.sortField,
-                "direction": sortBy.direction
-            ],
-            "image_filter": Self.clipImageFilter(sanitizeFilter(imageFilter))
+            "filter": findFilter(page: page, perPage: perPage, sort: sortBy, randomSeed: .images),
+            "image_filter": Self.clipImageFilter(savedCriteria(filter))
         ]
-        let body: [String: Any] = [
-            "query": query,
-            "variables": variables
-        ]
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: body),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             completion([], 0)
             return
         }
@@ -113,57 +91,22 @@ extension StashDBViewModel {
 
         let query = GraphQLQueries.queryWithFragments("findImages")
 
-        // Saved / live criteria; the video-extension part is added by `clipImageFilter`.
-        var imageFilter: [String: Any] = [:]
-        
-        // Merge with saved filter if provided
-        if let savedFilter = filter {
-            if let dict = savedFilter.filterDict {
-                let sanitized = sanitizeFilter(dict)
-                for (key, value) in sanitized {
-                    if key != "path" { // Don't override our video filter
-                        imageFilter[key] = value
-                    }
-                }
-            } else if let obj = savedFilter.object_filter, let objDict = obj.value as? [String: Any] {
-                AppLog.debug("🔍 fetchClips: Using object_filter = \(objDict)")
-                let sanitized = sanitizeFilter(objDict)
-                AppLog.debug("🔍 fetchClips: Sanitized filter = \(sanitized)")
-                for (key, value) in sanitized {
-                    if key != "path" {
-                        imageFilter[key] = value
-                    }
-                }
-            }
-            if savedFilter.id != "merged_temp" {
-                for (key, value) in sanitizeFilter(savedFilter.stashyLiveFragment) where key != "path" {
-                    imageFilter[key] = value
-                }
-            }
+        // Saved / live criteria; the video-extension part is added by `clipImageFilter`,
+        // which replaces their `path`.
+        var imageFilter = savedCriteria(filter)
+        if let filter, filter.id != "merged_temp" {
+            imageFilter.merge(sanitizeFilter(filter.stashyLiveFragment)) { _, live in live }
         }
-        
-        if !currentClipLiveFilter.isEmpty {
-            let liveSan = sanitizeFilter(currentClipLiveFilter)
-            for (key, value) in liveSan where key != "path" {
-                imageFilter[key] = value
-            }
-        }
+        imageFilter.merge(sanitizeFilter(currentClipLiveFilter)) { _, live in live }
 
         let variables: [String: Any] = [
-            "filter": [
-                "page": page,
-                "per_page": perPage,
-                "sort": currentClipSortOption.sortField == "random" ? randomSort(.images) : currentClipSortOption.sortField,
-                "direction": currentClipSortOption.direction
-            ],
+            "filter": findFilter(page: page, perPage: perPage, sort: currentClipSortOption, randomSeed: .images),
             "image_filter": Self.clipImageFilter(sanitizeFilter(imageFilter))
         ]
         
         AppLog.debug("🔍 fetchClips: Variables = \(variables)")
         
-        guard let dataRequest = ["query": query, "variables": variables] as [String: Any]?,
-              let bodyData = try? JSONSerialization.data(withJSONObject: dataRequest),
-              let bodyString = String(data: bodyData, encoding: .utf8) else {
+        guard let bodyString = Self.requestBody(query, variables) else {
             isLoadingClips = false
             if errorMessage == nil {
                 errorMessage = tr("error_load_clips")
