@@ -628,25 +628,35 @@ struct DetailTopBarSlotButton: View {
     @ObservedObject private var appearance = AppearanceManager.shared
 
     var body: some View {
-        Button(action: slot.action) {
-            Image(systemName: slot.systemImage)
-                .font(.system(size: StashyExpandingDock.iconSize, weight: .semibold))
-                .foregroundColor(slot.isActive ? appearance.tintColor : (slot.tint ?? .white.opacity(StashyExpandingDock.inactiveIconOpacity)))
-                .frame(width: StashyExpandingDock.circleSize, height: StashyExpandingDock.circleSize)
-                .stashyGlass(shape: Circle())
-                .overlay(alignment: .topTrailing) {
-                    if slot.isActive {
-                        Circle()
-                            .fill(appearance.tintColor)
-                            .frame(width: 9, height: 9)
-                            .offset(x: -1, y: 1)
-                    }
-                }
-                .contentShape(Circle())
+        Group {
+            if let menuContent = slot.menuContent {
+                Menu { menuContent } label: { glyph }
+                    .menuStyle(.button)
+                    .menuIndicator(.hidden)
+            } else {
+                Button(action: slot.action) { glyph }
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(slot.accessibilityLabel)
         .accessibilityHint(slot.accessibilityHint ?? "")
+    }
+
+    private var glyph: some View {
+        Image(systemName: slot.systemImage)
+            .font(.system(size: StashyExpandingDock.iconSize, weight: .semibold))
+            .foregroundColor(slot.isActive ? appearance.tintColor : (slot.tint ?? .white.opacity(StashyExpandingDock.inactiveIconOpacity)))
+            .frame(width: StashyExpandingDock.circleSize, height: StashyExpandingDock.circleSize)
+            .stashyGlass(shape: Circle())
+            .overlay(alignment: .topTrailing) {
+                if slot.isActive {
+                    Circle()
+                        .fill(appearance.tintColor)
+                        .frame(width: 9, height: 9)
+                        .offset(x: -1, y: 1)
+                }
+            }
+            .contentShape(Circle())
     }
 }
 
@@ -760,6 +770,7 @@ private struct CatalogSettingsSheetChromeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .withToasts() // The app-wide toasts are hidden beneath an open sheet.
             .hideSystemNavigationBarForCustomChrome()
             // Modal sheets always pin chrome to the top (unlike tab-root chrome on iPad).
             .safeAreaInset(edge: .top, spacing: 16) {

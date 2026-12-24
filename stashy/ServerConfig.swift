@@ -264,38 +264,58 @@ struct ServerConfig: Codable, Identifiable, Equatable {
     
     /// API key from Keychain (preferred) or stored value (migration fallback)
     nonisolated var secureApiKey: String? {
-        #if !os(tvOS)
+        #if os(tvOS)
+        // The TV forms hand a new key over inside the config, so that one is the newest.
+        // It leaves the config as soon as the Keychain has it (`storingSecrets`).
+        if let typed = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines), !typed.isEmpty { return typed }
+        #endif
         // First try Keychain
         if let keychainKey = KeychainManager.shared.loadAPIKey(forServerID: id) {
             let trimmed = keychainKey.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? nil : trimmed
         }
-        #endif
         // Fallback to stored value (for migration)
         return apiKey?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Custom headers from the Keychain (iOS) or the stored config (tvOS / not yet migrated).
+    /// Custom headers from the Keychain or the stored config (not yet migrated).
     nonisolated var secureCustomHeaders: [ServerHTTPHeader] {
-        #if !os(tvOS)
+        #if os(tvOS)
+        let typed = ServerHTTPHeader.sanitized(customHeaders ?? [])
+        if !typed.isEmpty { return typed }
+        #endif
         let stored = KeychainManager.shared.loadCustomHeaders(forServerID: id)
         if !stored.isEmpty { return stored }
-        #endif
         return ServerHTTPHeader.sanitized(customHeaders ?? [])
     }
 
+    /// The URL names this server, by its regular or its local address.
+    nonisolated func isOwnHost(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return true }
+        return [externalBaseURL, localBaseURL].contains { base in
+            base.flatMap(URL.init(string:))?.host?.lowercased() == host
+        }
+    }
+
+    /// Stash's own media routes. With "external host" set in Stash, its links name an address
+    /// that is not in this config, so the route has to vouch for them.
+    private nonisolated static let mediaRoute =
+        #"/(scene|image|gallery|performer|studio|tag|group|movie)/[0-9]+/"#
+
+    /// Whether the API key may go to `url`: never to a third party (stash-box artwork, funscript hosts).
+    nonisolated func acceptsAPIKey(_ url: URL) -> Bool {
+        isOwnHost(url) || url.path.range(of: Self.mediaRoute, options: .regularExpression) != nil
+    }
+
     /// Everything a request to `url` needs to authenticate: the Stash `ApiKey` plus the custom
-    /// headers. Custom headers only go to this server's host, never to a third party (stash-box
-    /// artwork, funscript hosts); `nil` means "a request to the server itself".
+    /// headers. Neither goes to a third party; `nil` means "a request to the server itself".
     nonisolated func requestHeaders(for url: URL? = nil) -> [String: String] {
         if let url, url.isFileURL { return [:] }
         var headers: [String: String] = [:]
-        if let key = secureApiKey, !key.isEmpty {
+        if let key = secureApiKey, !key.isEmpty, url.map(acceptsAPIKey) ?? true {
             headers["ApiKey"] = key
         }
-        let host = url?.host?.lowercased()
-        let localHost = localBaseURL.flatMap { URLComponents(string: $0)?.host?.lowercased() }
-        if host == nil || host == serverAddress.lowercased() || host == localHost {
+        if url.map(isOwnHost) ?? true {
             for header in secureCustomHeaders {
                 headers[header.name] = header.value
             }
@@ -452,14 +472,89 @@ class ServerConfigManager: ObservableObject {
     @Published var usesLocalAddress = false
     
     private init() {
+        #if os(tvOS)
+        moveStoredSecretsToKeychain()
+        #endif
         self.activeConfig = loadConfig()
         self.savedServers = getSavedServers() // Load initial list
         ServerEndpointSelector.shared.start()
     }
 
+    #if os(tvOS)
+    // MARK: - Secrets (tvOS)
+
+    /// Servers whose key or headers changed since they were last made active: by then the
+    /// Keychain already answers with the new values, so comparing configs cannot tell.
+    private var serversWithNewSecrets: Set<UUID> = []
+
+    /// Moves key and headers from the config to the Keychain. They stay in the config only when
+    /// the Keychain does not give them back (unsigned build), so nobody is logged out.
+    private func storingSecrets(_ config: ServerConfig) -> ServerConfig {
+        var config = config
+        let keychain = KeychainManager.shared
+        if let key = config.apiKey?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty {
+            if keychain.loadAPIKey(forServerID: config.id) != key {
+                serversWithNewSecrets.insert(config.id)
+                _ = keychain.saveAPIKey(key, forServerID: config.id)
+            }
+            if keychain.loadAPIKey(forServerID: config.id) == key { config.apiKey = nil }
+        }
+        let headers = ServerHTTPHeader.sanitized(config.customHeaders ?? [])
+        if !headers.isEmpty {
+            func pairs(_ list: [ServerHTTPHeader]) -> [[String]] { list.map { [$0.name, $0.value] } }
+            if pairs(keychain.loadCustomHeaders(forServerID: config.id)) != pairs(headers) {
+                serversWithNewSecrets.insert(config.id)
+                keychain.saveCustomHeaders(headers, forServerID: config.id)
+            }
+            if pairs(keychain.loadCustomHeaders(forServerID: config.id)) == pairs(headers) { config.customHeaders = nil }
+        }
+        return config
+    }
+
+    /// The server form was saved without a key or without headers: the stored ones go too.
+    func removeSecretsMissing(in config: ServerConfig) {
+        let keychain = KeychainManager.shared
+        if (config.apiKey ?? "").isEmpty, keychain.loadAPIKey(forServerID: config.id) != nil {
+            serversWithNewSecrets.insert(config.id)
+            keychain.deleteAPIKey(forServerID: config.id)
+        }
+        if (config.customHeaders ?? []).isEmpty, !keychain.loadCustomHeaders(forServerID: config.id).isEmpty {
+            serversWithNewSecrets.insert(config.id)
+            keychain.deleteCustomHeaders(forServerID: config.id)
+        }
+    }
+
+    /// Up to 4.1 the TV kept key and headers in the settings file.
+    private func moveStoredSecretsToKeychain() {
+        func hasSecrets(_ config: ServerConfig) -> Bool {
+            !(config.apiKey ?? "").isEmpty || !(config.customHeaders ?? []).isEmpty
+        }
+        // The active server last: its copy is the one in use, should the two differ.
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: savedServersKey),
+           let servers = try? JSONDecoder().decode([ServerConfig].self, from: data),
+           servers.contains(where: hasSecrets),
+           let encoded = try? JSONEncoder().encode(servers.map(storingSecrets)) {
+            defaults.set(encoded, forKey: savedServersKey)
+        }
+        if let active = loadConfig(), hasSecrets(active),
+           let encoded = try? JSONEncoder().encode(storingSecrets(active)) {
+            defaults.set(encoded, forKey: activeConfigKey)
+        }
+        serversWithNewSecrets = []
+    }
+    #endif
+
     // MARK: - Active Server Management
-    func saveConfig(_ config: ServerConfig) {
+    func saveConfig(_ newConfig: ServerConfig) {
         let oldConfig = self.activeConfig
+        #if os(tvOS)
+        let config = storingSecrets(newConfig)
+        let secretsChanged = serversWithNewSecrets.remove(config.id) != nil
+        #else
+        let config = newConfig
+        let secretsChanged = false
+        #endif
         let encoder = JSONEncoder()
         
         if let encoded = try? encoder.encode(config) {
@@ -472,7 +567,7 @@ class ServerConfigManager: ObservableObject {
                 ServerEndpointSelector.shared.refresh(blocking: true)
             }
 
-            let coreSettingsChanged = oldConfig == nil ||
+            let coreSettingsChanged = oldConfig == nil || secretsChanged ||
                 oldConfig?.externalBaseURL != config.externalBaseURL ||
                 oldConfig?.secureApiKey != config.secureApiKey ||
                 oldConfig?.secureCustomHeaders != config.secureCustomHeaders ||
@@ -565,7 +660,12 @@ class ServerConfigManager: ObservableObject {
         }
     }
     
-    func addOrUpdateServer(_ config: ServerConfig) {
+    func addOrUpdateServer(_ newConfig: ServerConfig) {
+        #if os(tvOS)
+        let config = storingSecrets(newConfig)
+        #else
+        let config = newConfig
+        #endif
         var servers = getSavedServers()
         
         if let index = servers.firstIndex(where: { $0.id == config.id }) {
@@ -591,10 +691,8 @@ class ServerConfigManager: ObservableObject {
 
         for index in indexSet where index < servers.count {
             let id = servers[index].id
-            #if !os(tvOS)
             _ = KeychainManager.shared.deleteAPIKey(forServerID: id)
             KeychainManager.shared.deleteCustomHeaders(forServerID: id)
-            #endif
             ImageCache.shared.clearCache(forServerID: id)
         }
         
@@ -608,10 +706,8 @@ class ServerConfigManager: ObservableObject {
             clearActiveConfig()
         }
         
-        #if !os(tvOS)
         _ = KeychainManager.shared.deleteAPIKey(forServerID: id)
         KeychainManager.shared.deleteCustomHeaders(forServerID: id)
-        #endif
         ImageCache.shared.clearCache(forServerID: id)
         
         var servers = getSavedServers()

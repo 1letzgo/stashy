@@ -1169,6 +1169,8 @@ private struct ImagesViewBody: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(image.title ?? tr("image"))
+                .accessibilityAddTraits(selectedImageIds.contains(image.id) ? .isSelected : [])
             } else {
                 // No per-row `NavigationLink`: it would be torn down when the image is deleted
                 // from fullscreen, popping the viewer. The push lives on the list itself.
@@ -1257,6 +1259,7 @@ private struct ImagesViewBody: View {
                     .font(.system(size: DesignTokens.Chrome.fabIconSize, weight: .semibold))
                     .foregroundColor(.red)
             }
+            .accessibilityLabel(tr("action_delete"))
             .disabled(selectedImageIds.isEmpty)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

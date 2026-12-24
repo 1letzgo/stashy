@@ -130,6 +130,7 @@ struct PasscodeSetupView: View {
                                 .font(.title)
                                 .frame(width: 70, height: 70)
                         }
+                        .accessibilityLabel(tr("action_delete"))
                     }
                 }
                 .foregroundColor(.primary)

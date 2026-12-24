@@ -1,0 +1,8 @@
+# The server's library folders (Settings › Library on the web UI). Known to every supported server.
+query LibraryFolders {
+  configuration {
+    general {
+      stashes { path }
+    }
+  }
+}

@@ -690,6 +690,10 @@ private struct TVAetherPlayerContent<Panel: View>: View {
 
                 speedRow
 
+                if engine.canSwitchStream {
+                    streamRow
+                }
+
                 panelExtra()
                     .focusSection()
                     // Gibt es weder Prev/Next noch Spuren, ist der Extra-Inhalt die
@@ -853,6 +857,28 @@ private struct TVAetherPlayerContent<Panel: View>: View {
                                     focusTarget: (firstPanelTarget == .speed && isActive) ? .speed : nil) {
                             engine.rate = option
                             playbackRate = engine.rate
+                        }
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+        }
+        .focusSection()
+    }
+
+    /// Original, or the server's transcode at a size, for the running scene (#28).
+    private var streamRow: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(tr("playback_source"))
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(.white.opacity(0.6))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 18) {
+                    ForEach(PlaybackStreamChoice.allCases) { choice in
+                        let label = TabManager.playerStreamChoiceLabel(choice)
+                        panelButton(title: choice == engine.streamChoice ? "✓ \(label)" : label,
+                                    icon: "antenna.radiowaves.left.and.right") {
+                            engine.switchStream(to: choice)
                         }
                     }
                 }

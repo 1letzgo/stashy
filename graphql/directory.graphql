@@ -1,0 +1,9 @@
+# Sub-folders of a folder on the server, as the web UI's own folder browser reads them. Known to
+# every supported server (findFolders only from Stash 0.29). For a folder it cannot read, the
+# server answers with the parent's folders instead: keep only what lies inside `path`.
+query Directory($path: String!) {
+  directory(path: $path) {
+    path
+    directories
+  }
+}

@@ -587,6 +587,7 @@
     <string name="double_tap_jumps_to_markers">Double tap jumps to markers</string>
     <string name="downloaded">Downloaded</string>
     <string name="downloaded_arg_image_s">Downloaded %1$s image(s)</string>
+    <string name="downloaded_arg_of_arg_images_sync_rest">Downloaded %1$s of %2$s images. Sync the entry to get the rest.</string>
     <string name="downloading">Downloading</string>
     <string name="downloading_arg_language_pack_menu">Downloading %1$s language pack…</string>
     <string name="downloading_arg_scene_s_from">Downloading %1$s scene(s) from %2$s</string>
@@ -728,6 +729,7 @@
     <string name="error_delete_saved_filter">Could not delete saved filter</string>
     <string name="error_delete_scene">Failed to delete scene</string>
     <string name="error_download">Download failed</string>
+    <string name="error_download_list_incomplete">Couldn\'t load the whole list. Run the download again to get the rest.</string>
     <string name="error_download_speech_model_check_your">Could not download the speech model. Check your connection and try again.</string>
     <string name="error_export">Export failed.</string>
     <string name="error_generic">Error</string>
@@ -2317,7 +2319,6 @@
     <string name="playback_source_direct">Always Direct Stream</string>
     <string name="playback_source_hls">Always HLS</string>
     <string name="hint_playback_source">Automatic plays the original file, but starts fragmented MP4 files on the HLS transcode of the server. If a video cannot be played, HLS is tried first, then the MP4 transcode.</string>
-    <string name="downloaded_arg_of_arg_images_sync_rest">Downloaded %1$s of %2$s images. Sync the entry to get the rest.</string>
     <string name="pin_cant_be_checked">The PIN can’t be checked</string>
     <string name="hint_pin_cant_be_checked">The protected storage of this device can’t be read right now, so stashy stays locked. Restarting the device usually helps. If it doesn’t, you can reset the app.</string>
     <string name="action_reset_app">Reset stashy</string>
@@ -2335,4 +2336,20 @@
     <string name="original">Original</string>
     <string name="streaming_quality">Streaming Quality</string>
     <string name="hint_streaming_quality">Automatic and Always Direct Stream play the original file. If it cannot be played, the server converts it. Any quality other than Original is always converted by the server, which saves data on slow connections.</string>
+    <string name="action_choose_folders">Choose Folders</string>
+    <string name="empty_library_folders">This server has no library folders</string>
+    <string name="empty_sub_folders">No sub-folders</string>
+    <string name="error_check_library_folders_arg">Couldn\'t check the server\'s library folders, so nothing was started: %1$s</string>
+    <string name="error_folders_outside_library_arg">Not in the server\'s library, so nothing was started:\n%1$s</string>
+    <string name="error_load_folders">Couldn\'t load folders</string>
+    <string name="error_no_folder_selected">Nothing is selected, so nothing was started.</string>
+    <string name="error_scene_has_no_file">The server has no file for this scene, so nothing was started.</string>
+    <string name="hint_generate_folders_needs_031">Generating for chosen folders needs Stash 0.31 or newer.</string>
+    <string name="hint_scope_arg_folders">Runs only on the %1$s chosen folders</string>
+    <string name="hint_scope_folder_arg">Runs only on %1$s</string>
+    <string name="hint_scope_folders_selected_arg">Runs only on:\n%1$s</string>
+    <string name="hint_scope_this_scene">Runs only on this scene</string>
+    <string name="hint_scope_whole_library">Runs on the whole library</string>
+    <string name="hint_task_folders">Without a chosen folder the task runs on the whole library. A folder includes its sub-folders.</string>
+    <string name="whole_library">Whole library</string>
 </resources>

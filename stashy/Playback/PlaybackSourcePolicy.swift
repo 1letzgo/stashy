@@ -36,6 +36,63 @@ nonisolated enum PlaybackSourceMode: String, CaseIterable, Identifiable, Sendabl
     }
 }
 
+/// Settings › Playback › "Streaming Quality" (#28): the size the server converts to. Anything but
+/// `original` streams Stash's transcode at that size. Android `StreamQuality`, same key and values.
+nonisolated enum PlaybackStreamQuality: String, CaseIterable, Identifiable, Sendable {
+    case original
+    case p1080 = "1080p"
+    case p720 = "720p"
+    case p480 = "480p"
+    case p240 = "240p"
+
+    var id: String { rawValue }
+
+    static let storageKey = "player_stream_quality"
+
+    static func stored(in defaults: UserDefaults = .standard) -> PlaybackStreamQuality {
+        defaults.string(forKey: storageKey).flatMap(PlaybackStreamQuality.init(rawValue:)) ?? .original
+    }
+
+    /// Stash's `StreamingResolutionEnum`, sent as `resolution=`; nil sends none.
+    var resolution: String? {
+        switch self {
+        case .original: return nil
+        case .p1080: return "FULL_HD"
+        case .p720: return "STANDARD_HD"
+        case .p480: return "STANDARD"
+        case .p240: return "LOW"
+        }
+    }
+}
+
+/// What the player menu offers for the running scene (#28), for that scene only.
+nonisolated enum PlaybackStreamChoice: String, CaseIterable, Identifiable, Sendable {
+    case original
+    /// Converted at the server's own streaming size.
+    case hls
+    case p1080, p720, p480, p240
+
+    var id: String { rawValue }
+
+    var mode: PlaybackSourceMode { self == .original ? .direct : .hls }
+
+    var quality: PlaybackStreamQuality {
+        switch self {
+        case .original, .hls: return .original
+        case .p1080: return .p1080
+        case .p720: return .p720
+        case .p480: return .p480
+        case .p240: return .p240
+        }
+    }
+
+    /// The choice that describes what is playing.
+    static func of(isTranscode: Bool, quality: PlaybackStreamQuality) -> PlaybackStreamChoice {
+        guard isTranscode else { return .original }
+        return allCases.first { $0 != .original && $0.quality == quality } ?? .hls
+    }
+}
+
 // MARK: - Container sniff
 
 /// Layout of an ISO BMFF (MP4 / MOV) file as far as its first bytes tell.
@@ -281,7 +338,8 @@ nonisolated struct HeadAccumulator {
 nonisolated enum PlaybackSourcePlan {
     /// Stash's transcode endpoints in ladder order: HLS (`stream.m3u8`, seekable, segments
     /// transcoded on demand) first, then the progressive transcode (`stream.mp4`, which seeks
-    /// with `?start=`). Never a `resolution`: the server's own streaming default applies.
+    /// with `?start=`). No `resolution` here: the engine adds it for a chosen quality
+    /// (`applying(quality:to:)`), otherwise the server's own streaming default applies.
     static func transcodeFallbackURLs(baseURL: String, sceneID: String) -> [URL] {
         let base = baseURL.hasSuffix("/") ? String(baseURL.dropLast()) : baseURL
         return [
@@ -296,17 +354,20 @@ nonisolated enum PlaybackSourcePlan {
     }
 
     /// Whether the mode needs the original's container sniffed before the load.
-    static func needsContainerSniff(mode: PlaybackSourceMode) -> Bool {
-        mode == .automatic
+    static func needsContainerSniff(mode: PlaybackSourceMode, quality: PlaybackStreamQuality = .original) -> Bool {
+        mode == .automatic && quality == .original
     }
 
     /// The rung a scene starts on: -1 is the original, 0… an index into `fallbackSources`.
     /// HLS is chosen only when the ladder has an HLS rung; without a ladder (local downloads,
-    /// markers, previews) the original always plays.
+    /// markers, previews) the original always plays. A quality other than the original is always
+    /// the server's transcode, whatever the mode says (#28).
     static func startRung(mode: PlaybackSourceMode,
+                          quality: PlaybackStreamQuality = .original,
                           layout: MP4ContainerLayout?,
                           fallbackSources: [URL]) -> Int {
         guard let hlsIndex = fallbackSources.firstIndex(where: isHLS) else { return -1 }
+        if quality != .original { return hlsIndex }
         switch mode {
         case .direct:
             return -1
@@ -319,6 +380,22 @@ nonisolated enum PlaybackSourcePlan {
             // cached for a minute only, so the next open reads the head again (review N2a).
             return layout == .fragmented ? hlsIndex : -1
         }
+    }
+
+    /// A ladder URL with the `resolution` of the quality; every other query item (the API key)
+    /// is kept, and `original` leaves none.
+    static func applying(quality: PlaybackStreamQuality, to url: URL) -> URL {
+        guard var comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        // Percent-encoded as it came: re-encoding would turn a `%2B` in the API key into a space.
+        var items = comps.percentEncodedQueryItems ?? []
+        let hadResolution = items.contains { $0.name == "resolution" }
+        guard quality.resolution != nil || hadResolution else { return url }
+        items.removeAll { $0.name == "resolution" }
+        if let resolution = quality.resolution {
+            items.append(URLQueryItem(name: "resolution", value: resolution))
+        }
+        comps.percentEncodedQueryItems = items.isEmpty ? nil : items
+        return comps.url ?? url
     }
 
     /// Stash serves a shifted progressive transcode as `?start=<seconds>`; any earlier `start`

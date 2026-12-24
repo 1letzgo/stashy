@@ -210,6 +210,7 @@ struct MagazineReaderView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(tr("action_close"))
 
             Button { activeSheet = .details } label: {
                 VStack(alignment: .leading, spacing: 1) {
@@ -596,6 +597,7 @@ private struct MagazinePagePickerSheet: View {
             .contentShape(RoundedRectangle(cornerRadius: DesignTokens.CornerRadius.card))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
     private func scrollToCurrent(_ proxy: ScrollViewProxy) {
@@ -852,6 +854,7 @@ private struct MagazineFullscreenView: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(tr("action_close"))
 
                     Spacer()
 
@@ -1377,15 +1380,15 @@ private struct MagazineStepButtons: View {
 
     var body: some View {
         HStack {
-            button(systemImage: "chevron.left", isVisible: canGoBack) { step(-1) }
+            button(systemImage: "chevron.left", label: tr("previous"), isVisible: canGoBack) { step(-1) }
             Spacer()
-            button(systemImage: "chevron.right", isVisible: canGoForward) { step(1) }
+            button(systemImage: "chevron.right", label: tr("next"), isVisible: canGoForward) { step(1) }
         }
         .padding(.horizontal, 12)
     }
 
     @ViewBuilder
-    private func button(systemImage: String, isVisible: Bool, action: @escaping () -> Void) -> some View {
+    private func button(systemImage: String, label: String, isVisible: Bool, action: @escaping () -> Void) -> some View {
         if isVisible {
             Button(action: action) {
                 Image(systemName: systemImage)
@@ -1395,6 +1398,7 @@ private struct MagazineStepButtons: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(label)
         }
     }
 }

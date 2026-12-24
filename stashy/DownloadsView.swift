@@ -20,6 +20,8 @@ struct DownloadsView: View {
     @State private var showingJobSheet = false
     @State private var showingRunAllConfirmation = false
     @State private var jobToDelete: DownloadSyncJob?
+    @State private var sceneToDelete: DownloadedScene?
+    @State private var galleryToDelete: DownloadedGallery?
 
     private var columns: [GridItem] {
         DesignTokens.Grid.adaptiveColumns(
@@ -74,7 +76,11 @@ struct DownloadsView: View {
                                 downloadsSectionHeading(tr("active_downloads"))
                                 VStack(spacing: 12) {
                                     ForEach(active, id: \.id) { download in
-                                        activeDownloadRow(download)
+                                        if download.failed {
+                                            failedDownloadRow(download)
+                                        } else {
+                                            activeDownloadRow(download)
+                                        }
                                     }
                                 }
                                 .padding(.horizontal, DesignTokens.Tools.contentPadding)
@@ -106,7 +112,7 @@ struct DownloadsView: View {
                                         .buttonStyle(.plain)
                                         .stashySwipeActions([
                                             StashySwipeAction(title: tr("action_delete"), systemImage: "trash", tint: AppearanceManager.shared.tintColor, isDestructive: true) {
-                                                downloadManager.deleteDownload(id: downloaded.id)
+                                                sceneToDelete = downloaded
                                             }
                                         ])
                                     }
@@ -124,6 +130,10 @@ struct DownloadsView: View {
                         }
                         if !tagEntries.isEmpty {
                             downloadSection(tr("tags"), entries: tagEntries)
+                        }
+                        if !trimmedSearch.isEmpty, filteredSceneDownloads.isEmpty, filteredGalleryDownloads.isEmpty {
+                            ContentUnavailableView.search(text: trimmedSearch)
+                                .frame(maxWidth: .infinity)
                         }
                     }
                     .padding(.top, DesignTokens.Tools.menuTopPadding)
@@ -158,6 +168,26 @@ struct DownloadsView: View {
             Button(tr("action_cancel"), role: .cancel) { jobToDelete = nil }
         } message: {
             Text(jobToDelete.map { tr("arg_stays_on_server_only_job_goes", $0.filterName) } ?? "")
+        }
+        .alert(
+            tr("confirm_delete_this_download"),
+            isPresented: Binding(get: { sceneToDelete != nil }, set: { if !$0 { sceneToDelete = nil } }),
+            presenting: sceneToDelete
+        ) { scene in
+            Button(tr("action_delete"), role: .destructive) { downloadManager.deleteDownload(id: scene.id) }
+            Button(tr("action_cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(tr("hint_video_file_is_removed_from"))
+        }
+        .alert(
+            tr("confirm_delete_this_download"),
+            isPresented: Binding(get: { galleryToDelete != nil }, set: { if !$0 { galleryToDelete = nil } }),
+            presenting: galleryToDelete
+        ) { entry in
+            Button(tr("action_delete"), role: .destructive) { downloadManager.deleteGalleryDownload(id: entry.id) }
+            Button(tr("action_cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(tr("hint_downloaded_images_are_removed_from"))
         }
     }
 
@@ -212,6 +242,36 @@ struct DownloadsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(tr("action_cancel_download"))
+    }
+
+    /// Gave up after the automatic retries. Stays until the user retries or removes it.
+    private func failedDownloadRow(_ download: ActiveDownload) -> some View {
+        HStack(spacing: DesignTokens.Spacing.sm) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(download.title)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                Text(tr("error_download"))
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            Spacer(minLength: 0)
+            Button(tr("action_retry")) {
+                HapticManager.light()
+                downloadManager.retryScene(id: download.id)
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.plain)
+            .foregroundColor(appearanceManager.tintColor)
+            cancelButton(for: download)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.secondaryAppBackground)
+        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.CornerRadius.card))
     }
 
     /// Waiting for one of the two transfer slots.
@@ -1134,7 +1194,7 @@ extension DownloadsView {
             })
         }
         actions.append(StashySwipeAction(title: tr("action_delete"), systemImage: "trash", tint: AppearanceManager.shared.tintColor, isDestructive: true) {
-            downloadManager.deleteGalleryDownload(id: entry.id)
+            galleryToDelete = entry
         })
         return actions
     }
@@ -1254,6 +1314,7 @@ struct DownloadedGalleryDetailView: View {
     }
 
     @State private var gridWidth: CGFloat = 0
+    @State private var showingDeleteConfirmation = false
     @Environment(\.stashyDismiss) private var dismiss
 
     private var isSyncing: Bool { downloadManager.activeDownloads[entryId] != nil }
@@ -1302,6 +1363,15 @@ struct DownloadedGalleryDetailView: View {
             galleryDetailNavBar
         }
         .onAppear { downloadManager.backfillMissingImageTitles() }
+        .alert(tr("confirm_delete_this_download"), isPresented: $showingDeleteConfirmation) {
+            Button(tr("action_delete"), role: .destructive) {
+                downloadManager.deleteGalleryDownload(id: entryId)
+                dismiss()
+            }
+            Button(tr("action_cancel"), role: .cancel) {}
+        } message: {
+            Text(tr("hint_downloaded_images_are_removed_from"))
+        }
     }
 
     /// Custom top chrome: Back · title · Sync newest / Sync newest 50 / Delete.
@@ -1342,8 +1412,7 @@ struct DownloadedGalleryDetailView: View {
             }
             actions.append(CatalogChromeSlot(systemImage: "trash", accessibilityLabel: tr("action_delete"), tint: .red) {
                 HapticManager.light()
-                downloadManager.deleteGalleryDownload(id: entryId)
-                dismiss()
+                showingDeleteConfirmation = true
             })
         }
         slots.entityActions = actions

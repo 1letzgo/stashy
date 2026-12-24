@@ -758,8 +758,6 @@ class TabManager: ObservableObject {
     @Published var playerSourceMode: PlaybackSourceMode = PlaybackSourceMode.stored() {
         didSet { UserDefaults.standard.set(playerSourceMode.rawValue, forKey: PlaybackSourceMode.storageKey) }
     }
-    #if !os(tvOS)
-    // No picker on Apple TV (it plays "Automatic"), so its catalog needs none of these keys.
     static func playerSourceModeLabel(_ mode: PlaybackSourceMode) -> String {
         switch mode {
         case .automatic: return tr("automatic")
@@ -767,7 +765,18 @@ class TabManager: ObservableObject {
         case .hls: return tr("playback_source_hls")
         }
     }
-    #endif
+
+    /// Settings › Playback › Streaming Quality (#28): the size the server converts scenes to, for
+    /// slow connections. Read by `AetherSceneEngine` at every host load, like the source mode.
+    @Published var playerStreamQuality: PlaybackStreamQuality = PlaybackStreamQuality.stored() {
+        didSet { UserDefaults.standard.set(playerStreamQuality.rawValue, forKey: PlaybackStreamQuality.storageKey) }
+    }
+    static func playerStreamQualityLabel(_ quality: PlaybackStreamQuality) -> String {
+        quality == .original ? tr("original") : quality.rawValue
+    }
+    static func playerStreamChoiceLabel(_ choice: PlaybackStreamChoice) -> String {
+        choice == .hls ? "HLS" : playerStreamQualityLabel(choice.quality)
+    }
 
     // MARK: Subtitles (Settings → Playback → Subtitles)
 

@@ -156,8 +156,9 @@ struct PerformerDetailView: View {
         if effectiveScenes > 0 { tabs.append(.scenes) }
         if effectiveGalleries > 0 { tabs.append(.galleries) }
         if effectiveImages > 0 { tabs.append(.images) }
-        if viewModel.totalDetailStudios > 0 { tabs.append(.studios) }
-        if viewModel.totalDetailTags > 0 { tabs.append(.tags) }
+        // A section stays while its own filter hides everything, or the filter could not be undone.
+        if viewModel.totalDetailStudios > 0 || linkedStudios.catalogFilterSortFABActive { tabs.append(.studios) }
+        if viewModel.totalDetailTags > 0 || linkedTags.catalogFilterSortFABActive { tabs.append(.tags) }
         if viewModel.totalDetailGroups > 0 { tabs.append(.groups) }
         if effectiveScenes > 0 || effectiveGalleries > 0 || effectiveImages > 0 { tabs.append(.appearsWith) }
         return tabs

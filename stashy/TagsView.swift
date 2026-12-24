@@ -465,7 +465,7 @@ private struct TagsViewContent: View {
                     StandardLoadingView(message: tr("loading_tags"))
                 }
             } else if viewModel.tags.isEmpty && viewModel.errorMessage != nil {
-                ConnectionErrorView { performSearch() }
+                ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable")) { performSearch() }
             } else if viewModel.tags.isEmpty {
                 VStack(spacing: 0) {
                     if !criteriaDocument.isEmpty || activePresetName != nil { quickBar }
@@ -613,7 +613,7 @@ private struct TagsViewContent: View {
         SharedEmptyStateView(
             icon: "tag.fill",
             title: tr("empty_tags_found"),
-            buttonText: tr("action_load_tags"),
+            buttonText: tr("action_reload"),
             onRetry: { performSearch() }
         )
     }
@@ -987,7 +987,8 @@ struct TagDetailView: View {
         // Menu order follows the header counts: Scenes · Galleries · Performers.
         if effectivePerformers > 0 || (subtreeCounts?.performer_count_all ?? 0) > 0 { tabs.append(.performers) }
         if viewModel.totalDetailTags > 0 { tabs.append(.tags) }
-        if viewModel.totalDetailStudios > 0 { tabs.append(.studios) }
+        // A section stays while its own filter hides everything, or the filter could not be undone.
+        if viewModel.totalDetailStudios > 0 || linkedStudios.catalogFilterSortFABActive { tabs.append(.studios) }
         if viewModel.totalDetailGroups > 0 { tabs.append(.groups) }
         if effectiveImages > 0 || (subtreeCounts?.image_count_all ?? 0) > 0 { tabs.append(.images) }
         return tabs

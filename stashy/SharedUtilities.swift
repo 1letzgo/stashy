@@ -528,7 +528,8 @@ func signedURL(_ url: URL?) -> URL? {
     guard let config = ServerConfigManager.shared.activeConfig else { return url }
     // A URL kept from before a switch between the local and the regular address.
     url = config.activeAddressed(url)
-    guard let key = config.secureApiKey, !key.isEmpty else { return url }
+    // Only for the server itself: artwork from a stash-box must not learn the key.
+    guard config.acceptsAPIKey(url), let key = config.secureApiKey, !key.isEmpty else { return url }
     
     // Check if apikey is already present (case-insensitive check)
     if url.query?.lowercased().contains("apikey=") == true { return url }

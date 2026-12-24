@@ -60,6 +60,9 @@ struct SceneDetailView: View {
     @DeleteActionsShown private var showsDeleteActions
     @State private var isDeleting = false
     @State private var isIdentifying = false
+    @State private var isStartingRescan = false
+    @State private var rescanError: String?
+    @State private var showingGenerateSheet = false
     @Environment(\.stashyDismiss) var dismiss
     @Environment(\.stashyPresentedFromMiniPlayer) private var presentedFromMiniPlayer
     @Environment(\.stashyScenePlayerOnly) private var playerOnly
@@ -122,8 +125,8 @@ struct SceneDetailView: View {
 
     @Environment(\.verticalSizeClass) var verticalSizeClass
 
-    /// Shared detail chrome. The top bar holds only Back, so Identify, Download and Delete sit at
-    /// its right edge; no floating bar.
+    /// Shared detail chrome. The top bar holds only Back, so Identify, Watchlist, Download and
+    /// the … menu (Rescan, Generate, Delete) sit at its right edge; no floating bar.
     private var sceneDetailChromeConfig: StashyDetailChromeConfig {
         StashyDetailChromeConfig(listSlots: nil, insetSpacing: 0)
     }
@@ -161,7 +164,7 @@ struct SceneDetailView: View {
         #endif
         if downloadManager.isDownloaded(id: activeScene.id) {
             actions.append(CatalogChromeSlot(systemImage: "checkmark.circle.fill", accessibilityLabel: tr("downloaded"), tint: .green) {})
-        } else if downloadManager.activeDownloads[activeScene.id] != nil {
+        } else if let active = downloadManager.activeDownloads[activeScene.id], !active.failed {
             actions.append(CatalogChromeSlot(systemImage: "arrow.down.circle.dotted", isActive: true, accessibilityLabel: tr("downloading")) {})
         } else {
             actions.append(CatalogChromeSlot(systemImage: "arrow.down.doc", accessibilityLabel: tr("action_download_scene")) {
@@ -169,13 +172,52 @@ struct SceneDetailView: View {
                 downloadManager.downloadScene(activeScene)
             })
         }
-        // Rarely used, so it lives in the top bar instead of as a big card under the scene.
-        if showsDeleteActions {
-            actions.append(CatalogChromeSlot(systemImage: "trash", accessibilityLabel: tr("action_delete_scene")) {
-                showDeleteWithFilesConfirmation = true
-            })
-        }
+        // Rarely used, so in one menu: a fifth circle would not fit beside Back on a small iPhone.
+        actions.append(CatalogChromeSlot(
+            systemImage: isStartingRescan ? "hourglass" : "ellipsis",
+            isActive: isStartingRescan,
+            accessibilityLabel: tr("more"),
+            menuContent: AnyView(moreMenu)
+        ) {})
         return actions
+    }
+
+    @ViewBuilder
+    private var moreMenu: some View {
+        Button(action: startRescan) {
+            Label(tr("rescan"), systemImage: "arrow.clockwise")
+        }
+        .disabled(isStartingRescan)
+        Button {
+            showingGenerateSheet = true
+        } label: {
+            Label(tr("action_generate"), systemImage: "wand.and.stars")
+        }
+        if showsDeleteActions {
+            Divider()
+            Button(role: .destructive) {
+                showDeleteWithFilesConfirmation = true
+            } label: {
+                Label(tr("action_delete_scene"), systemImage: "trash")
+            }
+        }
+    }
+
+    /// Reads this scene's files again on the server.
+    private func startRescan() {
+        guard !isStartingRescan else { return }
+        HapticManager.light()
+        isStartingRescan = true
+        let sceneID = activeScene.id
+        Task {
+            let result = await viewModel.rescanScene(id: sceneID)
+            isStartingRescan = false
+            if result.ok {
+                ToastManager.shared.show(tr("hint_added_to_servers_job_queue"), icon: "checkmark.circle", style: .success)
+            } else {
+                rescanError = result.error ?? tr("hint_server_did_not_start_task")
+            }
+        }
     }
 
     /// Back (Close when opened from the mini player) and the scene's actions at the right.
@@ -480,6 +522,8 @@ struct SceneDetailView: View {
             .modifier(SceneDetailAlertModifier(
                 showDeleteConfirmation: $showDeleteWithFilesConfirmation,
                 showingAddMarkerSheet: $showingAddMarkerSheet,
+                showingGenerateSheet: $showingGenerateSheet,
+                rescanError: $rescanError,
                 title: activeScene.displayTitle ?? tr("unknown_title"),
                 capturedMarkerTime: capturedMarkerTime,
                 sceneId: activeScene.id,
@@ -1517,9 +1561,6 @@ struct SceneDetailView: View {
 
 // Extensions for Scene conversion
 
-// Scene detail helpers
-// REMOVED: Now in StashDBViewModel.swift
-
 // Extension to convert ScenePerformer to Performer for navigation
 extension ScenePerformer {
     func toPerformer() -> Performer {
@@ -1994,6 +2035,8 @@ struct AddMarkerSheet: View {
 private struct SceneDetailAlertModifier: ViewModifier {
     @Binding var showDeleteConfirmation: Bool
     @Binding var showingAddMarkerSheet: Bool
+    @Binding var showingGenerateSheet:  Bool
+    @Binding var rescanError:           String?
     let title:              String
     let capturedMarkerTime: Double
     let sceneId:            String
@@ -2011,6 +2054,20 @@ private struct SceneDetailAlertModifier: ViewModifier {
                 Button(tr("action_delete"), role: .destructive) { onDelete() }
             } message: {
                 Text(tr("hint_scene_arg_and_all_associated", title))
+            }
+            .alert(tr("rescan"), isPresented: Binding(get: { rescanError != nil }, set: { if !$0 { rescanError = nil } })) {
+                Button(tr("ok"), role: .cancel) { }
+            } message: {
+                Text(rescanError ?? "")
+            }
+            .background {
+                // On its own view: two sheets on one do not present reliably.
+                Color.clear.sheet(isPresented: $showingGenerateSheet) {
+                    NavigationStack {
+                        ServerTaskOptionsView(kind: .generate, viewModel: viewModel, scene: (id: sceneId, title: title))
+                    }
+                    .presentationDetents([.large])
+                }
             }
             .sheet(isPresented: $showingAddMarkerSheet) {
                 AddMarkerSheet(

@@ -67,8 +67,8 @@ struct TVFeedPlayerView: View {
                                  segment: session.currentItem?.segment,
                                  showsProgress: showsProgress)
                     .ignoresSafeArea()
-            } else if let poster = session.currentItem?.posterURL {
-                TVFeedPoster(url: poster, showsSpinner: true)
+            } else if let item = session.currentItem {
+                TVFeedPoster(url: item.posterURL, showsSpinner: true)
                     .ignoresSafeArea()
             }
 
@@ -611,8 +611,9 @@ private struct TVFeedVideoLayer: View {
         ZStack(alignment: .bottom) {
             AetherVideoSurface(engine: engine, videoGravity: .resizeAspect)
 
-            if isSwitching || !engine.hasPresentedFrame, let posterURL {
-                TVFeedPoster(url: posterURL, showsSpinner: true)
+            // Also without a poster: the surface still holds the last frame of the previous clip.
+            if isSwitching || !engine.hasPresentedFrame {
+                TVFeedPoster(url: posterURL, showsSpinner: engine.errorMessage == nil || isSwitching)
             }
 
             if let message = engine.errorMessage, !isSwitching {
@@ -660,7 +661,7 @@ private struct TVFeedVideoLayer: View {
 
 /// Poster while the next item loads: the thumbnail dimmed behind a spinner.
 private struct TVFeedPoster: View {
-    let url: URL
+    let url: URL?
     var showsSpinner: Bool
 
     var body: some View {
@@ -676,6 +677,8 @@ private struct TVFeedPoster: View {
                     Color.clear
                 }
             }
+            // A new loader per item, or the previous poster stays until the next one is there.
+            .id(url)
             if showsSpinner {
                 ProgressView()
                     .scaleEffect(1.6)

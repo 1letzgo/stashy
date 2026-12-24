@@ -48,7 +48,7 @@ struct ServerStatisticsView: View {
             } else if !hasAttemptedLoad || (!didFailLoad && viewModel.errorMessage == nil) {
                 StandardLoadingView(message: tr("loading_statistics"))
             } else {
-                ConnectionErrorView { reload() }
+                ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable")) { reload() }
             }
         }
         .applyAppBackground()

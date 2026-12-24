@@ -492,7 +492,7 @@ private struct GalleriesViewContent: View {
                 StandardLoadingView(message: tr("loading_galleries"))
             }
         } else if viewModel.galleries.isEmpty && viewModel.errorMessage != nil {
-            ConnectionErrorView { performSearch() }
+            ConnectionErrorView(title: viewModel.errorMessage ?? tr("server_not_reachable")) { performSearch() }
         } else if viewModel.galleries.isEmpty {
             VStack(spacing: 0) {
                 if !criteriaDocument.isEmpty || activePresetName != nil { quickBar }
