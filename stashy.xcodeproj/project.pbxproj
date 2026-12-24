@@ -423,6 +423,171 @@
 		FEED0CBE68F3978E22674A75 /* ReelsViewBody+Loading.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ABE68F3978E22674A75 /* ReelsViewBody+Loading.swift */; };
 		FEED0B8C935C20D155305B85 /* ReelsViewBody+Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A8C935C20D155305B85 /* ReelsViewBody+Session.swift */; };
 		FEED0C8C935C20D155305B85 /* ReelsViewBody+Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A8C935C20D155305B85 /* ReelsViewBody+Session.swift */; };
+		FEED0B7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift */; };
+		FEED0C7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift */; };
+		FEED0D7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift */; };
+		FEED0B9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift */; };
+		FEED0C9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift */; };
+		FEED0D9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift */; };
+		FEED0B2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift */; };
+		FEED0C2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift */; };
+		FEED0D2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift */; };
+		FEED0BCC744C079DE828C993 /* StashDBViewModel+HomeRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ACC744C079DE828C993 /* StashDBViewModel+HomeRows.swift */; };
+		FEED0CCC744C079DE828C993 /* StashDBViewModel+HomeRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ACC744C079DE828C993 /* StashDBViewModel+HomeRows.swift */; };
+		FEED0DCC744C079DE828C993 /* StashDBViewModel+HomeRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ACC744C079DE828C993 /* StashDBViewModel+HomeRows.swift */; };
+		FEED0B80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift */; };
+		FEED0C80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift */; };
+		FEED0D80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift */; };
+		FEED0B65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift */; };
+		FEED0C65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift */; };
+		FEED0D65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift */; };
+		FEED0BC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift */; };
+		FEED0CC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift */; };
+		FEED0DC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift */; };
+		FEED0BDE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ADE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift */; };
+		FEED0CDE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ADE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift */; };
+		FEED0DDE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ADE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift */; };
+		FEED0BA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift */; };
+		FEED0CA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift */; };
+		FEED0DA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift */; };
+		FEED0B191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift */; };
+		FEED0C191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift */; };
+		FEED0D191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift */; };
+		FEED0BF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift */; };
+		FEED0CF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift */; };
+		FEED0DF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift */; };
+		FEED0B3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift */; };
+		FEED0C3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift */; };
+		FEED0D3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift */; };
+		FEED0B5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift */; };
+		FEED0C5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift */; };
+		FEED0D5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift */; };
+		FEED0BF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift */; };
+		FEED0CF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift */; };
+		FEED0DF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift */; };
+		FEED0B796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift */; };
+		FEED0C796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift */; };
+		FEED0D796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift */; };
+		FEED0B750821A4217EEA11FB /* StashDBViewModel+Studios.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A750821A4217EEA11FB /* StashDBViewModel+Studios.swift */; };
+		FEED0C750821A4217EEA11FB /* StashDBViewModel+Studios.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A750821A4217EEA11FB /* StashDBViewModel+Studios.swift */; };
+		FEED0D750821A4217EEA11FB /* StashDBViewModel+Studios.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A750821A4217EEA11FB /* StashDBViewModel+Studios.swift */; };
+		FEED0B7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift */; };
+		FEED0C7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift */; };
+		FEED0D7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift */; };
+		FEED0BE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift */; };
+		FEED0CE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift */; };
+		FEED0DE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift */; };
+		FEED0B5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift */; };
+		FEED0C5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift */; };
+		FEED0D5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift */; };
+		FEED0B75799FD04C319DB32B /* StashDBViewModel+Images.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A75799FD04C319DB32B /* StashDBViewModel+Images.swift */; };
+		FEED0C75799FD04C319DB32B /* StashDBViewModel+Images.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A75799FD04C319DB32B /* StashDBViewModel+Images.swift */; };
+		FEED0D75799FD04C319DB32B /* StashDBViewModel+Images.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A75799FD04C319DB32B /* StashDBViewModel+Images.swift */; };
+		FEED0B8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift */; };
+		FEED0C8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift */; };
+		FEED0D8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift */; };
+		FEED0BD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift */; };
+		FEED0CD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift */; };
+		FEED0DD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift */; };
+		FEED0B767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift */; };
+		FEED0C767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift */; };
+		FEED0D767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift */; };
+		FEED0B1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift */; };
+		FEED0C1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift */; };
+		FEED0D1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift */; };
+		FEED0B3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift */; };
+		FEED0C3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift */; };
+		FEED0D3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift */; };
+		FEED0B4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift */; };
+		FEED0C4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift */; };
+		FEED0D4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift */; };
+		FEED0BB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift */; };
+		FEED0CB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift */; };
+		FEED0DB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift */; };
+		FEED0B06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift */; };
+		FEED0C06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift */; };
+		FEED0D06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift */; };
+		FEED0BC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift */; };
+		FEED0CC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift */; };
+		FEED0DC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift */; };
+		FEED0B9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift */; };
+		FEED0C9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift */; };
+		FEED0D9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift */; };
+		FEED0B021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift */; };
+		FEED0C021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift */; };
+		FEED0D021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift */; };
+		FEED0B00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift */; };
+		FEED0C00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift */; };
+		FEED0D00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift */; };
+		FEED0BD915DDB8CA3A55CF9D /* AppColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD915DDB8CA3A55CF9D /* AppColors.swift */; };
+		FEED0CD915DDB8CA3A55CF9D /* AppColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD915DDB8CA3A55CF9D /* AppColors.swift */; };
+		FEED0DD915DDB8CA3A55CF9D /* AppColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD915DDB8CA3A55CF9D /* AppColors.swift */; };
+		FEED0BAE669D7653581E3016 /* NetworkError.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAE669D7653581E3016 /* NetworkError.swift */; };
+		FEED0CAE669D7653581E3016 /* NetworkError.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAE669D7653581E3016 /* NetworkError.swift */; };
+		FEED0DAE669D7653581E3016 /* NetworkError.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAE669D7653581E3016 /* NetworkError.swift */; };
+		FEED0B0A837BED99C409EA0D /* ServerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A0A837BED99C409EA0D /* ServerModels.swift */; };
+		FEED0C0A837BED99C409EA0D /* ServerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A0A837BED99C409EA0D /* ServerModels.swift */; };
+		FEED0D0A837BED99C409EA0D /* ServerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A0A837BED99C409EA0D /* ServerModels.swift */; };
+		FEED0B912328F0B7E283E4AE /* MutationResponses.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A912328F0B7E283E4AE /* MutationResponses.swift */; };
+		FEED0C912328F0B7E283E4AE /* MutationResponses.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A912328F0B7E283E4AE /* MutationResponses.swift */; };
+		FEED0D912328F0B7E283E4AE /* MutationResponses.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A912328F0B7E283E4AE /* MutationResponses.swift */; };
+		FEED0B5DB57EBE0407C2ABBD /* SceneModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5DB57EBE0407C2ABBD /* SceneModels.swift */; };
+		FEED0C5DB57EBE0407C2ABBD /* SceneModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5DB57EBE0407C2ABBD /* SceneModels.swift */; };
+		FEED0D5DB57EBE0407C2ABBD /* SceneModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A5DB57EBE0407C2ABBD /* SceneModels.swift */; };
+		FEED0BCBE1C58A4984113753 /* MarkerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ACBE1C58A4984113753 /* MarkerModels.swift */; };
+		FEED0CCBE1C58A4984113753 /* MarkerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ACBE1C58A4984113753 /* MarkerModels.swift */; };
+		FEED0DCBE1C58A4984113753 /* MarkerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ACBE1C58A4984113753 /* MarkerModels.swift */; };
+		FEED0B4A1DEBF26655EDFB74 /* PerformerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4A1DEBF26655EDFB74 /* PerformerModels.swift */; };
+		FEED0C4A1DEBF26655EDFB74 /* PerformerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4A1DEBF26655EDFB74 /* PerformerModels.swift */; };
+		FEED0D4A1DEBF26655EDFB74 /* PerformerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4A1DEBF26655EDFB74 /* PerformerModels.swift */; };
+		FEED0B4CF9F8A7052F7CB9B7 /* StudioModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4CF9F8A7052F7CB9B7 /* StudioModels.swift */; };
+		FEED0C4CF9F8A7052F7CB9B7 /* StudioModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4CF9F8A7052F7CB9B7 /* StudioModels.swift */; };
+		FEED0D4CF9F8A7052F7CB9B7 /* StudioModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4CF9F8A7052F7CB9B7 /* StudioModels.swift */; };
+		FEED0B54B0939456F02CB348 /* TagModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A54B0939456F02CB348 /* TagModels.swift */; };
+		FEED0C54B0939456F02CB348 /* TagModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A54B0939456F02CB348 /* TagModels.swift */; };
+		FEED0D54B0939456F02CB348 /* TagModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A54B0939456F02CB348 /* TagModels.swift */; };
+		FEED0BDAD1376CC383469FC6 /* GroupModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ADAD1376CC383469FC6 /* GroupModels.swift */; };
+		FEED0CDAD1376CC383469FC6 /* GroupModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ADAD1376CC383469FC6 /* GroupModels.swift */; };
+		FEED0DDAD1376CC383469FC6 /* GroupModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0ADAD1376CC383469FC6 /* GroupModels.swift */; };
+		FEED0B1241035720BDFF208E /* GalleryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1241035720BDFF208E /* GalleryModels.swift */; };
+		FEED0C1241035720BDFF208E /* GalleryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1241035720BDFF208E /* GalleryModels.swift */; };
+		FEED0D1241035720BDFF208E /* GalleryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1241035720BDFF208E /* GalleryModels.swift */; };
+		FEED0B4F5DDC41A1DA9643EC /* ImageModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4F5DDC41A1DA9643EC /* ImageModels.swift */; };
+		FEED0C4F5DDC41A1DA9643EC /* ImageModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4F5DDC41A1DA9643EC /* ImageModels.swift */; };
+		FEED0D4F5DDC41A1DA9643EC /* ImageModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A4F5DDC41A1DA9643EC /* ImageModels.swift */; };
+		FEED0B9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9D291CE67B113A4A40 /* HomeRowStore.swift */; };
+		FEED0C9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9D291CE67B113A4A40 /* HomeRowStore.swift */; };
+		FEED0D9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A9D291CE67B113A4A40 /* HomeRowStore.swift */; };
+		FEED0B1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1A6C63205667E981F7 /* FeedsMarkerTimes.swift */; };
+		FEED0C1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1A6C63205667E981F7 /* FeedsMarkerTimes.swift */; };
+		FEED0D1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A1A6C63205667E981F7 /* FeedsMarkerTimes.swift */; };
+		FEED0BD951D843A8C8178C70 /* DownloadModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD951D843A8C8178C70 /* DownloadModels.swift */; };
+		FEED0CD951D843A8C8178C70 /* DownloadModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD951D843A8C8178C70 /* DownloadModels.swift */; };
+		FEED0DD951D843A8C8178C70 /* DownloadModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD951D843A8C8178C70 /* DownloadModels.swift */; };
+		FEED0BE174D572D0D49882E0 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE174D572D0D49882E0 /* DownloadManager.swift */; };
+		FEED0CE174D572D0D49882E0 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE174D572D0D49882E0 /* DownloadManager.swift */; };
+		FEED0DE174D572D0D49882E0 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE174D572D0D49882E0 /* DownloadManager.swift */; };
+		FEED0BA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AA6680742EBB5961267 /* DownloadManager+Scenes.swift */; };
+		FEED0CA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AA6680742EBB5961267 /* DownloadManager+Scenes.swift */; };
+		FEED0DA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AA6680742EBB5961267 /* DownloadManager+Scenes.swift */; };
+		FEED0B0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift */; };
+		FEED0C0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift */; };
+		FEED0D0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift */; };
+		FEED0BE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift */; };
+		FEED0CE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift */; };
+		FEED0DE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift */; };
+		FEED0BEA0849E7104FF3CF30 /* HandyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AEA0849E7104FF3CF30 /* HandyManager.swift */; };
+		FEED0CEA0849E7104FF3CF30 /* HandyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AEA0849E7104FF3CF30 /* HandyManager.swift */; };
+		FEED0DEA0849E7104FF3CF30 /* HandyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AEA0849E7104FF3CF30 /* HandyManager.swift */; };
+		FEED0BAA1D81B14DD6C161FD /* ButtplugManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAA1D81B14DD6C161FD /* ButtplugManager.swift */; };
+		FEED0CAA1D81B14DD6C161FD /* ButtplugManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAA1D81B14DD6C161FD /* ButtplugManager.swift */; };
+		FEED0DAA1D81B14DD6C161FD /* ButtplugManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAA1D81B14DD6C161FD /* ButtplugManager.swift */; };
+		FEED0BAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift */; };
+		FEED0CAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift */; };
+		FEED0DAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift */; };
+		FEED0B744F88C964F5AD9F69 /* Funscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A744F88C964F5AD9F69 /* Funscript.swift */; };
+		FEED0C744F88C964F5AD9F69 /* Funscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A744F88C964F5AD9F69 /* Funscript.swift */; };
+		FEED0D744F88C964F5AD9F69 /* Funscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A744F88C964F5AD9F69 /* Funscript.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -620,6 +785,61 @@
 		FEED0A51E12F0881A75D8A4B /* ReelsViewBody+List.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReelsViewBody+List.swift"; sourceTree = "<group>"; };
 		FEED0ABE68F3978E22674A75 /* ReelsViewBody+Loading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReelsViewBody+Loading.swift"; sourceTree = "<group>"; };
 		FEED0A8C935C20D155305B85 /* ReelsViewBody+Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReelsViewBody+Session.swift"; sourceTree = "<group>"; };
+		FEED0A7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+FilterPickers.swift"; sourceTree = "<group>"; };
+		FEED0A9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+SavedFilters.swift"; sourceTree = "<group>"; };
+		FEED0A2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Connection.swift"; sourceTree = "<group>"; };
+		FEED0ACC744C079DE828C993 /* StashDBViewModel+HomeRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+HomeRows.swift"; sourceTree = "<group>"; };
+		FEED0A80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+FeedPaging.swift"; sourceTree = "<group>"; };
+		FEED0A65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+SortOptions.swift"; sourceTree = "<group>"; };
+		FEED0AC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+FeedSnapshots.swift"; sourceTree = "<group>"; };
+		FEED0ADE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+DetailScenes.swift"; sourceTree = "<group>"; };
+		FEED0AA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+ListUpdates.swift"; sourceTree = "<group>"; };
+		FEED0A191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Scenes.swift"; sourceTree = "<group>"; };
+		FEED0AF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Clips.swift"; sourceTree = "<group>"; };
+		FEED0A3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Markers.swift"; sourceTree = "<group>"; };
+		FEED0A5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+DetailGalleries.swift"; sourceTree = "<group>"; };
+		FEED0AF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+DetailLinkedLists.swift"; sourceTree = "<group>"; };
+		FEED0A796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Performers.swift"; sourceTree = "<group>"; };
+		FEED0A750821A4217EEA11FB /* StashDBViewModel+Studios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Studios.swift"; sourceTree = "<group>"; };
+		FEED0A7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Tags.swift"; sourceTree = "<group>"; };
+		FEED0AE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Groups.swift"; sourceTree = "<group>"; };
+		FEED0A5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Galleries.swift"; sourceTree = "<group>"; };
+		FEED0A75799FD04C319DB32B /* StashDBViewModel+Images.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Images.swift"; sourceTree = "<group>"; };
+		FEED0A8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+PlaybackProgress.swift"; sourceTree = "<group>"; };
+		FEED0AD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Requests.swift"; sourceTree = "<group>"; };
+		FEED0A767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+ServerTasks.swift"; sourceTree = "<group>"; };
+		FEED0A1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+EditTags.swift"; sourceTree = "<group>"; };
+		FEED0A3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+EditScenes.swift"; sourceTree = "<group>"; };
+		FEED0A4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+EditImages.swift"; sourceTree = "<group>"; };
+		FEED0AB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+EditCreate.swift"; sourceTree = "<group>"; };
+		FEED0A06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+EditPerformersStudios.swift"; sourceTree = "<group>"; };
+		FEED0AC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+EditGroups.swift"; sourceTree = "<group>"; };
+		FEED0A9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+EditGalleries.swift"; sourceTree = "<group>"; };
+		FEED0A021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Deletion.swift"; sourceTree = "<group>"; };
+		FEED0A00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StashDBViewModel+Search.swift"; sourceTree = "<group>"; };
+		FEED0AD915DDB8CA3A55CF9D /* AppColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppColors.swift; sourceTree = "<group>"; };
+		FEED0AAE669D7653581E3016 /* NetworkError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkError.swift; sourceTree = "<group>"; };
+		FEED0A0A837BED99C409EA0D /* ServerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerModels.swift; sourceTree = "<group>"; };
+		FEED0A912328F0B7E283E4AE /* MutationResponses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MutationResponses.swift; sourceTree = "<group>"; };
+		FEED0A5DB57EBE0407C2ABBD /* SceneModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneModels.swift; sourceTree = "<group>"; };
+		FEED0ACBE1C58A4984113753 /* MarkerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkerModels.swift; sourceTree = "<group>"; };
+		FEED0A4A1DEBF26655EDFB74 /* PerformerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformerModels.swift; sourceTree = "<group>"; };
+		FEED0A4CF9F8A7052F7CB9B7 /* StudioModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioModels.swift; sourceTree = "<group>"; };
+		FEED0A54B0939456F02CB348 /* TagModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagModels.swift; sourceTree = "<group>"; };
+		FEED0ADAD1376CC383469FC6 /* GroupModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupModels.swift; sourceTree = "<group>"; };
+		FEED0A1241035720BDFF208E /* GalleryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryModels.swift; sourceTree = "<group>"; };
+		FEED0A4F5DDC41A1DA9643EC /* ImageModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageModels.swift; sourceTree = "<group>"; };
+		FEED0A9D291CE67B113A4A40 /* HomeRowStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeRowStore.swift; sourceTree = "<group>"; };
+		FEED0A1A6C63205667E981F7 /* FeedsMarkerTimes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedsMarkerTimes.swift; sourceTree = "<group>"; };
+		FEED0AD951D843A8C8178C70 /* DownloadModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadModels.swift; sourceTree = "<group>"; };
+		FEED0AE174D572D0D49882E0 /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
+		FEED0AA6680742EBB5961267 /* DownloadManager+Scenes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloadManager+Scenes.swift"; sourceTree = "<group>"; };
+		FEED0A0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloadManager+Galleries.swift"; sourceTree = "<group>"; };
+		FEED0AE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloadManager+Session.swift"; sourceTree = "<group>"; };
+		FEED0AEA0849E7104FF3CF30 /* HandyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandyManager.swift; sourceTree = "<group>"; };
+		FEED0AAA1D81B14DD6C161FD /* ButtplugManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtplugManager.swift; sourceTree = "<group>"; };
+		FEED0AAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoveSpouseManager.swift; sourceTree = "<group>"; };
+		FEED0A744F88C964F5AD9F69 /* Funscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Funscript.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -686,6 +906,11 @@
 				DFST000012F30A0000000001 /* Settings */,
 				AE7E0000000000000000C001 /* Playback */,
 				FEED0000000000000000C001 /* Feeds */,
+				FEED0000000000000000C010 /* ViewModel */,
+				FEED0000000000000000C011 /* Utilities */,
+				FEED0000000000000000C012 /* Models */,
+				FEED0000000000000000C015 /* Downloads */,
+				FEED0000000000000000C016 /* Devices */,
 				DF22BB142F167223007C2090 /* CatalogsView.swift */,
 				DFUI000022F3AUDIT002 /* DesignTokens.swift */,
 				L10N0000000000000000A002 /* Localizable.xcstrings */,
@@ -741,7 +966,6 @@
 				DF90B7632F1ACEA3003ED852 /* ServerSetupWizardView.swift */,
 				DF22BB1C2F16743C007C2090 /* SharedUtilities.swift */,
 				DF90B75D2F1A5ECE003ED852 /* StarRatingView.swift */,
-				08FB77A2FE84155DC02AAC07 /* StashDBViewModel.swift */,
 				DFE5045D2E8A8C2000323FF4 /* StudioDetailView.swift */,
 				DFE504612E8A8C4000323FF0 /* StudiosView.swift */,
 				DFF7EE402F0D3D2800344A8B /* TabManager.swift */,
@@ -801,9 +1025,99 @@
 			path = Filters;
 			sourceTree = "<group>";
 		};
+		FEED0000000000000000C010 /* ViewModel */ = {
+			isa = PBXGroup;
+			children = (
+				FEED0AF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift */,
+				FEED0A2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift */,
+				FEED0A021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift */,
+				FEED0A5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift */,
+				FEED0AF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift */,
+				FEED0ADE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift */,
+				FEED0AB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift */,
+				FEED0A9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift */,
+				FEED0AC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift */,
+				FEED0A4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift */,
+				FEED0A06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift */,
+				FEED0A3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift */,
+				FEED0A1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift */,
+				FEED0A80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift */,
+				FEED0AC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift */,
+				FEED0A7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift */,
+				FEED0A5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift */,
+				FEED0AE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift */,
+				FEED0ACC744C079DE828C993 /* StashDBViewModel+HomeRows.swift */,
+				FEED0A75799FD04C319DB32B /* StashDBViewModel+Images.swift */,
+				FEED0AA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift */,
+				FEED0A3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift */,
+				FEED0A796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift */,
+				FEED0A8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift */,
+				FEED0AD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift */,
+				FEED0A9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift */,
+				FEED0A191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift */,
+				FEED0A00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift */,
+				FEED0A767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift */,
+				FEED0A65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift */,
+				FEED0A750821A4217EEA11FB /* StashDBViewModel+Studios.swift */,
+				FEED0A7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift */,
+				08FB77A2FE84155DC02AAC07 /* StashDBViewModel.swift */,
+			);
+			path = ViewModel;
+			sourceTree = "<group>";
+		};
+		FEED0000000000000000C011 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				FEED0AD915DDB8CA3A55CF9D /* AppColors.swift */,
+			);
+			path = Utilities;
+			sourceTree = "<group>";
+		};
+		FEED0000000000000000C012 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				FEED0A1241035720BDFF208E /* GalleryModels.swift */,
+				FEED0ADAD1376CC383469FC6 /* GroupModels.swift */,
+				FEED0A4F5DDC41A1DA9643EC /* ImageModels.swift */,
+				FEED0ACBE1C58A4984113753 /* MarkerModels.swift */,
+				FEED0A912328F0B7E283E4AE /* MutationResponses.swift */,
+				FEED0AAE669D7653581E3016 /* NetworkError.swift */,
+				FEED0A4A1DEBF26655EDFB74 /* PerformerModels.swift */,
+				FEED0A5DB57EBE0407C2ABBD /* SceneModels.swift */,
+				FEED0A0A837BED99C409EA0D /* ServerModels.swift */,
+				FEED0A4CF9F8A7052F7CB9B7 /* StudioModels.swift */,
+				FEED0A54B0939456F02CB348 /* TagModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		FEED0000000000000000C015 /* Downloads */ = {
+			isa = PBXGroup;
+			children = (
+				FEED0A0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift */,
+				FEED0AA6680742EBB5961267 /* DownloadManager+Scenes.swift */,
+				FEED0AE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift */,
+				FEED0AE174D572D0D49882E0 /* DownloadManager.swift */,
+				FEED0AD951D843A8C8178C70 /* DownloadModels.swift */,
+			);
+			path = Downloads;
+			sourceTree = "<group>";
+		};
+		FEED0000000000000000C016 /* Devices */ = {
+			isa = PBXGroup;
+			children = (
+				FEED0AAA1D81B14DD6C161FD /* ButtplugManager.swift */,
+				FEED0A744F88C964F5AD9F69 /* Funscript.swift */,
+				FEED0AEA0849E7104FF3CF30 /* HandyManager.swift */,
+				FEED0AAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift */,
+			);
+			path = Devices;
+			sourceTree = "<group>";
+		};
 		FEED0000000000000000C001 /* Feeds */ = {
 			isa = PBXGroup;
 			children = (
+				FEED0A1A6C63205667E981F7 /* FeedsMarkerTimes.swift */,
 				DF22BB1B2F16743C007C2090 /* ReelsView.swift */,
 				FEED0AA6FE0964EF318EACE5 /* MacFeedsKeyboard.swift */,
 				FEED0A33FA3E5C8BF71061BA /* ReelItemView+Playback.swift */,
@@ -856,6 +1170,7 @@
 		DF675E612F2A46A1004CA019 /* Home */ = {
 			isa = PBXGroup;
 			children = (
+				FEED0A9D291CE67B113A4A40 /* HomeRowStore.swift */,
 				DF675E5D2F2A46A1004CA019 /* HomeRowView.swift */,
 				DF675E5E2F2A46A1004CA019 /* HomeSceneCardView.swift */,
 				DF675E5F2F2A46A1004CA019 /* HomeStatisticsRowView.swift */,
@@ -1210,6 +1525,61 @@
 				DEE9111C0000000000000002 /* StashyDeepLink.swift in Sources */,
 				DF22BB272F167CDC007C2090 /* ImageCacheManager.swift in Sources */,
 				08FB77A1FE84155DC02AAC07 /* StashDBViewModel.swift in Sources */,
+				FEED0B7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */,
+				FEED0B9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */,
+				FEED0B2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */,
+				FEED0BCC744C079DE828C993 /* StashDBViewModel+HomeRows.swift in Sources */,
+				FEED0B80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift in Sources */,
+				FEED0B65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift in Sources */,
+				FEED0BC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift in Sources */,
+				FEED0BDE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift in Sources */,
+				FEED0BA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift in Sources */,
+				FEED0B191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift in Sources */,
+				FEED0BF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift in Sources */,
+				FEED0B3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift in Sources */,
+				FEED0B5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift in Sources */,
+				FEED0BF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift in Sources */,
+				FEED0B796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift in Sources */,
+				FEED0B750821A4217EEA11FB /* StashDBViewModel+Studios.swift in Sources */,
+				FEED0B7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift in Sources */,
+				FEED0BE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift in Sources */,
+				FEED0B5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift in Sources */,
+				FEED0B75799FD04C319DB32B /* StashDBViewModel+Images.swift in Sources */,
+				FEED0B8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift in Sources */,
+				FEED0BD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift in Sources */,
+				FEED0B767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift in Sources */,
+				FEED0B1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift in Sources */,
+				FEED0B3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift in Sources */,
+				FEED0B4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift in Sources */,
+				FEED0BB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift in Sources */,
+				FEED0B06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift in Sources */,
+				FEED0BC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift in Sources */,
+				FEED0B9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift in Sources */,
+				FEED0B021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift in Sources */,
+				FEED0B00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift in Sources */,
+				FEED0BD915DDB8CA3A55CF9D /* AppColors.swift in Sources */,
+				FEED0BAE669D7653581E3016 /* NetworkError.swift in Sources */,
+				FEED0B0A837BED99C409EA0D /* ServerModels.swift in Sources */,
+				FEED0B912328F0B7E283E4AE /* MutationResponses.swift in Sources */,
+				FEED0B5DB57EBE0407C2ABBD /* SceneModels.swift in Sources */,
+				FEED0BCBE1C58A4984113753 /* MarkerModels.swift in Sources */,
+				FEED0B4A1DEBF26655EDFB74 /* PerformerModels.swift in Sources */,
+				FEED0B4CF9F8A7052F7CB9B7 /* StudioModels.swift in Sources */,
+				FEED0B54B0939456F02CB348 /* TagModels.swift in Sources */,
+				FEED0BDAD1376CC383469FC6 /* GroupModels.swift in Sources */,
+				FEED0B1241035720BDFF208E /* GalleryModels.swift in Sources */,
+				FEED0B4F5DDC41A1DA9643EC /* ImageModels.swift in Sources */,
+				FEED0B9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */,
+				FEED0B1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */,
+				FEED0BD951D843A8C8178C70 /* DownloadModels.swift in Sources */,
+				FEED0BE174D572D0D49882E0 /* DownloadManager.swift in Sources */,
+				FEED0BA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */,
+				FEED0B0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */,
+				FEED0BE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift in Sources */,
+				FEED0BEA0849E7104FF3CF30 /* HandyManager.swift in Sources */,
+				FEED0BAA1D81B14DD6C161FD /* ButtplugManager.swift in Sources */,
+				FEED0BAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift in Sources */,
+				FEED0B744F88C964F5AD9F69 /* Funscript.swift in Sources */,
 				37D092D62F8980B400DB7A08 /* MarkersView.swift in Sources */,
 				DF90B7662F1B72E5003ED852 /* UniversalSearchView.swift in Sources */,
 				DF22BB3A2F1832E8007C2090 /* PerformersView.swift in Sources */,
@@ -1320,6 +1690,61 @@
 				FDFEA639517B4DF2B8490448 /* App.swift in Sources */,
 				AAB8EA012D744BBCB254F7D6 /* MainTabView.swift in Sources */,
 				4641A386019F4F5F81B587A8 /* StashDBViewModel.swift in Sources */,
+				FEED0C7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */,
+				FEED0C9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */,
+				FEED0C2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */,
+				FEED0CCC744C079DE828C993 /* StashDBViewModel+HomeRows.swift in Sources */,
+				FEED0C80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift in Sources */,
+				FEED0C65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift in Sources */,
+				FEED0CC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift in Sources */,
+				FEED0CDE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift in Sources */,
+				FEED0CA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift in Sources */,
+				FEED0C191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift in Sources */,
+				FEED0CF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift in Sources */,
+				FEED0C3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift in Sources */,
+				FEED0C5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift in Sources */,
+				FEED0CF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift in Sources */,
+				FEED0C796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift in Sources */,
+				FEED0C750821A4217EEA11FB /* StashDBViewModel+Studios.swift in Sources */,
+				FEED0C7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift in Sources */,
+				FEED0CE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift in Sources */,
+				FEED0C5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift in Sources */,
+				FEED0C75799FD04C319DB32B /* StashDBViewModel+Images.swift in Sources */,
+				FEED0C8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift in Sources */,
+				FEED0CD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift in Sources */,
+				FEED0C767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift in Sources */,
+				FEED0C1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift in Sources */,
+				FEED0C3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift in Sources */,
+				FEED0C4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift in Sources */,
+				FEED0CB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift in Sources */,
+				FEED0C06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift in Sources */,
+				FEED0CC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift in Sources */,
+				FEED0C9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift in Sources */,
+				FEED0C021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift in Sources */,
+				FEED0C00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift in Sources */,
+				FEED0CD915DDB8CA3A55CF9D /* AppColors.swift in Sources */,
+				FEED0CAE669D7653581E3016 /* NetworkError.swift in Sources */,
+				FEED0C0A837BED99C409EA0D /* ServerModels.swift in Sources */,
+				FEED0C912328F0B7E283E4AE /* MutationResponses.swift in Sources */,
+				FEED0C5DB57EBE0407C2ABBD /* SceneModels.swift in Sources */,
+				FEED0CCBE1C58A4984113753 /* MarkerModels.swift in Sources */,
+				FEED0C4A1DEBF26655EDFB74 /* PerformerModels.swift in Sources */,
+				FEED0C4CF9F8A7052F7CB9B7 /* StudioModels.swift in Sources */,
+				FEED0C54B0939456F02CB348 /* TagModels.swift in Sources */,
+				FEED0CDAD1376CC383469FC6 /* GroupModels.swift in Sources */,
+				FEED0C1241035720BDFF208E /* GalleryModels.swift in Sources */,
+				FEED0C4F5DDC41A1DA9643EC /* ImageModels.swift in Sources */,
+				FEED0C9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */,
+				FEED0C1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */,
+				FEED0CD951D843A8C8178C70 /* DownloadModels.swift in Sources */,
+				FEED0CE174D572D0D49882E0 /* DownloadManager.swift in Sources */,
+				FEED0CA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */,
+				FEED0C0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */,
+				FEED0CE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift in Sources */,
+				FEED0CEA0849E7104FF3CF30 /* HandyManager.swift in Sources */,
+				FEED0CAA1D81B14DD6C161FD /* ButtplugManager.swift in Sources */,
+				FEED0CAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift in Sources */,
+				FEED0C744F88C964F5AD9F69 /* Funscript.swift in Sources */,
 				91CF530080674BF98FF154C4 /* SceneCardView.swift in Sources */,
 				C7F3A10700000000000000E7 /* StudioLogoStore.swift in Sources */,
 				5B0100661A854DEDA5E55778 /* CatalogsView.swift in Sources */,
@@ -1460,6 +1885,61 @@
 				DEE9111C0000000000000003 /* StashyDeepLink.swift in Sources */,
 				MAC00000000000000000003B /* ImageCacheManager.swift in Sources */,
 				MAC00000000000000000003C /* StashDBViewModel.swift in Sources */,
+				FEED0D7E1F29D4CE8A1740C9 /* StashDBViewModel+FilterPickers.swift in Sources */,
+				FEED0D9B8967D729855711D0 /* StashDBViewModel+SavedFilters.swift in Sources */,
+				FEED0D2A1E6D44E30E0B9D65 /* StashDBViewModel+Connection.swift in Sources */,
+				FEED0DCC744C079DE828C993 /* StashDBViewModel+HomeRows.swift in Sources */,
+				FEED0D80B5FFB32486C3ECE2 /* StashDBViewModel+FeedPaging.swift in Sources */,
+				FEED0D65C88B904535BEBE25 /* StashDBViewModel+SortOptions.swift in Sources */,
+				FEED0DC4972934B3BAEADB1C /* StashDBViewModel+FeedSnapshots.swift in Sources */,
+				FEED0DDE2BD4D700B28FDB55 /* StashDBViewModel+DetailScenes.swift in Sources */,
+				FEED0DA522BDA7DDFFE77A5F /* StashDBViewModel+ListUpdates.swift in Sources */,
+				FEED0D191C0E0F32CBD1F4AB /* StashDBViewModel+Scenes.swift in Sources */,
+				FEED0DF67F543E8EE95C6790 /* StashDBViewModel+Clips.swift in Sources */,
+				FEED0D3D787333AE5FFC57F1 /* StashDBViewModel+Markers.swift in Sources */,
+				FEED0D5481E66F91091798F0 /* StashDBViewModel+DetailGalleries.swift in Sources */,
+				FEED0DF85F69889BFE3FA52F /* StashDBViewModel+DetailLinkedLists.swift in Sources */,
+				FEED0D796A1E4AAFAFB3CE1C /* StashDBViewModel+Performers.swift in Sources */,
+				FEED0D750821A4217EEA11FB /* StashDBViewModel+Studios.swift in Sources */,
+				FEED0D7A6D3ABEDB3814ADB3 /* StashDBViewModel+Tags.swift in Sources */,
+				FEED0DE0DC66B54DD164E34D /* StashDBViewModel+Groups.swift in Sources */,
+				FEED0D5A40C759ADF1A788B7 /* StashDBViewModel+Galleries.swift in Sources */,
+				FEED0D75799FD04C319DB32B /* StashDBViewModel+Images.swift in Sources */,
+				FEED0D8CFDA307E3E82FFB77 /* StashDBViewModel+PlaybackProgress.swift in Sources */,
+				FEED0DD8947C1F5875F5F052 /* StashDBViewModel+Requests.swift in Sources */,
+				FEED0D767CC5A56B9A354AAB /* StashDBViewModel+ServerTasks.swift in Sources */,
+				FEED0D1D9E5CF2A2C68B9677 /* StashDBViewModel+EditTags.swift in Sources */,
+				FEED0D3DDBCBA17E57D80A87 /* StashDBViewModel+EditScenes.swift in Sources */,
+				FEED0D4E97BF03F926A93BDC /* StashDBViewModel+EditImages.swift in Sources */,
+				FEED0DB4DB287118950377E3 /* StashDBViewModel+EditCreate.swift in Sources */,
+				FEED0D06EC43966AFB8DDE49 /* StashDBViewModel+EditPerformersStudios.swift in Sources */,
+				FEED0DC6B154B5FB42664749 /* StashDBViewModel+EditGroups.swift in Sources */,
+				FEED0D9C53935518AA4CB972 /* StashDBViewModel+EditGalleries.swift in Sources */,
+				FEED0D021A5211EA6C9A7B6C /* StashDBViewModel+Deletion.swift in Sources */,
+				FEED0D00C53F08FCFFC60BA9 /* StashDBViewModel+Search.swift in Sources */,
+				FEED0DD915DDB8CA3A55CF9D /* AppColors.swift in Sources */,
+				FEED0DAE669D7653581E3016 /* NetworkError.swift in Sources */,
+				FEED0D0A837BED99C409EA0D /* ServerModels.swift in Sources */,
+				FEED0D912328F0B7E283E4AE /* MutationResponses.swift in Sources */,
+				FEED0D5DB57EBE0407C2ABBD /* SceneModels.swift in Sources */,
+				FEED0DCBE1C58A4984113753 /* MarkerModels.swift in Sources */,
+				FEED0D4A1DEBF26655EDFB74 /* PerformerModels.swift in Sources */,
+				FEED0D4CF9F8A7052F7CB9B7 /* StudioModels.swift in Sources */,
+				FEED0D54B0939456F02CB348 /* TagModels.swift in Sources */,
+				FEED0DDAD1376CC383469FC6 /* GroupModels.swift in Sources */,
+				FEED0D1241035720BDFF208E /* GalleryModels.swift in Sources */,
+				FEED0D4F5DDC41A1DA9643EC /* ImageModels.swift in Sources */,
+				FEED0D9D291CE67B113A4A40 /* HomeRowStore.swift in Sources */,
+				FEED0D1A6C63205667E981F7 /* FeedsMarkerTimes.swift in Sources */,
+				FEED0DD951D843A8C8178C70 /* DownloadModels.swift in Sources */,
+				FEED0DE174D572D0D49882E0 /* DownloadManager.swift in Sources */,
+				FEED0DA6680742EBB5961267 /* DownloadManager+Scenes.swift in Sources */,
+				FEED0D0256E03F2DB4E45DA1 /* DownloadManager+Galleries.swift in Sources */,
+				FEED0DE9502CF7D5DDBEA1F2 /* DownloadManager+Session.swift in Sources */,
+				FEED0DEA0849E7104FF3CF30 /* HandyManager.swift in Sources */,
+				FEED0DAA1D81B14DD6C161FD /* ButtplugManager.swift in Sources */,
+				FEED0DAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift in Sources */,
+				FEED0D744F88C964F5AD9F69 /* Funscript.swift in Sources */,
 				MAC00000000000000000003D /* MarkersView.swift in Sources */,
 				MAC00000000000000000003E /* UniversalSearchView.swift in Sources */,
 				MAC00000000000000000003F /* PerformersView.swift in Sources */,

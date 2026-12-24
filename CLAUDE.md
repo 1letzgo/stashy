@@ -51,11 +51,11 @@ iOS: no test target is wired into the Xcode project. `stashyTests/` (Swift Testi
 - `GraphQLClient` — actor-based GraphQL client (async/await + completion APIs)
 - `ImageCacheManager` — dual-tier image cache (memory + disk, server-scoped)
 - `stashy/Managers/`: `SecurityManager` (passcode/biometric lock), `SessionTimelineLoader`, `OCountHeatmapLoader`, `StashyPlusManager` (entitlements), `AppIconManager`, `LoginAuthHelper`, `StashSyncManager` (+ `StashVideoSyncManager`), `VideoAnalysisManager`, `SubtitleController`
-- Nested in `StashDBViewModel.swift`: `DownloadManager`, `HandyManager`, `ButtplugManager`, `LoveSpouseManager`; `StoreManager` lives in `Settings/SettingsView.swift`
+- Own folders: `stashy/Downloads/` (`DownloadManager`), `stashy/Devices/` (`HandyManager`, `ButtplugManager`, `LoveSpouseManager`, `Funscript`); `StoreManager` lives in `Settings/SettingsView.swift`
 
 **Navigation**: `NavigationCoordinator` is an `@EnvironmentObject` passed app-wide. Handles tab selection, deep links, navigation-stack resets (UUID-based `.id()` modifiers), cross-tab jumps (scene → performer), and remote injection of filter/sort state.
 
-**Main ViewModel**: `StashDBViewModel` (~14k lines, `@MainActor`) is the app's data hub — server status (staggered init: Filters → Statistics → Ready), statistics, saved filters, scene metadata, O-counter with optimistic updates, plus the nested managers above. Its nested enums (`FilterMode`, `SceneSortOption`, `PerformerSortOption`, `SavedFilter`, …) are referenced throughout the UI layer, so it is a de-facto shared namespace, not just a view model.
+**Main ViewModel**: `StashDBViewModel` (`stashy/ViewModel/`: the state in `StashDBViewModel.swift`, everything else by topic in `StashDBViewModel+<Topic>.swift` extensions, `@MainActor`) is the app's data hub — server status (staggered init: Filters → Statistics → Ready), statistics, saved filters, scene metadata, O-counter with optimistic updates, the managers above are separate. Its nested enums (`FilterMode`, `SceneSortOption`, `PerformerSortOption`, `SavedFilter`, …) are referenced throughout the UI layer, so it is a de-facto shared namespace, not just a view model.
 
 **There are no per-domain ViewModels.** Screens either instantiate their own `StashDBViewModel` (e.g. `CatalogsView` keeps one warm for all catalog sub-tabs) or use a filter/sort controller (below).
 
@@ -151,7 +151,7 @@ The `stashy` target uses classic Xcode groups — update `project.pbxproj` in 4 
 3. Put the fetch in the relevant Repository when one exists
 
 ### Supporting a New Content Type
-1. Codable model (models mostly live in `StashDBViewModel.swift` / `SharedUtilities.swift`)
+1. Codable model (models live in `stashy/Models/`, some in `SharedUtilities.swift`)
 2. Repository in `stashy/Repositories/`
 3. View in `stashy/`, plus a `DetailLinked*FilterModel` if it needs filter/sort
 4. `AppTab` / `CatalogsTab` entry in `TabManager.swift` / `CatalogsView.swift` if it needs a tab
