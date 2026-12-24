@@ -29,7 +29,7 @@ struct ReelsViewBody: View {
     }
 
     @State var didConsumeDeepLink = false
-    /// Deep-link already applied `applySettings` for the new mode; `onChange(reelsMode)` must
+    /// Deep-link already applied `applyFeed` for the new mode; `onChange(reelsMode)` must
     /// not restore the previous Clips session (live chips / default o-counter filter).
     @State var skipNextReelsModeSessionRestore = false
     @State var selectedSortOption: StashDBViewModel.SceneSortOption = StashDBViewModel.SceneSortOption(rawValue: TabManager.shared.getReelsDefaultSort(for: .scenes) ?? "") ?? .random
@@ -76,12 +76,6 @@ struct ReelsViewBody: View {
     @State var reelsSceneLiveChips = SceneLiveChipRowState()
     @State var reelsMarkerLiveChips = SceneLiveChipRowState()
     @State var reelsPreviewLiveChips = SceneLiveChipRowState()
-    @State var reelsStudioPickerOptions: [Studio] = []
-    @State var reelsStudioPickerLoading = false
-    @State var reelsTagPickerOptions: [Tag] = []
-    @State var reelsTagPickerLoading = false
-    @State var reelsGroupPickerOptions: [StashGroup] = []
-    @State var reelsGroupPickerLoading = false
     @State var reelsSceneLivePresets: [SceneLiveFilterPreset] = SceneLiveFilterPresetStore.loadPresets()
     @State var reelsScenePresetNameInput = ""
     @State var showReelsSceneSaveAsAlert = false

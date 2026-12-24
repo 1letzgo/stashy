@@ -152,30 +152,21 @@ extension ReelsViewBody {
             return
         }
         if tabId == AppTab.reels.rawValue {
-            switch reelsMode {
-            case .scenes:
-                let defaultId = TabManager.shared.getDefaultFilterId(for: .reels)
-                let newFilter = defaultId != nil ? viewModel.savedFilters[defaultId!] : nil
-                applySettings(sortBy: selectedSortOption, sceneFilter: newFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-            case .markers:
-                let defaultId = TabManager.shared.getDefaultMarkerFilterId(for: .reels)
-                let newFilter = defaultId != nil ? viewModel.savedFilters[defaultId!] : nil
-                applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: newFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-            case .clips:
-                let defaultId = TabManager.shared.getDefaultClipFilterId(for: .reels)
-                let newFilter = defaultId != nil ? viewModel.savedFilters[defaultId!] : nil
-                reelsClipImageFilters.selectedFilter = newFilter
-                applySettings(clipSortBy: reelsClipImageFilters.selectedSortOption, clipFilter: newFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-            case .previews:
-                let defaultId = TabManager.shared.getDefaultPreviewFilterId(for: .reels)
-                let newFilter = defaultId != nil ? viewModel.savedFilters[defaultId!] : nil
-                selectedPreviewFilter = newFilter
-                applySettings(previewSortBy: StashDBViewModel.SceneSortOption(rawValue: TabManager.shared.getReelsDefaultSort(for: .previews) ?? "") ?? selectedSortOption, previewFilter: newFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-            case .pics:
-                break
+            if reelsMode != .pics {
+                applyDefaultFilter(defaultSavedFilterId(for: reelsMode).flatMap { viewModel.savedFilters[$0] })
             }
             reelsSyncFilterSheetPresetAndLiveChips(savedFilters: viewModel.savedFilters)
         }
+    }
+
+    /// Loads the active feed (not Pics) with the default filter from Settings.
+    private func applyDefaultFilter(_ filter: StashDBViewModel.SavedFilter?) {
+        // Clips and Previews take the filter over first: the feed then keeps its position, and
+        // none at all clears it. Scenes and Markers start a new timeline and keep theirs.
+        if reelsMode == .clips || reelsMode == .previews {
+            setSelectedSavedFilter(filter, for: reelsMode)
+        }
+        applyFeed(sortRaw: reelsMode == .previews ? defaultSortRaw(for: .previews) : nil, filter: filter)
     }
 
     func handleSavedFiltersChanged(_ newValue: [String: StashDBViewModel.SavedFilter]) {
@@ -186,25 +177,8 @@ extension ReelsViewBody {
             return
         }
 
-        let isCurrentlyEmpty: Bool = {
-            switch reelsMode {
-            case .scenes: return viewModel.scenes.isEmpty
-            case .markers: return viewModel.sceneMarkers.isEmpty
-            case .clips: return viewModel.clips.isEmpty
-            case .previews: return viewModel.previews.isEmpty
-            case .pics: return false
-            }
-        }()
-
-        let noSavedSceneStyleFilter: Bool = {
-            switch reelsMode {
-            case .clips: return reelsClipImageFilters.selectedFilter == nil
-            case .scenes: return selectedFilter == nil
-            case .markers: return selectedMarkerFilter == nil
-            case .previews: return selectedPreviewFilter == nil
-            case .pics: return reelsPicsFilters.selectedFilter == nil
-            }
-        }()
+        let isCurrentlyEmpty = isFetchedListEmpty(for: reelsMode)
+        let noSavedSceneStyleFilter = selectedSavedFilter(for: reelsMode) == nil
         let noLiveChipCriteria: Bool = {
             switch reelsMode {
             case .clips:
@@ -222,60 +196,27 @@ extension ReelsViewBody {
         let noCriteriaSet = noSavedSceneStyleFilter && noLiveChipCriteria && selectedPerformer == nil && selectedTags.isEmpty && selectedStudio == nil
 
         if noCriteriaSet && !newValue.isEmpty {
-            let defaultId: String? = {
-                switch reelsMode {
-                case .scenes: return TabManager.shared.getDefaultFilterId(for: .reels)
-                case .markers: return TabManager.shared.getDefaultMarkerFilterId(for: .reels)
-                case .clips: return TabManager.shared.getDefaultClipFilterId(for: .reels)
-                case .previews: return TabManager.shared.getDefaultPreviewFilterId(for: .reels)
-                case .pics: return TabManager.shared.getDefaultFilterId(for: .images)
-                }
-            }()
+            let defaultId = defaultSavedFilterId(for: reelsMode)
 
             // Only kick an automatic fetch when the timeline is still empty (cold start). If the user is
             // already browsing with "no saved filter", a later `fetchSavedFilters` (e.g. opening the sheet)
             // must not inject the default filter and reset the feed.
             if isCurrentlyEmpty {
                 if let defId = defaultId, let filter = newValue[defId] {
-                    switch reelsMode {
-                    case .scenes:
-                        applySettings(sortBy: selectedSortOption, sceneFilter: filter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-                    case .markers:
-                        applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: filter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-                    case .clips:
-                        reelsClipImageFilters.selectedFilter = filter
-                        applySettings(clipSortBy: reelsClipImageFilters.selectedSortOption, clipFilter: filter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-                    case .previews:
-                        selectedPreviewFilter = filter
-                        applySettings(previewSortBy: StashDBViewModel.SceneSortOption(rawValue: TabManager.shared.getReelsDefaultSort(for: .previews) ?? "") ?? selectedSortOption, previewFilter: filter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-                    case .pics:
+                    if reelsMode == .pics {
                         reelsPicsFilters.selectedFilter = filter
                         saveSessionState(for: .pics)
                         reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
+                    } else {
+                        applyDefaultFilter(filter)
                     }
                 } else {
-                    let currentModeType = reelsMode.toModeType
-                    let savedSortStr = TabManager.shared.getReelsDefaultSort(for: currentModeType)
-
-                    switch reelsMode {
-                    case .scenes:
-                        let savedSort = StashDBViewModel.SceneSortOption(rawValue: savedSortStr ?? "") ?? .random
-                        applySettings(sortBy: savedSort, sceneFilter: nil, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearSceneFilter: true)
-                    case .markers:
-                        let savedSort = StashDBViewModel.SceneMarkerSortOption(rawValue: savedSortStr ?? "") ?? .random
-                        applySettings(markerSortBy: savedSort, markerFilter: nil, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearMarkerFilter: true)
-                    case .clips:
-                        let savedSort = StashDBViewModel.ImageSortOption(rawValue: savedSortStr ?? "") ?? .random
-                        applySettings(clipSortBy: savedSort, clipFilter: nil, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearClipFilter: true)
-                    case .previews:
-                        let savedSort = StashDBViewModel.SceneSortOption(rawValue: savedSortStr ?? "") ?? .random
-                        applySettings(previewSortBy: savedSort, previewFilter: nil, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearPreviewFilter: true)
-                    case .pics:
-                        if let savedSort = StashDBViewModel.ImageSortOption(rawValue: savedSortStr ?? "") {
-                            reelsPicsFilters.selectedSortOption = savedSort
-                        }
+                    if reelsMode == .pics {
+                        if let sortRaw = defaultSortRaw(for: .pics) { setSelectedSort(raw: sortRaw, for: .pics) }
                         reelsPicsFilters.selectedFilter = nil
                         saveSessionState(for: .pics)
+                    } else {
+                        applyFeed(sortRaw: defaultSortRaw(for: reelsMode) ?? Self.randomSortRaw, clearFilter: true)
                     }
                 }
                 reelsSyncFilterSheetPresetAndLiveChips(savedFilters: newValue)
@@ -428,7 +369,7 @@ extension ReelsViewBody {
             reelsClipImageFilters.clearLiveChipsOnly()
             reelsClipImageFilters.selectedFilter = clipFilter
             reelsClipImageFilters.syncLiveChipsFromSelectedFilter(viewModel: viewModel)
-            applySettings(clipSortBy: sort, clipFilter: clipFilter, mode: .clips)
+            applyFeed(.clips, sortRaw: sort.rawValue, filter: clipFilter, criteria: FeedCriteria())
             reelsSyncFilterSheetPresetAndLiveChips(savedFilters: viewModel.savedFilters)
             isInitialized = true
             return true
@@ -449,7 +390,7 @@ extension ReelsViewBody {
             } else if let raw = channelFilter.filterDict {
                 reelsMapLiveFragmentToActiveChips(raw)
             }
-            applySettings(sortBy: sort, sceneFilter: channelFilter, mode: .scenes)
+            applyFeed(.scenes, sortRaw: sort.rawValue, filter: channelFilter, criteria: FeedCriteria())
             reelsSyncFilterSheetPresetAndLiveChips(savedFilters: viewModel.savedFilters)
             isInitialized = true
             return true
@@ -474,35 +415,19 @@ extension ReelsViewBody {
             // A handed performer / tag / studio stands alone: the Settings default filter would
             // narrow it further and hide that performer's videos. Without one, the default applies.
             let handedCriterion = initialPerformer != nil || !initialTags.isEmpty || initialStudio != nil
-            switch targetMode {
-            case .scenes:
-                let savedSortStr = TabManager.shared.getReelsDefaultSort(for: .scenes)
-                let savedSort = StashDBViewModel.SceneSortOption(rawValue: savedSortStr ?? "") ?? .random
-                let f = handedCriterion ? nil : TabManager.shared.getDefaultFilterId(for: .reels).flatMap { viewModel.savedFilters[$0] }
-                selectedFilter = f
-                applySettings(sortBy: savedSort, sceneFilter: f, performer: initialPerformer, tags: initialTags, studio: initialStudio, mode: .scenes, clearSceneFilter: f == nil)
-            case .markers:
-                let savedSortStr = TabManager.shared.getReelsDefaultSort(for: .markers)
-                let savedSort = StashDBViewModel.SceneMarkerSortOption(rawValue: savedSortStr ?? "") ?? .random
-                let f = handedCriterion ? nil : TabManager.shared.getDefaultMarkerFilterId(for: .reels).flatMap { viewModel.savedFilters[$0] }
-                selectedMarkerFilter = f
-                applySettings(markerSortBy: savedSort, markerFilter: f, performer: initialPerformer, tags: initialTags, studio: initialStudio, mode: .markers, clearMarkerFilter: f == nil)
-            case .previews:
-                let savedSortStr = TabManager.shared.getReelsDefaultSort(for: .previews)
-                let savedSort = StashDBViewModel.SceneSortOption(rawValue: savedSortStr ?? "") ?? .random
-                let f = handedCriterion ? nil : TabManager.shared.getDefaultPreviewFilterId(for: .reels).flatMap { viewModel.savedFilters[$0] }
-                selectedPreviewFilter = f
-                applySettings(previewSortBy: savedSort, previewFilter: f, performer: initialPerformer, tags: initialTags, studio: initialStudio, mode: .previews, clearPreviewFilter: f == nil)
-            case .clips:
-                let savedSortStr = TabManager.shared.getReelsDefaultSort(for: .clips)
-                let savedSort = StashDBViewModel.ImageSortOption(rawValue: savedSortStr ?? "") ?? .random
-                let f = handedCriterion ? nil : TabManager.shared.getDefaultClipFilterId(for: .reels).flatMap { viewModel.savedFilters[$0] }
-                reelsClipImageFilters.selectedFilter = f
-                applySettings(clipSortBy: savedSort, clipFilter: f, performer: initialPerformer, tags: initialTags, studio: initialStudio, mode: .clips, clearClipFilter: f == nil)
-            case .pics:
+            if targetMode == .pics {
                 applyReelsPicsNavigation(performer: initialPerformer, tags: initialTags, studio: initialStudio)
                 return true
             }
+            let filter = handedCriterion ? nil : defaultSavedFilterId(for: targetMode).flatMap { viewModel.savedFilters[$0] }
+            setSelectedSavedFilter(filter, for: targetMode)
+            applyFeed(
+                targetMode,
+                sortRaw: defaultSortRaw(for: targetMode) ?? Self.randomSortRaw,
+                filter: filter,
+                clearFilter: filter == nil,
+                criteria: FeedCriteria(performer: initialPerformer, tags: initialTags, studio: initialStudio)
+            )
             reelsSyncFilterSheetPresetAndLiveChips(savedFilters: viewModel.savedFilters)
             isInitialized = true
             return true
@@ -641,37 +566,13 @@ extension ReelsViewBody {
         }
 
         // Restore session sort/filter for the current mode (prevents resetting to defaults on tab return)
-        switch reelsMode {
-        case .scenes:
-            if let raw = sessionSortRaw(for: .scenes), let opt = StashDBViewModel.SceneSortOption(rawValue: raw) {
-                selectedSortOption = opt
-            }
-            if let fid = sessionFilterId(for: .scenes) {
-                selectedFilter = viewModel.savedFilters[fid]
-            }
-        case .markers:
-            if let raw = sessionSortRaw(for: .markers), let opt = StashDBViewModel.SceneMarkerSortOption(rawValue: raw) {
-                selectedMarkerSortOption = opt
-            }
-            if let fid = sessionFilterId(for: .markers) {
-                selectedMarkerFilter = viewModel.savedFilters[fid]
-            }
-        case .clips:
-            if let raw = sessionSortRaw(for: .clips), let opt = StashDBViewModel.ImageSortOption(rawValue: raw) {
-                reelsClipImageFilters.selectedSortOption = opt
-            }
-            if let fid = sessionFilterId(for: .clips) {
-                reelsClipImageFilters.selectedFilter = viewModel.savedFilters[fid]
-            }
-        case .previews:
-            if let raw = sessionSortRaw(for: .previews), let opt = StashDBViewModel.SceneSortOption(rawValue: raw) {
-                selectedSortOption = opt
-            }
-            if let fid = sessionFilterId(for: .previews) {
-                selectedPreviewFilter = viewModel.savedFilters[fid]
-            }
-        case .pics:
+        if reelsMode == .pics {
             bootstrapReelsPicsFiltersIfNeeded()
+        } else {
+            if let raw = sessionSortRaw(for: reelsMode) { setSelectedSort(raw: raw, for: reelsMode) }
+            if let id = sessionFilterId(for: reelsMode) {
+                setSelectedSavedFilter(viewModel.savedFilters[id], for: reelsMode)
+            }
         }
         // The restored filter has to reach the sheet's criteria document too — this path set
         // the selection without any sheet sync, so the sheet showed the filter's name with
@@ -684,10 +585,7 @@ extension ReelsViewBody {
             currentVisibleSceneId = nil
             clearSavedPosition(for: reelsMode)
             ReelsSessionRAM.setString(nil, forKey: reelsPlaybackCheckpointKey(for: reelsMode))
-            if let kind = seedKind(for: reelsMode) {
-                viewModel.refreshRandomSeed(for: kind)
-                persistSessionRandomSeed(for: reelsMode)
-            }
+            rerollRandomSeed(for: reelsMode)
         } else {
             // IMPORTANT: Restore sort/filter BEFORE scroll position (Clips Created sorting).
             restorePositionIfAvailable(for: reelsMode, forceIfPrefixMismatch: false)
@@ -705,77 +603,29 @@ extension ReelsViewBody {
             }
         }
 
-        let isCurrentlyEmpty: Bool = {
-                switch reelsMode {
-                case .scenes: return viewModel.scenes.isEmpty
-                case .markers: return viewModel.sceneMarkers.isEmpty
-                case .clips: return viewModel.clips.isEmpty
-                case .previews: return viewModel.previews.isEmpty
-                case .pics: return false
-                }
-            }()
+        let isCurrentlyEmpty = isFetchedListEmpty(for: reelsMode)
 
             if isCurrentlyEmpty && !restartFromTop && !restoredCriterionOverlay {
                 // Priority 2: Try to apply default filter
-                let defaultId: String? = {
-                    switch reelsMode {
-                    case .scenes: return TabManager.shared.getDefaultFilterId(for: .reels)
-                    case .markers: return TabManager.shared.getDefaultMarkerFilterId(for: .reels)
-                    case .clips: return TabManager.shared.getDefaultClipFilterId(for: .reels)
-                    case .previews: return TabManager.shared.getDefaultPreviewFilterId(for: .reels)
-                    case .pics: return TabManager.shared.getDefaultFilterId(for: .images)
-                    }
-                }()
-                    
+                let defaultId = defaultSavedFilterId(for: reelsMode)
+
                 let hasFiltersArrived = !viewModel.savedFilters.isEmpty
                 
                 if defaultId != nil, !hasFiltersArrived {
-                    // Wait for onChange(of: viewModel.savedFilters) to trigger applySettings.
+                    // Wait for onChange(of: viewModel.savedFilters) to trigger applyFeed.
                 } else {
                     // Filters are ready OR no default filter is configured
-                    var initialSceneFilter = selectedFilter
-                    var initialMarkerFilter = selectedMarkerFilter
                     switch reelsMode {
-                    case .scenes:
-                        if initialSceneFilter == nil, let defId = defaultId, !restoredCriterionOverlay {
-                            initialSceneFilter = viewModel.savedFilters[defId]
-                        }
-                    case .markers:
-                        if initialMarkerFilter == nil, let defId = defaultId, !restoredCriterionOverlay {
-                            initialMarkerFilter = viewModel.savedFilters[defId]
-                        }
-                    default:
-                        if initialSceneFilter == nil, let defId = defaultId, !restoredCriterionOverlay {
-                            initialSceneFilter = viewModel.savedFilters[defId]
-                        }
-                    }
-                    
-                    // Load saved sort for current mode
-                    let currentModeType = reelsMode.toModeType
-                    let savedSortStr = TabManager.shared.getReelsDefaultSort(for: currentModeType)
-                    
-                    // Apply based on mode
-                    switch reelsMode {
-                    case .scenes:
-                        let savedSort = StashDBViewModel.SceneSortOption(rawValue: savedSortStr ?? "") ?? .random
-                        selectedSortOption = savedSort
-                        applySettings(sortBy: savedSort, sceneFilter: initialSceneFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-                    case .markers:
-                        let savedSort = StashDBViewModel.SceneMarkerSortOption(rawValue: savedSortStr ?? "") ?? .random
-                        selectedMarkerSortOption = savedSort
-                        applySettings(markerSortBy: savedSort, markerFilter: initialMarkerFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
+                    case .scenes, .markers, .previews:
+                        let sortRaw = defaultSortRaw(for: reelsMode) ?? Self.randomSortRaw
+                        setSelectedSort(raw: sortRaw, for: reelsMode)
+                        let filter = selectedSavedFilter(for: reelsMode) ?? defaultId.flatMap { viewModel.savedFilters[$0] }
+                        // Previews take the default filter over first and keep their position.
+                        if reelsMode == .previews { selectedPreviewFilter = filter }
+                        applyFeed(sortRaw: sortRaw, filter: filter)
                     case .clips:
                         // Fetched via `ensureReelsClipsLoaded()` below (also covers warm remounts).
                         break
-                    case .previews:
-                        let savedSort = StashDBViewModel.SceneSortOption(rawValue: savedSortStr ?? "") ?? .random
-                        selectedSortOption = savedSort
-                        var prevFilter = selectedPreviewFilter
-                        if prevFilter == nil, let defId = defaultId, !restoredCriterionOverlay {
-                            prevFilter = viewModel.savedFilters[defId]
-                        }
-                        selectedPreviewFilter = prevFilter
-                        applySettings(previewSortBy: savedSort, previewFilter: prevFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
                     case .pics:
                         bootstrapReelsPicsFiltersIfNeeded()
                     }
@@ -860,36 +710,11 @@ extension ReelsViewBody {
         // Restore session sort/filter (prefer session over defaults). With a performer / tag /
         // studio handed over from a detail page, no saved filter comes back on a mode switch:
         // the default filter would hide that performer's videos.
-        let criterionOverlay = selectedPerformer != nil || !selectedTags.isEmpty || selectedStudio != nil
-        switch newValue {
-        case .scenes:
-            let sortRaw = sessionSortRaw(for: .scenes) ?? TabManager.shared.getReelsDefaultSort(for: .scenes) ?? ""
-            selectedSortOption = StashDBViewModel.SceneSortOption(rawValue: sortRaw) ?? selectedSortOption
-            let defaultId = TabManager.shared.getDefaultFilterId(for: .reels)
-            let fid = criterionOverlay ? nil : sessionFilterId(for: .scenes) ?? defaultId
-            let f = fid != nil ? viewModel.savedFilters[fid!] : nil
-            selectedFilter = f
-        case .markers:
-            let sortRaw = sessionSortRaw(for: .markers) ?? TabManager.shared.getReelsDefaultSort(for: .markers) ?? ""
-            selectedMarkerSortOption = StashDBViewModel.SceneMarkerSortOption(rawValue: sortRaw) ?? selectedMarkerSortOption
-            let defaultId = TabManager.shared.getDefaultMarkerFilterId(for: .reels)
-            let fid = criterionOverlay ? nil : sessionFilterId(for: .markers) ?? defaultId
-            let f = fid != nil ? viewModel.savedFilters[fid!] : nil
-            selectedMarkerFilter = f
-        case .clips:
-            let sortRaw = sessionSortRaw(for: .clips) ?? TabManager.shared.getReelsDefaultSort(for: .clips) ?? ""
-            reelsClipImageFilters.selectedSortOption = StashDBViewModel.ImageSortOption(rawValue: sortRaw) ?? reelsClipImageFilters.selectedSortOption
-            let defaultId = TabManager.shared.getDefaultClipFilterId(for: .reels)
-            let fid = criterionOverlay ? nil : sessionFilterId(for: .clips) ?? defaultId
-            reelsClipImageFilters.selectedFilter = (fid != nil ? viewModel.savedFilters[fid!] : nil)
-        case .previews:
-            let sortRaw = sessionSortRaw(for: .previews) ?? TabManager.shared.getReelsDefaultSort(for: .previews) ?? ""
-            selectedSortOption = StashDBViewModel.SceneSortOption(rawValue: sortRaw) ?? selectedSortOption
-            let defaultId = TabManager.shared.getDefaultPreviewFilterId(for: .reels)
-            let fid = criterionOverlay ? nil : sessionFilterId(for: .previews) ?? defaultId
-            selectedPreviewFilter = (fid != nil ? viewModel.savedFilters[fid!] : nil)
-        case .pics:
+        let criterionOverlay = hasActiveCriterionOverlay
+        if newValue == .pics {
             bootstrapReelsPicsFiltersIfNeeded()
+        } else {
+            restoreSessionSortAndFilter(for: newValue, withoutFilter: criterionOverlay)
         }
 
         reelsSyncFilterSheetPresetAndLiveChips(for: newValue, savedFilters: viewModel.savedFilters)
@@ -908,18 +733,7 @@ extension ReelsViewBody {
 
         pendingFeedActivation = true
 
-        switch newValue {
-        case .markers:
-            applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: selectedMarkerFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, mode: newValue, clearMarkerFilter: criterionOverlay)
-        case .scenes:
-            applySettings(sortBy: selectedSortOption, sceneFilter: selectedFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, mode: newValue, clearSceneFilter: criterionOverlay)
-        case .clips:
-            applySettings(clipSortBy: reelsClipImageFilters.selectedSortOption, clipFilter: reelsClipImageFilters.selectedFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, mode: newValue, clearClipFilter: criterionOverlay)
-        case .previews:
-            applySettings(previewSortBy: selectedSortOption, previewFilter: selectedPreviewFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, mode: newValue, clearPreviewFilter: criterionOverlay)
-        case .pics:
-            break
-        }
+        applyFeed(newValue, clearFilter: criterionOverlay)
     }
 }
 

@@ -27,101 +27,79 @@ extension ReelsViewBody {
         }
     }
 
-    
-
     func applyPerformerFilter(_ performer: ScenePerformer) {
-        switch reelsMode {
-        case .scenes:
-            applySettings(sortBy: selectedSortOption, sceneFilter: selectedFilter, performer: performer, tags: selectedTags, studio: selectedStudio)
-        case .markers:
-            applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: selectedMarkerFilter, performer: performer, tags: selectedTags, studio: selectedStudio)
-        case .clips:
-            applySettings(clipSortBy: reelsClipImageFilters.selectedSortOption, clipFilter: reelsClipImageFilters.selectedFilter, performer: performer, tags: selectedTags, studio: selectedStudio)
-        case .previews:
-            applySettings(previewSortBy: selectedSortOption, previewFilter: selectedPreviewFilter, performer: performer, tags: selectedTags, studio: selectedStudio)
-        case .pics:
-            selectedPerformer = performer
-            selectedTags = []
-            reelsPicsFilters.liveFilterTagIds = []
-            reelsPicsViewModel.imagePerformerIdFilter = performer.id
+        guard reelsMode == .pics else {
+            var criteria = selectedCriteria
+            criteria.performer = performer
+            applyFeed(criteria: criteria)
+            return
+        }
+        selectedPerformer = performer
+        selectedTags = []
+        reelsPicsFilters.liveFilterTagIds = []
+        reelsPicsViewModel.imagePerformerIdFilter = performer.id
+        reelsPicsFilters.suppressSettingsDefaultFilter = true
+        reelsPicsFilters.selectedFilter = nil
+        reelsPicsFilters.catalogPresetRowSelection = ""
+        reelsPicsViewModel.currentImageFilter = nil
+        reelsPicsApplyHandedCriteria(onTopOf: nil)
+        persistSessionCriteria()
+        reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
+    }
+
+    func applyTagsChange(_ newTags: [Tag]) {
+        guard reelsMode == .pics else {
+            var criteria = selectedCriteria
+            criteria.tags = newTags
+            applyFeed(criteria: criteria)
+            return
+        }
+        selectedTags = newTags
+        reelsPicsFilters.liveFilterTagIds = newTags.map(\.id)
+        if newTags.isEmpty && selectedPerformer == nil && selectedStudio == nil {
+            reelsPicsRestoreDefaultFilterAfterDeepLinkIfNeeded()
+        } else {
             reelsPicsFilters.suppressSettingsDefaultFilter = true
             reelsPicsFilters.selectedFilter = nil
             reelsPicsFilters.catalogPresetRowSelection = ""
             reelsPicsViewModel.currentImageFilter = nil
-            reelsPicsApplyHandedCriteria(onTopOf: nil)
-            persistSessionCriteria()
-            reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
         }
-    }
-
-    func applyTagsChange(_ newTags: [Tag]) {
-        switch reelsMode {
-        case .scenes:
-            applySettings(sortBy: selectedSortOption, sceneFilter: selectedFilter, performer: selectedPerformer, tags: newTags, studio: selectedStudio)
-        case .markers:
-            applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: selectedMarkerFilter, performer: selectedPerformer, tags: newTags, studio: selectedStudio)
-        case .clips:
-            applySettings(clipSortBy: reelsClipImageFilters.selectedSortOption, clipFilter: reelsClipImageFilters.selectedFilter, performer: selectedPerformer, tags: newTags, studio: selectedStudio)
-        case .previews:
-            applySettings(previewSortBy: selectedSortOption, previewFilter: selectedPreviewFilter, performer: selectedPerformer, tags: newTags, studio: selectedStudio)
-        case .pics:
-            selectedTags = newTags
-            reelsPicsFilters.liveFilterTagIds = newTags.map(\.id)
-            if newTags.isEmpty && selectedPerformer == nil && selectedStudio == nil {
-                reelsPicsRestoreDefaultFilterAfterDeepLinkIfNeeded()
-            } else {
-                reelsPicsFilters.suppressSettingsDefaultFilter = true
-                reelsPicsFilters.selectedFilter = nil
-                reelsPicsFilters.catalogPresetRowSelection = ""
-                reelsPicsViewModel.currentImageFilter = nil
-            }
-            reelsPicsApplyHandedCriteria(onTopOf: reelsPicsFilters.selectedFilter)
-            persistSessionCriteria()
-            reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
-        }
+        reelsPicsApplyHandedCriteria(onTopOf: reelsPicsFilters.selectedFilter)
+        persistSessionCriteria()
+        reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
     }
 
     func applyClearPerformerOnly() {
-        switch reelsMode {
-        case .scenes:
-            applySettings(sortBy: selectedSortOption, sceneFilter: selectedFilter, performer: nil, tags: selectedTags, studio: selectedStudio)
-        case .markers:
-            applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: selectedMarkerFilter, performer: nil, tags: selectedTags, studio: selectedStudio)
-        case .clips:
-            applySettings(clipSortBy: reelsClipImageFilters.selectedSortOption, clipFilter: reelsClipImageFilters.selectedFilter, performer: nil, tags: selectedTags, studio: selectedStudio)
-        case .previews:
-            applySettings(previewSortBy: selectedSortOption, previewFilter: selectedPreviewFilter, performer: nil, tags: selectedTags, studio: selectedStudio)
-        case .pics:
-            selectedPerformer = nil
-            reelsPicsViewModel.imagePerformerIdFilter = nil
-            if selectedTags.isEmpty && selectedStudio == nil {
-                reelsPicsRestoreDefaultFilterAfterDeepLinkIfNeeded()
-            }
-            persistSessionCriteria()
-            reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
+        guard reelsMode == .pics else {
+            var criteria = selectedCriteria
+            criteria.performer = nil
+            applyFeed(criteria: criteria)
+            return
         }
+        selectedPerformer = nil
+        reelsPicsViewModel.imagePerformerIdFilter = nil
+        if selectedTags.isEmpty && selectedStudio == nil {
+            reelsPicsRestoreDefaultFilterAfterDeepLinkIfNeeded()
+        }
+        persistSessionCriteria()
+        reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
     }
 
     func applyClearStudioOnly() {
-        switch reelsMode {
-        case .scenes:
-            applySettings(sortBy: selectedSortOption, sceneFilter: selectedFilter, performer: selectedPerformer, tags: selectedTags, studio: nil)
-        case .markers:
-            applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: selectedMarkerFilter, performer: selectedPerformer, tags: selectedTags, studio: nil)
-        case .clips:
-            applySettings(clipSortBy: reelsClipImageFilters.selectedSortOption, clipFilter: reelsClipImageFilters.selectedFilter, performer: selectedPerformer, tags: selectedTags, studio: nil)
-        case .previews:
-            applySettings(previewSortBy: selectedSortOption, previewFilter: selectedPreviewFilter, performer: selectedPerformer, tags: selectedTags, studio: nil)
-        case .pics:
-            selectedStudio = nil
-            reelsPicsFilters.liveFilterStudioIds = []
-            if selectedTags.isEmpty && selectedPerformer == nil {
-                reelsPicsRestoreDefaultFilterAfterDeepLinkIfNeeded()
-            }
-            reelsPicsApplyHandedCriteria(onTopOf: reelsPicsFilters.selectedFilter)
-            persistSessionCriteria()
-            reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
+        guard reelsMode == .pics else {
+            var criteria = selectedCriteria
+            criteria.studio = nil
+            applyFeed(criteria: criteria)
+            return
         }
+        selectedStudio = nil
+        reelsPicsFilters.liveFilterStudioIds = []
+        if selectedTags.isEmpty && selectedPerformer == nil {
+            reelsPicsRestoreDefaultFilterAfterDeepLinkIfNeeded()
+        }
+        reelsPicsApplyHandedCriteria(onTopOf: reelsPicsFilters.selectedFilter)
+        persistSessionCriteria()
+        reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
     }
 
     func reelsFeedKind(for mode: ReelsMode) -> StashDBViewModel.ReelsFeedKind? {
@@ -154,59 +132,46 @@ extension ReelsViewBody {
         return reelsMarkerCriteriaDocument.layered(over: chips.isEmpty ? [:] : ["scene_filter": chips])
     }
 
+    /// The quick chips and edited criteria a feed sends on top of its saved filter.
+    private func feedLiveFilter(for mode: ReelsMode, filter: StashDBViewModel.SavedFilter?) -> [String: Any]? {
+        switch mode {
+        case .scenes: return reelsSceneFeedLive(reelsSceneLiveChips.effectiveLiveFilter(for: filter))
+        case .markers: return reelsMarkerLive(reelsMarkerLiveChips.effectiveLiveFilter(for: filter))
+        case .clips: return reelsClipImageFilters.imageLiveFragmentForFetch()
+        case .previews: return reelsSceneLive(reelsPreviewLiveChips.effectiveLiveFilter(for: filter))
+        case .pics: return nil
+        }
+    }
+
     /// Criteria identity for the given mode — used to skip a page-1 refetch when the VM list is still valid.
     func reelsFeedSignature(for mode: ReelsMode) -> StashDBViewModel.ReelsFeedSignature? {
         guard let kind = reelsFeedKind(for: mode) else { return nil }
+        let sort: (field: String, direction: String)
         switch mode {
         case .scenes:
-            return viewModel.makeReelsFeedSignature(
-                kind: kind,
-                // For You sends "random" to the server, but it is a different list: keyed on its
-                // own name, or switching Random → For You kept the random feed.
-                sortField: selectedSortOption == .forYou ? CatalogQuickSortCatalog.forYouField : selectedSortOption.sortField,
-                direction: selectedSortOption.direction,
-                filterId: selectedFilter?.id,
-                liveFilter: reelsSceneFeedLive(reelsSceneLiveChips.effectiveLiveFilter(for: selectedFilter)),
-                performerId: selectedPerformer?.id,
-                tagIds: selectedTags.map(\.id),
-                studioId: selectedStudio?.id
-            )
-        case .markers:
-            return viewModel.makeReelsFeedSignature(
-                kind: kind,
-                sortField: selectedMarkerSortOption.sortField,
-                direction: selectedMarkerSortOption.direction,
-                filterId: selectedMarkerFilter?.id,
-                liveFilter: reelsMarkerLive(reelsMarkerLiveChips.effectiveLiveFilter(for: selectedMarkerFilter)),
-                performerId: selectedPerformer?.id,
-                tagIds: selectedTags.map(\.id),
-                studioId: selectedStudio?.id
-            )
-        case .clips:
-            return viewModel.makeReelsFeedSignature(
-                kind: kind,
-                sortField: reelsClipImageFilters.selectedSortOption.sortField,
-                direction: reelsClipImageFilters.selectedSortOption.direction,
-                filterId: reelsClipImageFilters.selectedFilter?.id,
-                liveFilter: reelsClipImageFilters.imageLiveFragmentForFetch(),
-                performerId: selectedPerformer?.id,
-                tagIds: selectedTags.map(\.id),
-                studioId: selectedStudio?.id
-            )
+            // For You sends "random" to the server, but it is a different list: keyed on its
+            // own name, or switching Random → For You kept the random feed.
+            sort = (selectedSortOption == .forYou ? CatalogQuickSortCatalog.forYouField : selectedSortOption.sortField, selectedSortOption.direction)
         case .previews:
-            return viewModel.makeReelsFeedSignature(
-                kind: kind,
-                sortField: selectedSortOption.sortField,
-                direction: selectedSortOption.direction,
-                filterId: selectedPreviewFilter?.id,
-                liveFilter: reelsSceneLive(reelsPreviewLiveChips.effectiveLiveFilter(for: selectedPreviewFilter)),
-                performerId: selectedPerformer?.id,
-                tagIds: selectedTags.map(\.id),
-                studioId: selectedStudio?.id
-            )
+            sort = (selectedSortOption.sortField, selectedSortOption.direction)
+        case .markers:
+            sort = (selectedMarkerSortOption.sortField, selectedMarkerSortOption.direction)
+        case .clips:
+            sort = (reelsClipImageFilters.selectedSortOption.sortField, reelsClipImageFilters.selectedSortOption.direction)
         case .pics:
             return nil
         }
+        let filter = selectedSavedFilter(for: mode)
+        return viewModel.makeReelsFeedSignature(
+            kind: kind,
+            sortField: sort.field,
+            direction: sort.direction,
+            filterId: filter?.id,
+            liveFilter: feedLiveFilter(for: mode, filter: filter),
+            performerId: selectedPerformer?.id,
+            tagIds: selectedTags.map(\.id),
+            studioId: selectedStudio?.id
+        )
     }
 
     func isWarmFeed(for mode: ReelsMode) -> Bool {
@@ -309,63 +274,42 @@ extension ReelsViewBody {
         saveSessionState(for: .pics)
     }
 
-    func applySettings(sortBy: StashDBViewModel.SceneSortOption? = nil, markerSortBy: StashDBViewModel.SceneMarkerSortOption? = nil, clipSortBy: StashDBViewModel.ImageSortOption? = nil, previewSortBy: StashDBViewModel.SceneSortOption? = nil, sceneFilter: StashDBViewModel.SavedFilter? = nil, markerFilter: StashDBViewModel.SavedFilter? = nil, clipFilter: StashDBViewModel.SavedFilter? = nil, previewFilter: StashDBViewModel.SavedFilter? = nil, performer: ScenePerformer? = nil, tags: [Tag] = [], studio: SceneStudio? = nil, mode: ReelsMode? = nil, clearClipFilter: Bool = false, clearSceneFilter: Bool = false, clearMarkerFilter: Bool = false, clearPreviewFilter: Bool = false, rerollRandom: Bool = false, sceneLiveRefresh: Bool = false, clipImageLiveRefresh: Bool = false, stripLiveChips: Bool = false) {
-        let priorMode = reelsMode
+    /// Sets sort, saved filter and performer / tag / studio criteria of a feed and loads it.
+    /// Pics is not one of these feeds; it loads through `reelsPicsFilters`.
+    /// - Parameters:
+    ///   - mode: Feed to switch to; nil stays on the active one.
+    ///   - sortRaw: Raw value of the new sort; nil keeps the current one.
+    ///   - filter: New saved filter; nil keeps the current one, unless `clearFilter` is set.
+    ///   - criteria: New performer / tags / studio; nil keeps the current ones.
+    ///   - rerollRandom: Load again even if the list is still valid, Random in a new order.
+    ///   - liveRefresh: The filter sheet changed something: always a new timeline.
+    func applyFeed(
+        _ mode: ReelsMode? = nil,
+        sortRaw: String? = nil,
+        filter: StashDBViewModel.SavedFilter? = nil,
+        clearFilter: Bool = false,
+        criteria: FeedCriteria? = nil,
+        rerollRandom: Bool = false,
+        liveRefresh: Bool = false
+    ) {
         let currentMode = mode ?? reelsMode
-        if let providedMode = mode {
-            reelsMode = providedMode
-        }
-        if let m = mode, m != priorMode {
-            viewModel.clearReelsCriterionFrozenSnapshots()
-        }
+        guard let kind = reelsFeedKind(for: currentMode) else { return }
+        // Read before anything is set: a later read may or may not see the new value.
+        let oldSortRaw = selectedSortRaw(for: currentMode)
+        let newSortRaw = sortRaw ?? oldSortRaw
+        let oldFilter = selectedSavedFilter(for: currentMode)
+        let newFilter = clearFilter ? nil : (filter ?? oldFilter)
+        let hadCriteria = selectedCriteria.isActive
+        let criteria = criteria ?? selectedCriteria
 
-        let resolvedClipFilter: StashDBViewModel.SavedFilter?
-        if clearClipFilter {
-            resolvedClipFilter = nil
-        } else if clipFilter != nil {
-            resolvedClipFilter = clipFilter
-        } else {
-            resolvedClipFilter = reelsClipImageFilters.selectedFilter
-        }
-
-        let resolvedSceneFilterEarly: StashDBViewModel.SavedFilter?
-        if clearSceneFilter {
-            resolvedSceneFilterEarly = nil
-        } else if sceneFilter != nil {
-            resolvedSceneFilterEarly = sceneFilter
-        } else {
-            resolvedSceneFilterEarly = selectedFilter
-        }
-
-        let resolvedMarkerFilterEarly: StashDBViewModel.SavedFilter?
-        if clearMarkerFilter {
-            resolvedMarkerFilterEarly = nil
-        } else if markerFilter != nil {
-            resolvedMarkerFilterEarly = markerFilter
-        } else {
-            resolvedMarkerFilterEarly = selectedMarkerFilter
-        }
-
-        let resolvedPreviewFilterEarly: StashDBViewModel.SavedFilter?
-        if clearPreviewFilter {
-            resolvedPreviewFilterEarly = nil
-        } else if previewFilter != nil {
-            resolvedPreviewFilterEarly = previewFilter
-        } else {
-            resolvedPreviewFilterEarly = selectedPreviewFilter
+        if let mode {
+            let priorMode = reelsMode
+            reelsMode = mode
+            if mode != priorMode { viewModel.clearReelsCriterionFrozenSnapshots() }
         }
 
         // User explicitly changed sort or saved filter → new timeline; drop frozen main feed.
-        let sortMutated =
-            (sortBy != nil && sortBy != selectedSortOption) ||
-            (markerSortBy != nil && markerSortBy != selectedMarkerSortOption) ||
-            (clipSortBy != nil && clipSortBy != reelsClipImageFilters.selectedSortOption) ||
-            (previewSortBy != nil && previewSortBy != selectedSortOption)
-        let sceneSavedFilterMutated = resolvedSceneFilterEarly?.id != selectedFilter?.id
-        let markerSavedFilterMutated = resolvedMarkerFilterEarly?.id != selectedMarkerFilter?.id
-        let clipSavedFilterMutated = resolvedClipFilter?.id != reelsClipImageFilters.selectedFilter?.id
-        let previewSavedFilterMutated = resolvedPreviewFilterEarly?.id != selectedPreviewFilter?.id
-        let timelineMutated = sortMutated || sceneSavedFilterMutated || markerSavedFilterMutated || clipSavedFilterMutated || previewSavedFilterMutated || sceneLiveRefresh || clipImageLiveRefresh
+        let timelineMutated = newSortRaw != oldSortRaw || newFilter?.id != oldFilter?.id || liveRefresh
         if timelineMutated {
             viewModel.clearReelsCriterionFrozenSnapshots()
             // A new sort / filter / criteria set is a new timeline: start at its first item.
@@ -377,49 +321,17 @@ extension ReelsViewBody {
             shouldScrollToTopAfterCriterionChange = true
         }
 
-        let hadCriterionOverlay = selectedPerformer != nil || !selectedTags.isEmpty || selectedStudio != nil
-        let willCriterionOverlay = performer != nil || !tags.isEmpty || studio != nil
-
         var usedFrozenRestore = false
-        if hadCriterionOverlay && !willCriterionOverlay && !timelineMutated {
+        if hadCriteria && !criteria.isActive && !timelineMutated {
             pendingRestoreId = nil
-            switch currentMode {
-            case .clips:
-                if let vid = viewModel.restoreReelsFrozenClipsIfAvailable() {
-                    usedFrozenRestore = true
-                    currentVisibleSceneId = vid
-                }
-            case .scenes:
-                if let vid = viewModel.restoreReelsFrozenScenesIfAvailable() {
-                    usedFrozenRestore = true
-                    currentVisibleSceneId = vid
-                }
-            case .markers:
-                if let vid = viewModel.restoreReelsFrozenMarkersIfAvailable() {
-                    usedFrozenRestore = true
-                    currentVisibleSceneId = vid
-                }
-            case .previews:
-                if let vid = viewModel.restoreReelsFrozenPreviewsIfAvailable() {
-                    usedFrozenRestore = true
-                    currentVisibleSceneId = vid
-                }
-            case .pics: break
+            if let visibleId = restoreFrozenFeed(kind) {
+                usedFrozenRestore = true
+                currentVisibleSceneId = visibleId
             }
         }
 
-        if !hadCriterionOverlay && willCriterionOverlay && !timelineMutated {
-            switch currentMode {
-            case .clips:
-                viewModel.takeReelsFrozenClipsSnapshot(visibleItemId: currentVisibleSceneId)
-            case .scenes:
-                viewModel.takeReelsFrozenScenesSnapshot(visibleItemId: currentVisibleSceneId)
-            case .markers:
-                viewModel.takeReelsFrozenMarkersSnapshot(visibleItemId: currentVisibleSceneId)
-            case .previews:
-                viewModel.takeReelsFrozenPreviewsSnapshot(visibleItemId: currentVisibleSceneId)
-            case .pics: break
-            }
+        if !hadCriteria && criteria.isActive && !timelineMutated {
+            freezeFeed(kind)
             // Entering a criterion overlay (performer/tags/studio) should start at the top of the
             // newly filtered timeline. Keep the old position only in the frozen snapshot.
             pendingRestoreId = nil
@@ -427,82 +339,17 @@ extension ReelsViewBody {
             shouldScrollToTopAfterCriterionChange = true
         }
 
-        // Update local state and handle random re-roll (only when explicitly requested)
-        if let sortBy = sortBy {
-            if rerollRandom && sortBy == .random && selectedSortOption == .random && reelsMode == .scenes {
-                viewModel.refreshRandomSeed(for: .scenes)
-                persistSessionRandomSeed(for: .scenes)
-            }
-            selectedSortOption = sortBy
-            if !usedFrozenRestore { currentVisibleSceneId = nil }
+        // Random re-roll only when explicitly requested.
+        if rerollRandom && newSortRaw == Self.randomSortRaw && oldSortRaw == Self.randomSortRaw {
+            rerollRandomSeed(for: currentMode)
         }
+        if !usedFrozenRestore { currentVisibleSceneId = nil }
 
-        if let markerSortBy = markerSortBy {
-            if rerollRandom && markerSortBy == .random && selectedMarkerSortOption == .random && reelsMode == .markers {
-                viewModel.refreshRandomSeed(for: .markers)
-                persistSessionRandomSeed(for: .markers)
-            }
-            selectedMarkerSortOption = markerSortBy
-            if !usedFrozenRestore { currentVisibleSceneId = nil }
-        }
-
-        if let clipSortBy = clipSortBy {
-            if rerollRandom && clipSortBy == .random && reelsClipImageFilters.selectedSortOption == .random && reelsMode == .clips {
-                viewModel.refreshRandomSeed(for: .images)
-                persistSessionRandomSeed(for: .clips)
-            }
-            reelsClipImageFilters.selectedSortOption = clipSortBy
-            if !usedFrozenRestore { currentVisibleSceneId = nil }
-        }
-
-        if let previewSortBy = previewSortBy {
-            if rerollRandom && previewSortBy == .random && selectedSortOption == .random && reelsMode == .previews {
-                viewModel.refreshRandomSeed(for: .previews)
-                persistSessionRandomSeed(for: .previews)
-            }
-            selectedSortOption = previewSortBy
-            if !usedFrozenRestore { currentVisibleSceneId = nil }
-        }
-
-        reelsClipImageFilters.selectedFilter = resolvedClipFilter
-
-        let resolvedPreviewFilter: StashDBViewModel.SavedFilter?
-        if clearPreviewFilter {
-            resolvedPreviewFilter = nil
-        } else if previewFilter != nil {
-            resolvedPreviewFilter = previewFilter
-        } else {
-            resolvedPreviewFilter = selectedPreviewFilter
-        }
-        selectedPreviewFilter = resolvedPreviewFilter
-
-        selectedFilter = resolvedSceneFilterEarly
-        selectedMarkerFilter = resolvedMarkerFilterEarly
-        selectedPerformer = performer
-        selectedTags = tags
-        selectedStudio = studio
-
-        // Overlay performer/tags/studio only when the user actually set a criterion overlay.
-        // An empty merge used to rewrite `object_filter` via a blank `c` array and drop
-        // `ui_options` — Channel fetches then lost tags that Feeds still applied via chips.
-        let hasCriterionOverlay = performer != nil || !tags.isEmpty || studio != nil
-        let mergedSceneFilter = hasCriterionOverlay
-            ? viewModel.mergeFilterWithCriteria(filter: resolvedSceneFilterEarly, performer: performer, tags: tags, studio: studio, mode: .scenes)
-            : resolvedSceneFilterEarly
-        let mergedMarkerFilter = hasCriterionOverlay
-            ? viewModel.mergeFilterWithCriteria(filter: resolvedMarkerFilterEarly, performer: performer, tags: tags, studio: studio, mode: .sceneMarkers)
-            : resolvedMarkerFilterEarly
-        let mergedClipFilter = hasCriterionOverlay
-            ? viewModel.mergeFilterWithCriteria(filter: resolvedClipFilter, performer: performer, tags: tags, studio: studio, mode: .images)
-            : resolvedClipFilter
-        let mergedPreviewFilter = hasCriterionOverlay
-            ? viewModel.mergeFilterWithCriteria(filter: resolvedPreviewFilter, performer: performer, tags: tags, studio: studio, mode: .scenes)
-            : resolvedPreviewFilter
-        let sceneLiveForScenes = stripLiveChips
-            ? (reelsVerticals ? Self.verticalsCriteria : nil)
-            : reelsSceneFeedLive(reelsSceneLiveChips.effectiveLiveFilter(for: resolvedSceneFilterEarly))
-        let sceneLiveForMarkers = stripLiveChips ? nil : reelsMarkerLive(reelsMarkerLiveChips.effectiveLiveFilter(for: resolvedMarkerFilterEarly))
-        let sceneLiveForPreviews = stripLiveChips ? nil : reelsSceneLive(reelsPreviewLiveChips.effectiveLiveFilter(for: resolvedPreviewFilter))
+        setSelectedSort(raw: newSortRaw, for: currentMode)
+        setSelectedSavedFilter(newFilter, for: currentMode)
+        selectedPerformer = criteria.performer
+        selectedTags = criteria.tags
+        selectedStudio = criteria.studio
 
         if usedFrozenRestore {
             saveSessionState(for: currentMode)
@@ -510,22 +357,16 @@ extension ReelsViewBody {
             return
         }
 
-        if !rerollRandom,
-           let kind = reelsFeedKind(for: currentMode),
-           let signature = reelsFeedSignature(for: currentMode),
-           viewModel.hasWarmReelsFeed(kind, signature: signature) {
+        let signature = reelsFeedSignature(for: currentMode)
+        if !rerollRandom, let signature, viewModel.hasWarmReelsFeed(kind, signature: signature) {
             viewModel.setActiveReelsFeed(kind)
             saveSessionState(for: currentMode)
             activateFeed()
             return
         }
 
-        if let kind = reelsFeedKind(for: currentMode) {
-            viewModel.abandonInactiveReelsFeeds(keeping: kind)
-            if let signature = reelsFeedSignature(for: currentMode) {
-                viewModel.rememberReelsFeedSignature(signature)
-            }
-        }
+        viewModel.abandonInactiveReelsFeeds(keeping: kind)
+        if let signature { viewModel.rememberReelsFeedSignature(signature) }
 
         // A fresh fetch may well bring items whose files exist now.
         unplayableItemIds.removeAll()
@@ -533,26 +374,52 @@ extension ReelsViewBody {
         // New feed session: scene rows get their start position (Random) drawn afresh.
         if currentMode == .scenes { ReelsSceneStartPositions.reset() }
 
-        switch currentMode {
-        case .scenes:
-            viewModel.fetchScenes(sortBy: selectedSortOption, filter: mergedSceneFilter, liveFilter: sceneLiveForScenes, forFeeds: true)
-        case .markers:
-            viewModel.fetchSceneMarkers(sortBy: selectedMarkerSortOption, filter: mergedMarkerFilter, liveFilter: sceneLiveForMarkers)
-        case .clips:
-            viewModel.fetchClips(
-                sortBy: reelsClipImageFilters.selectedSortOption,
-                filter: mergedClipFilter,
-                isInitialLoad: true,
-                liveFilter: stripLiveChips ? [:] : reelsClipImageFilters.imageLiveFragmentForFetch()
-            )
-        case .previews:
-            viewModel.fetchPreviews(sortBy: selectedSortOption, isInitialLoad: true, filter: mergedPreviewFilter, liveFilter: sceneLiveForPreviews)
-        case .pics: break
-        }
-
+        fetchFeed(kind, filter: newFilter, criteria: criteria, liveFilter: feedLiveFilter(for: currentMode, filter: newFilter))
         saveSessionState(for: currentMode)
     }
-    
+
+    /// First page of a feed with its current sort.
+    private func fetchFeed(_ kind: StashDBViewModel.ReelsFeedKind, filter: StashDBViewModel.SavedFilter?, criteria: FeedCriteria, liveFilter: [String: Any]?) {
+        // Overlay performer/tags/studio only when the user actually set a criterion overlay.
+        // An empty merge used to rewrite `object_filter` via a blank `c` array and drop
+        // `ui_options` — Channel fetches then lost tags that Feeds still applied via chips.
+        func merged(_ mode: StashDBViewModel.FilterMode) -> StashDBViewModel.SavedFilter? {
+            guard criteria.isActive else { return filter }
+            return viewModel.mergeFilterWithCriteria(filter: filter, performer: criteria.performer, tags: criteria.tags, studio: criteria.studio, mode: mode)
+        }
+        switch kind {
+        case .scenes:
+            viewModel.fetchScenes(sortBy: selectedSortOption, filter: merged(.scenes), liveFilter: liveFilter, forFeeds: true)
+        case .markers:
+            viewModel.fetchSceneMarkers(sortBy: selectedMarkerSortOption, filter: merged(.sceneMarkers), liveFilter: liveFilter)
+        case .clips:
+            viewModel.fetchClips(sortBy: reelsClipImageFilters.selectedSortOption, filter: merged(.images), isInitialLoad: true, liveFilter: liveFilter)
+        case .previews:
+            viewModel.fetchPreviews(sortBy: selectedSortOption, isInitialLoad: true, filter: merged(.scenes), liveFilter: liveFilter)
+        }
+    }
+
+    /// Keeps the main feed as it is while a performer / tag / studio narrows it.
+    private func freezeFeed(_ kind: StashDBViewModel.ReelsFeedKind) {
+        let visibleId = currentVisibleSceneId
+        switch kind {
+        case .scenes: viewModel.takeReelsFrozenScenesSnapshot(visibleItemId: visibleId)
+        case .markers: viewModel.takeReelsFrozenMarkersSnapshot(visibleItemId: visibleId)
+        case .clips: viewModel.takeReelsFrozenClipsSnapshot(visibleItemId: visibleId)
+        case .previews: viewModel.takeReelsFrozenPreviewsSnapshot(visibleItemId: visibleId)
+        }
+    }
+
+    /// Brings the main feed back; returns the item it was on, nil without a kept feed.
+    private func restoreFrozenFeed(_ kind: StashDBViewModel.ReelsFeedKind) -> String? {
+        switch kind {
+        case .scenes: return viewModel.restoreReelsFrozenScenesIfAvailable()
+        case .markers: return viewModel.restoreReelsFrozenMarkersIfAvailable()
+        case .clips: return viewModel.restoreReelsFrozenClipsIfAvailable()
+        case .previews: return viewModel.restoreReelsFrozenPreviewsIfAvailable()
+        }
+    }
+
     func autoSelectFirstItem(bumpPlay: Bool = true) {
         guard !currentReelItems.isEmpty else { return }
         let currentPrefix = currentVisibleSceneId?.split(separator: "-").first.map(String.init)
@@ -608,38 +475,10 @@ extension ReelsViewBody {
         pendingRestoreId = nil
         currentVisibleSceneId = nil
         switch reelsMode {
-        case .scenes:
-            applySettings(
-                sortBy: selectedSortOption,
-                sceneFilter: selectedFilter,
-                performer: selectedPerformer,
-                tags: selectedTags,
-                studio: selectedStudio,
-                mode: .scenes,
-                rerollRandom: true
-            )
-        case .markers:
-            applySettings(
-                markerSortBy: selectedMarkerSortOption,
-                markerFilter: selectedMarkerFilter,
-                performer: selectedPerformer,
-                tags: selectedTags,
-                studio: selectedStudio,
-                mode: .markers,
-                rerollRandom: true
-            )
+        case .scenes, .markers, .previews:
+            applyFeed(rerollRandom: true)
         case .clips:
             ensureReelsClipsLoaded(rerollRandom: true)
-        case .previews:
-            applySettings(
-                previewSortBy: selectedSortOption,
-                previewFilter: selectedPreviewFilter,
-                performer: selectedPerformer,
-                tags: selectedTags,
-                studio: selectedStudio,
-                mode: .previews,
-                rerollRandom: true
-            )
         case .pics:
             bootstrapReelsPicsFiltersIfNeeded()
             reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
@@ -648,38 +487,26 @@ extension ReelsViewBody {
 
     /// Cold / remount Clips: apply session-or-default sort/filter and fetch.
     func ensureReelsClipsLoaded(rerollRandom: Bool = false) {
-        let sortRaw = sessionSortRaw(for: .clips) ?? TabManager.shared.getReelsDefaultSort(for: .clips) ?? ""
-        let sort = StashDBViewModel.ImageSortOption(rawValue: sortRaw) ?? reelsClipImageFilters.selectedSortOption
-        reelsClipImageFilters.selectedSortOption = sort
-        let fid = sessionFilterId(for: .clips) ?? TabManager.shared.getDefaultClipFilterId(for: .reels)
-        reelsClipImageFilters.selectedFilter = fid.flatMap { viewModel.savedFilters[$0] }
+        restoreSessionSortAndFilter(for: .clips)
         if !rerollRandom, isWarmFeed(for: .clips) {
             activateFeed()
             return
         }
-        applySettings(
-            clipSortBy: sort,
-            clipFilter: reelsClipImageFilters.selectedFilter,
-            performer: selectedPerformer,
-            tags: selectedTags,
-            studio: selectedStudio,
-            mode: .clips,
-            rerollRandom: rerollRandom
-        )
+        applyFeed(.clips, rerollRandom: rerollRandom)
+    }
+
+    /// Sort and saved filter of this session, else the Settings defaults. With a performer / tag /
+    /// studio handed over from a detail page (`withoutFilter`), no saved filter comes back.
+    func restoreSessionSortAndFilter(for mode: ReelsMode, withoutFilter: Bool = false) {
+        if let raw = sessionSortRaw(for: mode) ?? TabManager.shared.getReelsDefaultSort(for: mode.toModeType) {
+            setSelectedSort(raw: raw, for: mode)
+        }
+        let filterId = withoutFilter ? nil : sessionFilterId(for: mode) ?? defaultSavedFilterId(for: mode)
+        setSelectedSavedFilter(filterId.flatMap { viewModel.savedFilters[$0] }, for: mode)
     }
 
     func retryCurrentFeedFetch() {
-        switch reelsMode {
-        case .scenes:
-            applySettings(sortBy: selectedSortOption, sceneFilter: selectedFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-        case .markers:
-            applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: selectedMarkerFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-        case .clips:
-            applySettings(clipSortBy: reelsClipImageFilters.selectedSortOption, clipFilter: reelsClipImageFilters.selectedFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-        case .previews:
-            applySettings(previewSortBy: selectedSortOption, previewFilter: selectedPreviewFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
-        case .pics: break
-        }
+        applyFeed()
     }
 }
 

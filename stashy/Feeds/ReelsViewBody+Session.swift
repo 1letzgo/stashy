@@ -54,10 +54,6 @@ extension ReelsViewBody {
         "reels_session_studio_\(reelsSessionServerID())"
     }
 
-    var hasActiveCriterionOverlay: Bool {
-        selectedPerformer != nil || !selectedTags.isEmpty || selectedStudio != nil
-    }
-
     func persistSessionCriteria() {
         if let performer = selectedPerformer,
            let data = try? JSONEncoder().encode(performer),
@@ -117,39 +113,10 @@ extension ReelsViewBody {
     func saveSessionState(for mode: ReelsMode) {
         persistSessionReelsMode(mode)
 
-        // Sort
-        let sortRaw: String? = {
-            switch mode {
-            case .scenes: return selectedSortOption.rawValue
-            case .markers: return selectedMarkerSortOption.rawValue
-            case .clips: return reelsClipImageFilters.selectedSortOption.rawValue
-            case .previews: return selectedSortOption.rawValue
-            case .pics: return reelsPicsFilters.selectedSortOption.rawValue
-            }
-        }()
-        if let raw = sortRaw {
-            ReelsSessionRAM.setString(raw, forKey: reelsSessionSortKey(for: mode))
-        }
+        ReelsSessionRAM.setString(selectedSortRaw(for: mode), forKey: reelsSessionSortKey(for: mode))
 
-        // Filter
-        let filterId: String? = {
-            switch mode {
-            case .scenes:
-                return selectedFilter?.id
-            case .markers:
-                return selectedMarkerFilter?.id
-            case .clips:
-                return reelsClipImageFilters.selectedFilter?.id
-            case .previews:
-                return selectedPreviewFilter?.id
-            case .pics: return reelsPicsFilters.selectedFilter?.id
-            }
-        }()
-        if let id = filterId, !id.isEmpty {
-            ReelsSessionRAM.setString(id, forKey: reelsSessionFilterKey(for: mode))
-        } else {
-            ReelsSessionRAM.setString(nil, forKey: reelsSessionFilterKey(for: mode))
-        }
+        let filterId = selectedSavedFilter(for: mode)?.id ?? ""
+        ReelsSessionRAM.setString(filterId.isEmpty ? nil : filterId, forKey: reelsSessionFilterKey(for: mode))
 
         persistSessionCriteria()
     }

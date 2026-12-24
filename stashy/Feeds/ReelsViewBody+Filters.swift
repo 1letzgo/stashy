@@ -13,45 +13,10 @@ extension ReelsViewBody {
     /// Re-fetch the active sub-mode with performer/tag overlay and without injecting Settings defaults.
     func syncFeedToCriterionOverlay(rerollRandom: Bool = false) {
         guard hasActiveCriterionOverlay else { return }
-        switch reelsMode {
-        case .scenes:
-            applySettings(
-                sortBy: selectedSortOption,
-                sceneFilter: selectedFilter,
-                performer: selectedPerformer,
-                tags: selectedTags,
-                studio: selectedStudio,
-                rerollRandom: rerollRandom
-            )
-        case .markers:
-            applySettings(
-                markerSortBy: selectedMarkerSortOption,
-                markerFilter: selectedMarkerFilter,
-                performer: selectedPerformer,
-                tags: selectedTags,
-                studio: selectedStudio,
-                rerollRandom: rerollRandom
-            )
-        case .clips:
-            applySettings(
-                clipSortBy: reelsClipImageFilters.selectedSortOption,
-                clipFilter: reelsClipImageFilters.selectedFilter,
-                performer: selectedPerformer,
-                tags: selectedTags,
-                studio: selectedStudio,
-                rerollRandom: rerollRandom
-            )
-        case .previews:
-            applySettings(
-                previewSortBy: selectedSortOption,
-                previewFilter: selectedPreviewFilter,
-                performer: selectedPerformer,
-                tags: selectedTags,
-                studio: selectedStudio,
-                rerollRandom: rerollRandom
-            )
-        case .pics:
+        if reelsMode == .pics {
             applyReelsPicsNavigation(performer: selectedPerformer, tags: selectedTags, studio: selectedStudio)
+        } else {
+            applyFeed(rerollRandom: rerollRandom)
         }
     }
 
@@ -66,56 +31,12 @@ extension ReelsViewBody {
     }
 
     private var reelsLiveChipTargetFilter: StashDBViewModel.SavedFilter? {
-        switch reelsMode {
-        case .scenes: return selectedFilter
-        case .markers: return selectedMarkerFilter
-        case .previews: return selectedPreviewFilter
-        default: return nil
-        }
-    }
-
-    private var reelsActiveSceneStyleSheetPresetSelection: Binding<String> {
-        Binding(
-            get: {
-                switch reelsMode {
-                case .scenes: return reelsSceneLiveSheetPresetSelection
-                case .markers: return reelsMarkerLiveSheetPresetSelection
-                case .previews: return reelsPreviewLiveSheetPresetSelection
-                default: return reelsSceneLiveSheetPresetSelection
-                }
-            },
-            set: { new in
-                switch reelsMode {
-                case .scenes: reelsSceneLiveSheetPresetSelection = new
-                case .markers: reelsMarkerLiveSheetPresetSelection = new
-                case .previews: reelsPreviewLiveSheetPresetSelection = new
-                default: reelsSceneLiveSheetPresetSelection = new
-                }
-            }
-        )
-    }
-
-    private var reelsActiveSheetPresetIdForRead: String {
-        switch reelsMode {
-        case .scenes: return reelsSceneLiveSheetPresetSelection
-        case .markers: return reelsMarkerLiveSheetPresetSelection
-        case .previews: return reelsPreviewLiveSheetPresetSelection
-        default: return reelsSceneLiveSheetPresetSelection
-        }
-    }
-
-    private func reelsSetActiveSheetPresetSelection(_ new: String) {
-        switch reelsMode {
-        case .scenes: reelsSceneLiveSheetPresetSelection = new
-        case .markers: reelsMarkerLiveSheetPresetSelection = new
-        case .previews: reelsPreviewLiveSheetPresetSelection = new
-        default: reelsSceneLiveSheetPresetSelection = new
-        }
+        usesSceneStyleSheet ? selectedSavedFilter(for: reelsMode) : nil
     }
 
     /// Performer / Studio / Tag → Feeds: the feed must show exactly the handed criteria.
     /// Quick chips and advanced criteria left over from the session would silently narrow it —
-    /// the chips were only reset *after* `applySettings` had already fetched, and the criteria
+    /// the chips were only reset *after* `applyFeed` had already fetched, and the criteria
     /// document was never reset at all. Mirrors `applyReelsPicsNavigation`, which already
     /// enters with Filter = None.
     func reelsClearSessionFiltersForDeepLink() {
@@ -140,66 +61,20 @@ extension ReelsViewBody {
     }
 
     func reelsClearActiveLiveChipsOnly() {
-        switch reelsMode {
-        case .scenes: reelsSceneLiveChips.clearChipsOnly()
-        case .markers: reelsMarkerLiveChips.clearChipsOnly()
-        case .previews: reelsPreviewLiveChips.clearChipsOnly()
-        default: reelsSceneLiveChips.clearChipsOnly()
-        }
-    }
-
-    private func reelsLoadStudioPickerOptions() {
-        guard !reelsStudioPickerLoading else { return }
-        reelsStudioPickerLoading = true
-        viewModel.fetchStudiosForLiveFilterPicker(mode: .scenesHasScenes) { list in
-            reelsStudioPickerOptions = list
-            reelsStudioPickerLoading = false
-        }
-    }
-
-    private func reelsLoadTagPickerOptions() {
-        guard !reelsTagPickerLoading else { return }
-        reelsTagPickerLoading = true
-        viewModel.fetchTagsForSceneLiveFilterPicker { list in
-            reelsTagPickerOptions = list
-            reelsTagPickerLoading = false
-        }
-    }
-
-    private func reelsLoadGroupPickerOptions() {
-        guard !reelsGroupPickerLoading else { return }
-        reelsGroupPickerLoading = true
-        viewModel.fetchGroupsForSceneLiveFilterPicker { list in
-            reelsGroupPickerOptions = list
-            reelsGroupPickerLoading = false
-        }
+        var chips = liveChips(for: sheetMode)
+        chips.clearChipsOnly()
+        setLiveChips(chips, for: sheetMode)
     }
 
     /// When the saved filter is not chip-safe, still restore studio / tag / group from the fragment or flat dict.
     private func reelsApplyAuxIdsFromLiveFragment(_ frag: [String: Any]) {
+        guard usesSceneStyleSheet else { return }
         let f = FilterMapper.sanitize(frag, isMarker: false)
-        switch reelsMode {
-        case .scenes:
-            var c = reelsSceneLiveChips
-            c.studioIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["studios"])
-            c.tagIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["tags"])
-            c.groupIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["groups"])
-            reelsSceneLiveChips = c
-        case .markers:
-            var c = reelsMarkerLiveChips
-            c.studioIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["studios"])
-            c.tagIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["tags"])
-            c.groupIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["groups"])
-            reelsMarkerLiveChips = c
-        case .previews:
-            var c = reelsPreviewLiveChips
-            c.studioIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["studios"])
-            c.tagIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["tags"])
-            c.groupIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["groups"])
-            reelsPreviewLiveChips = c
-        default:
-            break
-        }
+        var chips = liveChips(for: reelsMode)
+        chips.studioIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["studios"])
+        chips.tagIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["tags"])
+        chips.groupIds = SceneLiveChipFilterSupport.includesIds(fromCriterion: f["groups"])
+        setLiveChips(chips, for: reelsMode)
     }
 
     /// Keeps only the sheet preset row aligned with the active saved filter.
@@ -207,24 +82,8 @@ extension ReelsViewBody {
     func reelsSyncFilterSheetPresetRow(for mode: ReelsMode? = nil) {
         let mode = mode ?? reelsMode
         switch mode {
-        case .scenes:
-            if let f = selectedFilter {
-                reelsSceneLiveSheetPresetSelection = SceneLivePresetTag.serverRow(f.id)
-            } else {
-                reelsSceneLiveSheetPresetSelection = ""
-            }
-        case .markers:
-            if let f = selectedMarkerFilter {
-                reelsMarkerLiveSheetPresetSelection = SceneLivePresetTag.serverRow(f.id)
-            } else {
-                reelsMarkerLiveSheetPresetSelection = ""
-            }
-        case .previews:
-            if let f = selectedPreviewFilter {
-                reelsPreviewLiveSheetPresetSelection = SceneLivePresetTag.serverRow(f.id)
-            } else {
-                reelsPreviewLiveSheetPresetSelection = ""
-            }
+        case .scenes, .markers, .previews:
+            setSheetPresetSelection(selectedSavedFilter(for: mode).map { SceneLivePresetTag.serverRow($0.id) } ?? "", for: mode)
         case .clips:
             reelsSyncClipCatalogPresetPickerSelection()
         case .pics: break
@@ -241,21 +100,11 @@ extension ReelsViewBody {
         let mode = mode ?? reelsMode
         reelsSyncFilterSheetPresetRow(for: mode)
         switch mode {
-        case .scenes:
-            var sceneChips = reelsSceneLiveChips
-            sceneChips.syncLiveChipsToMatchSelectedFilter(selectedFilter, savedFilters: savedFilters)
-            reelsSceneLiveChips = sceneChips
-        case .markers:
-            var markerChips = reelsMarkerLiveChips
-            markerChips.syncLiveChipsToMatchSelectedFilter(selectedMarkerFilter, savedFilters: savedFilters)
-            reelsMarkerLiveChips = markerChips
-        case .previews:
-            var previewChips = reelsPreviewLiveChips
-            previewChips.syncLiveChipsToMatchSelectedFilter(selectedPreviewFilter, savedFilters: savedFilters)
-            reelsPreviewLiveChips = previewChips
-        case .clips:
-            break
-        case .pics: break
+        case .scenes, .markers, .previews:
+            var chips = liveChips(for: mode)
+            chips.syncLiveChipsToMatchSelectedFilter(selectedSavedFilter(for: mode), savedFilters: savedFilters)
+            setLiveChips(chips, for: mode)
+        case .clips, .pics: break
         }
         reelsLoadCriteriaDocumentIfEmpty(for: mode, savedFilters: savedFilters)
     }
@@ -266,15 +115,9 @@ extension ReelsViewBody {
     /// problem because its controller loads the document on every selection. Only an empty
     /// document is filled, so criteria the user edited in this session survive a re-sync.
     func reelsLoadCriteriaDocumentIfEmpty(for mode: ReelsMode, savedFilters: [String: StashDBViewModel.SavedFilter]) {
-        let document: FilterCriteriaDocument
-        let filter: StashDBViewModel.SavedFilter?
-        switch mode {
-        case .scenes: document = reelsCriteriaDocument; filter = selectedFilter
-        case .previews: document = reelsCriteriaDocument; filter = selectedPreviewFilter
-        case .markers: document = reelsMarkerCriteriaDocument; filter = selectedMarkerFilter
-        case .clips, .pics: return
-        }
-        guard let filter else {
+        guard mode != .clips, mode != .pics else { return }
+        let document = criteriaDocument(for: mode)
+        guard let filter = selectedSavedFilter(for: mode) else {
             reelsCriteriaDocumentSourceIds[mode] = nil
             return
         }
@@ -296,60 +139,20 @@ extension ReelsViewBody {
 
     /// What a preset stores for the active mode: the criteria document of that mode.
     private func reelsActivePresetLiveFragment() -> [String: Any] {
-        switch reelsMode {
-        case .markers: return reelsMarkerCriteriaDocument.sanitizedObjectFilter
-        default: return reelsCriteriaDocument.sanitizedObjectFilter
-        }
+        activeCriteriaDocument.sanitizedObjectFilter
     }
 
     func reelsMapLiveFragmentToActiveChips(_ frag: [String: Any]) {
-        switch reelsMode {
-        case .scenes: reelsSceneLiveChips.mapLiveFragmentToChips(frag)
-        case .markers: reelsMarkerLiveChips.mapLiveFragmentToChips(frag)
-        case .previews: reelsPreviewLiveChips.mapLiveFragmentToChips(frag)
-        default: reelsSceneLiveChips.mapLiveFragmentToChips(frag)
-        }
-    }
-
-    private func reelChipBinding<Value>(_ keyPath: WritableKeyPath<SceneLiveChipRowState, Value>) -> Binding<Value> {
-        Binding(
-            get: {
-                switch reelsMode {
-                case .scenes: return reelsSceneLiveChips[keyPath: keyPath]
-                case .markers: return reelsMarkerLiveChips[keyPath: keyPath]
-                case .previews: return reelsPreviewLiveChips[keyPath: keyPath]
-                default: return reelsSceneLiveChips[keyPath: keyPath]
-                }
-            },
-            set: { newValue in
-                switch reelsMode {
-                case .scenes: reelsSceneLiveChips[keyPath: keyPath] = newValue
-                case .markers: reelsMarkerLiveChips[keyPath: keyPath] = newValue
-                case .previews: reelsPreviewLiveChips[keyPath: keyPath] = newValue
-                default: reelsSceneLiveChips[keyPath: keyPath] = newValue
-                }
-            }
-        )
-    }
-
-    private var sortedServerSceneFiltersForReels: [StashDBViewModel.SavedFilter] {
-        viewModel.savedFilters.values
-            .filter { $0.mode == .scenes }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        var chips = liveChips(for: sheetMode)
+        chips.mapLiveFragmentToChips(frag)
+        setLiveChips(chips, for: sheetMode)
     }
 
     /// Reels filter sheet: Szenen- und Vorschau-Modus nutzen Szenenfilter; Marker-Modus `SCENE_MARKERS`.
     private var reelsSceneStyleSheetServerFilters: [StashDBViewModel.SavedFilter] {
-        switch reelsMode {
-        case .markers:
-            return viewModel.savedFilters.values
-                .filter { $0.mode == .sceneMarkers }
-                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        case .scenes, .previews:
-            return sortedServerSceneFiltersForReels
-        default:
-            return sortedServerSceneFiltersForReels
-        }
+        viewModel.savedFilters.values
+            .filter { $0.mode == reelsSheetFilterMode }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     func refetchReelsClipsFromModel(_ vm: StashDBViewModel) {
@@ -381,32 +184,20 @@ extension ReelsViewBody {
 
     func changeReelsSceneSortFromSheet(_ new: StashDBViewModel.SceneSortOption) {
         if new == .random && selectedSortOption == .random {
-            if reelsMode == .previews {
-                viewModel.refreshRandomSeed(for: .previews)
-                persistSessionRandomSeed(for: .previews)
-            } else {
-                viewModel.refreshRandomSeed(for: .scenes)
-                persistSessionRandomSeed(for: .scenes)
-            }
+            rerollRandomSeed(for: sheetMode == .previews ? .previews : .scenes)
         }
         selectedSortOption = new
-        switch reelsMode {
-        case .scenes:
-            applySettings(sortBy: new, sceneFilter: selectedFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, sceneLiveRefresh: true)
-        case .previews:
-            applySettings(previewSortBy: new, previewFilter: selectedPreviewFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, sceneLiveRefresh: true)
-        default:
-            break
-        }
+        guard reelsMode == .scenes || reelsMode == .previews else { return }
+        applyFeed(sortRaw: new.rawValue, liveRefresh: true)
     }
 
     func changeReelsMarkerSortFromSheet(_ new: StashDBViewModel.SceneMarkerSortOption) {
         if new == .random && selectedMarkerSortOption == .random {
-            viewModel.refreshRandomSeed(for: .markers)
-            persistSessionRandomSeed(for: .markers)
+            rerollRandomSeed(for: .markers)
         }
         selectedMarkerSortOption = new
-        applySettings(markerSortBy: new, markerFilter: selectedMarkerFilter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, sceneLiveRefresh: true)
+        guard reelsMode == .markers else { return }
+        applyFeed(sortRaw: new.rawValue, liveRefresh: true)
     }
 
     /// Applies what the sheet holds. `appliedFilter` is the filter just picked: the `@State`
@@ -415,23 +206,13 @@ extension ReelsViewBody {
     /// unfiltered and only came right on the next refetch. The picked value is therefore passed
     /// in rather than read back.
     func reelsApplySceneLiveFromSheet(appliedFilter: StashDBViewModel.SavedFilter? = nil, filterWasPicked: Bool = false) {
-        switch reelsMode {
-        case .scenes:
-            let filter = filterWasPicked ? appliedFilter : selectedFilter
-            applySettings(sortBy: selectedSortOption, sceneFilter: filter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearSceneFilter: filter == nil, sceneLiveRefresh: true)
-        case .markers:
-            let filter = filterWasPicked ? appliedFilter : selectedMarkerFilter
-            applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: filter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearMarkerFilter: filter == nil, sceneLiveRefresh: true)
-        case .previews:
-            let filter = filterWasPicked ? appliedFilter : selectedPreviewFilter
-            applySettings(previewSortBy: selectedSortOption, previewFilter: filter, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearPreviewFilter: filter == nil, sceneLiveRefresh: true)
-        default:
-            break
-        }
+        guard usesSceneStyleSheet else { return }
+        let filter = filterWasPicked ? appliedFilter : selectedSavedFilter(for: reelsMode)
+        applyFeed(filter: filter, clearFilter: filter == nil, liveRefresh: true)
     }
 
     var reelsSceneDeletePresetConfirmationText: String {
-        let sel = reelsActiveSheetPresetIdForRead
+        let sel = activeSheetPresetSelection
         if let sid = SceneLivePresetTag.parseServerId(sel),
            let f = viewModel.savedFilters[sid] {
             return tr("hint_remove_arg_from_stash_other", f.name)
@@ -444,20 +225,9 @@ extension ReelsViewBody {
         return tr("hint_remove_this_filter_this_cannot")
     }
 
-    private func reelsSetPrimarySceneishSavedFilter(_ f: StashDBViewModel.SavedFilter?) {
-        switch reelsMode {
-        case .previews:
-            selectedPreviewFilter = f
-        case .markers:
-            selectedMarkerFilter = f
-        default:
-            selectedFilter = f
-        }
-    }
-
     private func reelsHandleScenePresetSelectionChange(_ newId: String) {
         if newId.isEmpty {
-            reelsSetPrimarySceneishSavedFilter(nil)
+            setSelectedSavedFilter(nil, for: sheetMode)
             reelsClearActiveLiveChipsOnly()
             // "None" must also empty the editor — otherwise the criteria of the filter just
             // deselected keep filtering the feed from the document.
@@ -477,7 +247,7 @@ extension ReelsViewBody {
         }
         if let uuid = UUID(uuidString: newId),
            let preset = reelsSceneLivePresets.first(where: { $0.id == uuid }) {
-            reelsSetActiveSheetPresetSelection(SceneLivePresetTag.localRow(uuid))
+            setSheetPresetSelection(SceneLivePresetTag.localRow(uuid), for: sheetMode)
             reelsApplyLiveScenePresetForReels(preset)
         }
     }
@@ -488,9 +258,9 @@ extension ReelsViewBody {
             selectedSortOption = sort
         }
         if let fid = preset.baseSavedFilterId, let f = viewModel.savedFilters[fid] {
-            reelsSetPrimarySceneishSavedFilter(f)
+            setSelectedSavedFilter(f, for: sheetMode)
         } else {
-            reelsSetPrimarySceneishSavedFilter(nil)
+            setSelectedSavedFilter(nil, for: sheetMode)
         }
         if SceneLiveChipFilterSupport.savedFilterSupportsLiveChipEditor(reelsLiveChipTargetFilter) {
             reelsMapLiveFragmentToActiveChips(preset.liveFragment)
@@ -512,20 +282,16 @@ extension ReelsViewBody {
     private func reelsLoadPresetCriteria(_ fragment: [String: Any], base: StashDBViewModel.SavedFilter?) {
         var merged: [String: Any] = base?.criteriaObjectFilter() ?? [:]
         for (key, value) in fragment { merged[key] = value }
-        if reelsMode == .markers {
-            reelsMarkerCriteriaDocument.load(merged)
-        } else {
-            reelsCriteriaDocument.load(merged)
-        }
-        AppLog.debug("🎛 Feeds manual: base \(base?.id ?? "nil") mode=\(base?.mode.rawValue ?? "-") merged keys \(merged.keys.sorted()) docMode=\((reelsMode == .markers ? reelsMarkerCriteriaDocument : reelsCriteriaDocument).mode.rawValue) doc raw keys \((reelsMode == .markers ? reelsMarkerCriteriaDocument : reelsCriteriaDocument).objectFilter.keys.sorted()) | filterDict=\(String(describing: base?.filterDict).prefix(300)) | object_filter=\(String(describing: base?.object_filter?.value).prefix(300))")
+        activeCriteriaDocument.load(merged)
+        AppLog.debug("🎛 Feeds manual: base \(base?.id ?? "nil") mode=\(base?.mode.rawValue ?? "-") merged keys \(merged.keys.sorted()) docMode=\(activeCriteriaDocument.mode.rawValue) doc raw keys \(activeCriteriaDocument.objectFilter.keys.sorted()) | filterDict=\(String(describing: base?.filterDict).prefix(300)) | object_filter=\(String(describing: base?.object_filter?.value).prefix(300))")
     }
 
     private func reelsApplyServerSceneSavedFilterForReels(_ f: StashDBViewModel.SavedFilter) {
         if let meta = f.stashyScenePresetMetadata {
             if let bid = meta.baseSavedFilterId, let base = viewModel.savedFilters[bid] {
-                reelsSetPrimarySceneishSavedFilter(base)
+                setSelectedSavedFilter(base, for: sheetMode)
             } else {
-                reelsSetPrimarySceneishSavedFilter(nil)
+                setSelectedSavedFilter(nil, for: sheetMode)
             }
             if SceneLiveChipFilterSupport.savedFilterSupportsLiveChipEditor(reelsLiveChipTargetFilter) {
                 reelsMapLiveFragmentToActiveChips(meta.liveFragment)
@@ -537,7 +303,7 @@ extension ReelsViewBody {
                 selectedSortOption = parsed
             }
         } else {
-            reelsSetPrimarySceneishSavedFilter(f)
+            setSelectedSavedFilter(f, for: sheetMode)
             let sanitizeAsMarker = (f.mode == .sceneMarkers)
             if SceneLiveChipFilterSupport.savedFilterSupportsLiveChipEditor(f), let raw = f.filterDict {
                 reelsMapLiveFragmentToActiveChips(raw)
@@ -562,7 +328,7 @@ extension ReelsViewBody {
     }
 
     private func reelsSaveSceneLivePresetOverwrite() {
-        let sel = reelsActiveSheetPresetIdForRead
+        let sel = activeSheetPresetSelection
         let liveDict = reelsActivePresetLiveFragment()
         if let sid = SceneLivePresetTag.parseServerId(sel) {
             let currentName = viewModel.savedFilters[sid]?.name ?? tr("filter")
@@ -606,7 +372,7 @@ extension ReelsViewBody {
             liveFragment: reelsActivePresetLiveFragment()
         ) { result in
             if case .success(let saved) = result {
-                reelsSetActiveSheetPresetSelection(SceneLivePresetTag.serverRow(saved.id))
+                setSheetPresetSelection(SceneLivePresetTag.serverRow(saved.id), for: sheetMode)
                 showReelsSceneSaveAsAlert = false
             }
         }
@@ -615,7 +381,7 @@ extension ReelsViewBody {
     func reelsRenameSceneLivePreset(to newName: String) {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        let sel = reelsActiveSheetPresetIdForRead
+        let sel = activeSheetPresetSelection
         if let sid = SceneLivePresetTag.parseServerId(sel) {
             viewModel.saveSceneSavedFilter(
                 existingId: sid,
@@ -642,7 +408,7 @@ extension ReelsViewBody {
     }
 
     func reelsDeleteSceneLivePreset() {
-        let sel = reelsActiveSheetPresetIdForRead
+        let sel = activeSheetPresetSelection
         if let sid = SceneLivePresetTag.parseServerId(sel) {
             viewModel.destroySavedSceneFilter(id: sid) { result in
                 if case .success = result {
@@ -653,7 +419,7 @@ extension ReelsViewBody {
                     } else if selectedFilter?.id == sid {
                         selectedFilter = nil
                     }
-                    reelsSetActiveSheetPresetSelection("")
+                    setSheetPresetSelection("", for: sheetMode)
                     showReelsSceneDeleteAlert = false
                     reelsApplySceneLiveFromSheet()
                 }
@@ -664,7 +430,7 @@ extension ReelsViewBody {
               let uuid = UUID(uuidString: ls) else { return }
         SceneLiveFilterPresetStore.remove(id: uuid)
         reelsRefreshSceneLivePresets()
-        reelsSetActiveSheetPresetSelection("")
+        setSheetPresetSelection("", for: sheetMode)
         showReelsSceneDeleteAlert = false
     }
 
@@ -673,26 +439,20 @@ extension ReelsViewBody {
         SceneLiveFilterSheet(
             serverSceneFilters: reelsSceneStyleSheetServerFilters,
             localPresets: reelsSceneLivePresets,
-            selectedPresetId: reelsActiveSceneStyleSheetPresetSelection,
-            criteriaDocument: reelsMode == .markers ? reelsMarkerCriteriaDocument : reelsCriteriaDocument,
+            selectedPresetId: Binding(
+                get: { activeSheetPresetSelection },
+                set: { setSheetPresetSelection($0, for: sheetMode) }
+            ),
+            criteriaDocument: activeCriteriaDocument,
             sortOption: selectedSortOption,
             onSortChange: { changeReelsSceneSortFromSheet($0) },
             onApply: { reelsApplySceneLiveFromSheet() },
             onReset: {
-                reelsSetActiveSheetPresetSelection("")
+                setSheetPresetSelection("", for: sheetMode)
                 reelsClearActiveLiveChipsOnly()
                 reelsCriteriaDocument.clear()
                 reelsMarkerCriteriaDocument.clear()
-                switch reelsMode {
-                case .scenes:
-                    applySettings(sortBy: selectedSortOption, sceneFilter: nil, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearSceneFilter: true, sceneLiveRefresh: true)
-                case .markers:
-                    applySettings(markerSortBy: selectedMarkerSortOption, markerFilter: nil, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearMarkerFilter: true, sceneLiveRefresh: true)
-                case .previews:
-                    applySettings(previewSortBy: selectedSortOption, previewFilter: nil, performer: selectedPerformer, tags: selectedTags, studio: selectedStudio, clearPreviewFilter: true, sceneLiveRefresh: true)
-                default:
-                    break
-                }
+                reelsApplySceneLiveFromSheet(appliedFilter: nil, filterWasPicked: true)
             },
             onRequestSave: { reelsSaveSceneLivePresetOverwrite() },
             onRequestSaveAs: {
@@ -700,7 +460,7 @@ extension ReelsViewBody {
                 showReelsSceneSaveAsAlert = true
             },
             onRequestRename: {
-                let sel = reelsActiveSheetPresetIdForRead
+                let sel = activeSheetPresetSelection
                 if let sid = SceneLivePresetTag.parseServerId(sel),
                    let n = viewModel.savedFilters[sid]?.name {
                     reelsScenePresetNameInput = n
@@ -724,7 +484,7 @@ extension ReelsViewBody {
         .presentationBackgroundInteraction(.disabled)
         .onAppear {
             reelsSceneFilterSheetHydrating = true
-            AppLog.debug("🎛 Feeds sheet open: mode \(reelsMode) filter \(reelsLiveChipTargetFilter?.id ?? "nil") doc keys \((reelsMode == .markers ? reelsMarkerCriteriaDocument : reelsCriteriaDocument).sanitizedObjectFilter.keys.sorted()) chips tags \(reelsMode == .markers ? reelsMarkerLiveChips.tagIds : reelsSceneLiveChips.tagIds)")
+            AppLog.debug("🎛 Feeds sheet open: mode \(reelsMode) filter \(reelsLiveChipTargetFilter?.id ?? "nil") doc keys \(activeCriteriaDocument.sanitizedObjectFilter.keys.sorted()) chips tags \(reelsMode == .markers ? reelsMarkerLiveChips.tagIds : reelsSceneLiveChips.tagIds)")
             SceneLivePresetTag.migrateLegacySelection(&reelsSceneLiveSheetPresetSelection)
             SceneLivePresetTag.migrateLegacySelection(&reelsMarkerLiveSheetPresetSelection)
             SceneLivePresetTag.migrateLegacySelection(&reelsPreviewLiveSheetPresetSelection)

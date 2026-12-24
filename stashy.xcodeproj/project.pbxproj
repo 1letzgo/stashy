@@ -404,7 +404,9 @@
 		FEED0B651F0891052B5DFEA7 /* ReelsPlayerSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A651F0891052B5DFEA7 /* ReelsPlayerSupport.swift */; };
 		FEED0C651F0891052B5DFEA7 /* ReelsPlayerSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A651F0891052B5DFEA7 /* ReelsPlayerSupport.swift */; };
 		FEED0BEA6695D183BEF504D5 /* ReelsScrubber.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AEA6695D183BEF504D5 /* ReelsScrubber.swift */; };
+		FEED0BFDC7F359F19F6F9EB2 /* ReelsViewBody+FeedModes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AFDC7F359F19F6F9EB2 /* ReelsViewBody+FeedModes.swift */; };
 		FEED0CEA6695D183BEF504D5 /* ReelsScrubber.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AEA6695D183BEF504D5 /* ReelsScrubber.swift */; };
+		FEED0CFDC7F359F19F6F9EB2 /* ReelsViewBody+FeedModes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AFDC7F359F19F6F9EB2 /* ReelsViewBody+FeedModes.swift */; };
 		FEED0BD9D351C38A4D7D7B9B /* ReelsSyncModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD9D351C38A4D7D7B9B /* ReelsSyncModifier.swift */; };
 		FEED0CD9D351C38A4D7D7B9B /* ReelsSyncModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0AD9D351C38A4D7D7B9B /* ReelsSyncModifier.swift */; };
 		FEED0B54496FD07F6FA8AA5C /* ReelsViewBody+Chrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0A54496FD07F6FA8AA5C /* ReelsViewBody+Chrome.swift */; };
@@ -609,6 +611,7 @@
 		FEED0A0C48F1E1BB2EEC8FE4 /* ReelsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelsModels.swift; sourceTree = "<group>"; };
 		FEED0A651F0891052B5DFEA7 /* ReelsPlayerSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelsPlayerSupport.swift; sourceTree = "<group>"; };
 		FEED0AEA6695D183BEF504D5 /* ReelsScrubber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelsScrubber.swift; sourceTree = "<group>"; };
+		FEED0AFDC7F359F19F6F9EB2 /* ReelsViewBody+FeedModes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReelsViewBody+FeedModes.swift"; sourceTree = "<group>"; };
 		FEED0AD9D351C38A4D7D7B9B /* ReelsSyncModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelsSyncModifier.swift; sourceTree = "<group>"; };
 		FEED0A54496FD07F6FA8AA5C /* ReelsViewBody+Chrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReelsViewBody+Chrome.swift"; sourceTree = "<group>"; };
 		FEED0ABCC5791039DA50A05C /* ReelsViewBody+Filters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReelsViewBody+Filters.swift"; sourceTree = "<group>"; };
@@ -808,6 +811,7 @@
 				FEED0A0C48F1E1BB2EEC8FE4 /* ReelsModels.swift */,
 				FEED0A651F0891052B5DFEA7 /* ReelsPlayerSupport.swift */,
 				FEED0AEA6695D183BEF504D5 /* ReelsScrubber.swift */,
+				FEED0AFDC7F359F19F6F9EB2 /* ReelsViewBody+FeedModes.swift */,
 				FEED0AD9D351C38A4D7D7B9B /* ReelsSyncModifier.swift */,
 				FEED0A54496FD07F6FA8AA5C /* ReelsViewBody+Chrome.swift */,
 				FEED0ABCC5791039DA50A05C /* ReelsViewBody+Filters.swift */,
@@ -1231,6 +1235,7 @@
 				FEED0B0C48F1E1BB2EEC8FE4 /* ReelsModels.swift in Sources */,
 				FEED0B651F0891052B5DFEA7 /* ReelsPlayerSupport.swift in Sources */,
 				FEED0BEA6695D183BEF504D5 /* ReelsScrubber.swift in Sources */,
+				FEED0BFDC7F359F19F6F9EB2 /* ReelsViewBody+FeedModes.swift in Sources */,
 				FEED0BD9D351C38A4D7D7B9B /* ReelsSyncModifier.swift in Sources */,
 				FEED0B54496FD07F6FA8AA5C /* ReelsViewBody+Chrome.swift in Sources */,
 				FEED0BBCC5791039DA50A05C /* ReelsViewBody+Filters.swift in Sources */,
@@ -1480,6 +1485,7 @@
 				FEED0C0C48F1E1BB2EEC8FE4 /* ReelsModels.swift in Sources */,
 				FEED0C651F0891052B5DFEA7 /* ReelsPlayerSupport.swift in Sources */,
 				FEED0CEA6695D183BEF504D5 /* ReelsScrubber.swift in Sources */,
+				FEED0CFDC7F359F19F6F9EB2 /* ReelsViewBody+FeedModes.swift in Sources */,
 				FEED0CD9D351C38A4D7D7B9B /* ReelsSyncModifier.swift in Sources */,
 				FEED0C54496FD07F6FA8AA5C /* ReelsViewBody+Chrome.swift in Sources */,
 				FEED0CBCC5791039DA50A05C /* ReelsViewBody+Filters.swift in Sources */,
