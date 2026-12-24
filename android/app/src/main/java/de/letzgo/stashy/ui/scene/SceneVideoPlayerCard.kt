@@ -387,7 +387,6 @@ fun SceneMetadataCardContent(
             scene.sceneDuration?.let { InfoPill(PlayerIcons.clock, PlaybackFormat.time(it), center) }
             PlayCountPill(scene, center, onMarkAsFinished, onToggleLastPlayedHidden)
             var menu by remember { mutableStateOf(false) }
-            var confirmReset by remember { mutableStateOf(false) }
             val count = scene.oCounter ?: 0
             // ≥ 48 dp touch target around the compact pill (Material minimum interactive size).
             Box(center.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
@@ -399,24 +398,11 @@ fun SceneMetadataCardContent(
                         onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true },
                     ),
                 )
-                DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    if (count > 0) {
-                        DropdownMenuItem(text = { Text(tr(R.string.action_remove_one_o)) }, leadingIcon = { Icon(PlayerIcons.minusCircle, null) }, onClick = { menu = false; onRemoveO(OCounterMutation.Decrement) })
-                        if (count > 1) DropdownMenuItem(
-                            text = { Text(tr(R.string.action_reset_o_count_arg, count), color = StashyColors.systemRed) },
-                            leadingIcon = { Icon(PlayerIcons.reset, null, tint = StashyColors.systemRed) },
-                            onClick = { menu = false; confirmReset = true },
-                        )
-                    } else DropdownMenuItem(text = { Text(tr(R.string.empty_o_recorded)) }, onClick = { menu = false }, enabled = false)
-                }
+                de.letzgo.stashy.ui.components.OCounterMenu(
+                    menu, count, onDismiss = { menu = false },
+                    onDecrement = { onRemoveO(OCounterMutation.Decrement) }, onReset = { onRemoveO(OCounterMutation.Reset) },
+                )
             }
-            if (confirmReset) AlertDialog(
-                onDismissRequest = { confirmReset = false },
-                title = { Text(tr(R.string.confirm_reset_o_count)) },
-                text = { Text(tr(R.string.hint_all_arg_recorded_o_entries, count)) },
-                confirmButton = { TextButton({ confirmReset = false; onRemoveO(OCounterMutation.Reset) }) { Text(tr(R.string.action_remove_all_arg, count), color = StashyColors.systemRed) } },
-                dismissButton = { TextButton({ confirmReset = false }) { Text(tr(R.string.action_cancel)) } },
-            )
             StarRating(scene.rating100, size = 14.dp, spacing = 4.dp, modifier = center, container = p.pillAccent.copy(alpha = 0.1f), onChange = onSetRating)
         }
     }

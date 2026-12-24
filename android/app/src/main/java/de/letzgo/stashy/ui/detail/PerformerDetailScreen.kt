@@ -185,7 +185,7 @@ class PerformerDetailScreen(val performerId: String, val preview: Performer? = n
             list.items.isEmpty() -> item(key = "appears-with-state", span = { GridItemSpan(maxLineSpan) }) {
                 when {
                     list.isLoading || !list.loadedOnce -> LoadingFooter(tr(R.string.loading_performers))
-                    list.error != null -> InlineEmptyState(SF.exclamationTriangle, tr(R.string.error_load_performers_2))
+                    list.error != null -> LoadErrorState(tr(R.string.error_load_performers_2)) { loadCoPerformers(force = true) }
                     coPerformers.isFilterActive -> InlineEmptyState(SF.person2, tr(R.string.empty_performers_match_filter))
                     else -> InlineEmptyState(SF.person2, tr(R.string.empty_shared_scenes_galleries_or_images))
                 }
@@ -224,7 +224,6 @@ class PerformerDetailScreen(val performerId: String, val preview: Performer? = n
         }
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
         LaunchedEffect(Unit) { if (!started) { started = true; load() } }
@@ -233,23 +232,15 @@ class PerformerDetailScreen(val performerId: String, val preview: Performer? = n
         if (initialTab == null) AutoSwitchTab(catalog, tab) { tab = it }
         LaunchedEffect(tab) { if (tab == DetailTab.AppearsWith) loadCoPerformers(force = false) }
         val p = performer
-        // Pull-to-refresh only on "Appears with" (the catalog tabs keep their behavior).
-        val pullState = rememberPullToRefreshState()
         val appearsWith = tab == DetailTab.AppearsWith
-        val coRefreshing = coPerformers.list.isLoading && coPerformers.list.items.isNotEmpty()
 
-        Box(
-            Modifier.fillMaxSize().background(Theme.palette.background)
-                .pullToRefresh(coRefreshing, pullState, enabled = appearsWith) { loadCoPerformers(force = true) },
-        ) {
-            DetailGrid(gridState, { w -> columnsFor(tab, w, catalog.imageColumns) }, header = { Header(p) }) {
+        Box(Modifier.fillMaxSize().background(Theme.palette.background)) {
+            DetailGrid(
+                gridState, { w -> columnsFor(tab, w, catalog.imageColumns) }, header = { Header(p) },
+                onRefresh = { if (appearsWith) loadCoPerformers(force = true) else load() },
+                isBusy = if (appearsWith) coPerformers.list.isLoading else catalog.list(tab)?.isLoading == true,
+            ) {
                 if (appearsWith) appearsWithSection() else linkedSection(catalog, tab, gridState)
-            }
-            if (appearsWith) {
-                PullToRefreshDefaults.Indicator(
-                    state = pullState, isRefreshing = coRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = detailTopPadding()),
-                )
             }
             // iOS: the scenes tab adds `SceneBulkDownloadChrome.slot` (contextual, before filter & sort).
             val extra = when (tab) {

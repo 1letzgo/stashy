@@ -215,24 +215,46 @@ fun SearchClearChip(text: String, onClear: () -> Unit, modifier: Modifier = Modi
     )
 }
 
-/** iOS: `StatusPlaceholderView` (ConnectionErrorView / SharedEmptyStateView). */
+/**
+ * iOS: `StatusPlaceholderView` (ConnectionErrorView / SharedEmptyStateView) — the one empty /
+ * error state of catalogs, feeds, search and tools. [message] adds a line below the title.
+ */
 @Composable
-fun StatusPlaceholder(icon: ImageVector, title: String, buttonText: String? = null, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+fun StatusPlaceholder(
+    icon: ImageVector, title: String, buttonText: String? = null, onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier.fillMaxSize(), message: String? = null,
+) {
     Column(
-        modifier.fillMaxSize().padding(24.dp),
+        modifier.padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
         Icon(icon, null, tint = nativeAccent(), modifier = Modifier.size(64.dp))
         Text(title, style = NativeType.titleLarge, color = Theme.palette.text, textAlign = TextAlign.Center)
+        if (!message.isNullOrEmpty()) Text(message, style = NativeType.bodyMedium, color = Theme.palette.secondaryText, textAlign = TextAlign.Center)
         if (buttonText != null && onAction != null) de.letzgo.stashy.ui.NativeButton(buttonText, onClick = onAction)
     }
 }
 
+/**
+ * iOS: `ConnectionErrorView` — "Server not reachable" with a retry. Without a server there is
+ * nothing to retry: the button then leads to Settings, where one is added.
+ */
+@Composable
+fun ConnectionErrorState(modifier: Modifier = Modifier.fillMaxSize(), onRetry: () -> Unit) {
+    val hasServer = ServerConfigManager.activeConfig != null
+    StatusPlaceholder(
+        SF.server, tr(R.string.server_not_reachable),
+        if (hasServer) tr(R.string.action_retry_connection) else tr(R.string.action_open_settings),
+        if (hasServer) onRetry else { { de.letzgo.stashy.ui.Nav.select(de.letzgo.stashy.ui.MainTab.Settings) } },
+        modifier,
+    )
+}
+
 /** iOS: `StandardLoadingView(message:)`. */
 @Composable
-fun StandardLoading(message: String) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+fun StandardLoading(message: String, modifier: Modifier = Modifier.fillMaxSize()) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
         CircularProgressIndicator(color = Theme.palette.secondaryText)
         Text(message, style = NativeType.bodyMedium, color = Theme.palette.secondaryText)
     }
@@ -287,13 +309,13 @@ fun <T> CatalogScaffold(
     }
     Box(Modifier.fillMaxSize().background(p.background)) {
         when {
-            !hasServer -> StatusPlaceholder(SF.server, tr(R.string.server_not_reachable), tr(R.string.action_retry_connection), { controller.refresh() })
+            !hasServer -> ConnectionErrorState { controller.refresh() }
             // iOS: the quick bar stays above the loading state (a sort / filter change refetches)
             // and above the empty state while filters are active, so it never jumps away.
             list.items.isEmpty() && (list.isLoading || !list.loadedOnce) ->
                 if (showsQuickBar) QuickBarAbove(controller, topPadding) { StandardLoading(texts.loading) }
                 else StandardLoading(texts.loading)
-            list.items.isEmpty() && list.error != null -> StatusPlaceholder(SF.server, tr(R.string.server_not_reachable), tr(R.string.action_retry_connection), { controller.refresh() })
+            list.items.isEmpty() && list.error != null -> ConnectionErrorState { controller.refresh() }
             list.items.isEmpty() ->
                 if (showsQuickBar && controller.isFilterActive) QuickBarAbove(controller, topPadding) {
                     StatusPlaceholder(texts.emptyIcon, texts.emptyTitle, texts.emptyButton, { controller.refresh() })
@@ -322,6 +344,7 @@ fun <T> CatalogScaffold(
                                 item(index, value)
                             }
                             loadingFooter(list.isLoading)
+                            if (list.error != null && !list.isLoading) item(key = "load-error", span = { GridItemSpan(maxLineSpan) }) { LoadErrorFooter { list.retry() } }
                         }
                     }
                 }
@@ -349,6 +372,18 @@ private fun QuickBarAbove(controller: CatalogController<*>, topPadding: Dp, show
     }
 }
 
+/** Below a list whose next page or reload failed: what is shown stays, "Retry" repeats the request. */
+@Composable
+fun LoadErrorFooter(message: String = tr(R.string.server_not_reachable), onRetry: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(message, Modifier.weight(1f, fill = false), style = NativeType.bodyMedium, color = Theme.palette.secondaryText)
+        de.letzgo.stashy.ui.NativeTonalButton(tr(R.string.action_retry), leading = SF.arrowClockwise, onClick = onRetry)
+    }
+}
+
 private fun LazyGridScope.loadingFooter(isLoading: Boolean) {
     if (isLoading) item(span = { GridItemSpan(maxLineSpan) }) {
         Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator(color = Theme.palette.secondaryText) }
@@ -357,8 +392,8 @@ private fun LazyGridScope.loadingFooter(isLoading: Boolean) {
 
 /**
  * The filter & sort button of lists without the quick bar (director / shared scenes / "Appears
- * with" detail lists — iOS: `slider.horizontal.3`, label "Settings"). Catalog roots open the
+ * with" detail lists — iOS: `slider.horizontal.3`). Catalog roots open the
  * sheet from the quick bar's pinned settings button instead.
  */
 fun filterSortSlot(controller: CatalogController<*>) =
-    CatalogChromeSlot(SF.sliderHorizontal3, controller.isFilterActive, tr(R.string.settings)) { controller.isSheetPresented = true }
+    CatalogChromeSlot(SF.sliderHorizontal3, controller.isFilterActive, tr(R.string.action_filter_and_sort)) { controller.isSheetPresented = true }

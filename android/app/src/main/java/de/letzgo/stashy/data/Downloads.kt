@@ -12,6 +12,7 @@ import de.letzgo.stashy.data.tools.DownloadsEngine
 import de.letzgo.stashy.data.tools.DownloadsFetch
 import de.letzgo.stashy.data.tools.DownloadsTransfer
 import de.letzgo.stashy.data.tools.DownloadsPendingStore
+import de.letzgo.stashy.data.tools.DownloadsStore
 import de.letzgo.stashy.data.tools.PendingImage
 import de.letzgo.stashy.data.tools.PendingImageDownload
 import de.letzgo.stashy.data.tools.PendingSceneDownload
@@ -208,12 +209,40 @@ object DownloadsMetadataCodec {
     }
 }
 
+/** Adds fetched images to the gallery list, per job mode. Pure (unit-tested). */
+internal object DownloadsImageCommit {
+    fun merge(list: List<DownloadedGallery>, p: PendingImageDownload, stored: List<DownloadedGalleryImage>, now: Double): List<DownloadedGallery> {
+        if (stored.isEmpty()) return list
+        val existing = list.firstOrNull { it.id == p.entryId }
+        val fresh = stored.map { it.id }.toSet()
+        // A server with failed images left counts them, so the entry shows "47 of 50" and offers Sync.
+        val count = p.serverImageCount?.let { maxOf(it, p.images.size) }
+        fun prepended(entry: DownloadedGallery) =
+            entry.copy(images = stored + entry.images.filter { it.id !in fresh }, downloadDate = now, serverImageCount = count)
+        return when (p.mode) {
+            PendingImageDownload.MODE_SYNC -> list.map { if (it.id == p.entryId) prepended(it) else it }
+            PendingImageDownload.MODE_FILTER ->
+                if (existing != null) list.map { if (it.id == p.entryId) prepended(it) else it }
+                else listOf(DownloadedGallery(
+                    id = p.entryId, title = p.entryTitle, downloadDate = now, localCoverPath = stored.first().localPath,
+                    images = stored, isSingleImage = false, sourceKind = p.sourceKind, serverImageCount = count,
+                )) + list
+            else -> list.filter { it.id != p.entryId } + DownloadedGallery(
+                id = p.entryId, title = p.entryTitle, studioName = p.studioName, performerNames = p.performerNames,
+                downloadDate = now, localCoverPath = stored.first().thumbnailPath ?: stored.first().localPath,
+                images = stored, isSingleImage = p.mode == PendingImageDownload.MODE_IMAGE, sourceKind = p.sourceKind, serverImageCount = count,
+            )
+        }
+    }
+}
+
 /**
  * iOS: `DownloadManager` (+ `LocalDownloadStore`). Offline scenes and image sets under
- * `filesDir/Downloads/` with the iOS layout: `<sceneId>/thumbnail.jpg`, `<sceneId>/video.<ext>`,
+ * `filesDir/Downloads/<serverId>/` with the iOS layout: `<sceneId>/thumbnail.jpg`, `<sceneId>/video.<ext>`,
  * `gallery-<entryId>/<imageId>.<ext>` (+ `<imageId>_thumb.jpg`), metadata JSON next to them.
  * Transfers run in a WorkManager foreground worker ([DownloadsEngine]); all state below is
- * Compose state, mutated on the main thread only.
+ * Compose state, mutated on the main thread only. It always shows the active server; transfers of
+ * another server keep running after a switch and are written to that server's files (iOS cancels them).
  */
 object Downloads {
     const val METADATA_FILE = "downloads_metadata.json"
@@ -223,7 +252,14 @@ object Downloads {
     /** iOS: `TabManager.downloadBatchSizeOptions`. */
     val batchSizeOptions = listOf(5, 10, 25, 50, 100, 200)
 
-    val root: File get() = File(Prefs.appContext.filesDir, "Downloads")
+    /** iOS: `downloadsRoot` — one folder per server below it. */
+    val base: File get() = File(Prefs.appContext.filesDir, "Downloads")
+    /** iOS: `downloadsFolder` of the active server. */
+    val root: File get() = folderFor(storeKey)
+    fun folderFor(serverKey: String) = File(base, serverKey)
+    /** iOS: `storeServerKey`. */
+    @Volatile var storeKey: String = DownloadsStore.NO_SERVER
+        private set
 
     var downloads by mutableStateOf<List<DownloadedScene>>(emptyList())
         private set
@@ -247,8 +283,11 @@ object Downloads {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val writer by lazy { Dispatchers.IO.limitedParallelism(1) }
 
-    private val sceneQueue = ArrayDeque<Scene>()
-    private val runningSceneIds = mutableSetOf<String>()
+    /** Waiting scenes of every server, ready to run whichever one is active then. */
+    private val sceneQueue = ArrayDeque<PendingSceneDownload>()
+    /** Job keys ([DownloadsPendingStore.sceneKey]) of the transferring scenes, of every server. */
+    private val runningSceneKeys = mutableSetOf<String>()
+    private fun sceneKey(id: String) = DownloadsPendingStore.sceneKey(storeKey, id)
     /**
      * One token per started image entry. A fetch whose token is gone (cancelled) or replaced
      * (cancelled and started again) drops its result — iOS: `cancelledEntries`.
@@ -271,40 +310,92 @@ object Downloads {
         if (loaded) return
         synchronized(this) {
             if (loaded) return
-            val dir = File(context.applicationContext.filesDir, "Downloads").apply { mkdirs() }
-            val galleries = runCatching { DownloadsMetadataCodec.decodeGalleries(File(dir, GALLERY_METADATA_FILE).readText()) }.getOrNull()
-            val scenes = runCatching { DownloadsMetadataCodec.decodeScenes(File(dir, METADATA_FILE).readText()) }.getOrNull()
-            galleries?.let { galleryDownloads = it }
-            scenes?.let { setScenes(it) }
+            openStore(context.applicationContext)
             loaded = true
-            val appContext = context.applicationContext
             // A cover changed in the app: renew the offline copy (one collector for every screen).
             scope.launch {
                 SceneEvents.events.collect { event ->
                     if (event is SceneEvent.CoverUpdated) refreshThumbnail(event.sceneId, event.updatedAt)
                 }
             }
-            scope.launch {
-                val pending = withContext(Dispatchers.IO) { DownloadsEngine.restore(appContext) }
-                pending.forEach { (id, title, isScene) ->
-                    if (activeDownloads[id] == null) activeDownloads = activeDownloads + (id to ActiveDownload(id, title, 0.02))
-                    if (isScene) runningSceneIds += id
-                }
-                // iOS cleans up only after scene metadata decoded.
-                if (scenes != null) withContext(Dispatchers.IO) { cleanupIncompleteDownloads(dir) }
-            }
         }
     }
 
     private fun ensureLoaded() { if (!loaded) runCatching { init(Prefs.appContext) } }
 
-    /** iOS: `cleanupIncompleteDownloads` — folders without metadata (and no pending worker) go. */
-    private fun cleanupIncompleteDownloads(dir: File) {
-        val keep = downloads.map { it.id }.toMutableSet()
-        keep += galleryDownloads.map { galleryFolderName(it.id) }
-        keep += DownloadsPendingStore.protectedFolders(Prefs.appContext)
-        dir.listFiles()?.filter { it.isDirectory && it.name !in keep }?.forEach { it.deleteRecursively() }
+    /** iOS: `switchStoreIfNeeded` — another server became active: its own downloads replace the list. */
+    internal fun serverChanged() {
+        if (!loaded) return
+        onMain {
+            if (DownloadsStore.serverKey(ServerConfigManager.activeConfig?.id) != storeKey) openStore(Prefs.appContext)
+        }
     }
+
+    /** Transfers of a deleted server stop; its finished downloads stay until it is added again. */
+    internal fun serverDeleted(config: ServerConfig) {
+        if (!loaded) return
+        val key = DownloadsStore.serverKey(config.id)
+        onMain {
+            sceneQueue.removeAll { it.serverKey == key }
+            runningSceneKeys.removeAll { it.startsWith(key + "__") }
+            scope.launch(Dispatchers.IO) {
+                val app = Prefs.appContext
+                DownloadsPendingStore.keys(app).filter { DownloadsPendingStore.serverKeyForKey(it) == key }.forEach { DownloadsEngine.cancel(app, it) }
+            }
+            startNextQueuedScenesIfPossible()
+        }
+    }
+
+    /** iOS: `openStore` — folder, migration, metadata, then the running jobs of this server. */
+    private fun openStore(app: Context) {
+        val config = ServerConfigManager.activeConfig
+        val key = DownloadsStore.serverKey(config?.id)
+        val base = File(app.filesDir, "Downloads").apply { mkdirs() }
+        if (config != null) {
+            val address = "${config.serverAddress}:${config.port.orEmpty()}${config.subpath.orEmpty()}"
+            DownloadsStore.migrateLegacy(base, key)
+            DownloadsStore.adoptOrphan(base, key, address, ServerConfigManager.savedServers.map { DownloadsStore.serverKey(it.id) }.toSet())
+            File(base, key).mkdirs()
+            DownloadsStore.rememberAddress(File(base, key), address)
+        }
+        val dir = File(base, key).apply { mkdirs() }
+        storeKey = key
+        entryTokens.clear()
+        speedSamples.clear()
+        thumbnailVersions.clear()
+        titleBackfillDone = false
+
+        val galleries = DownloadsStore.readGalleries(dir)
+        val scenes = DownloadsStore.readScenes(dir)
+        galleryDownloads = galleries.orEmpty()
+        setScenes(scenes.orEmpty())
+        val waiting = sceneQueue.filter { it.serverKey == key }
+        queuedSceneIds = waiting.map { it.sceneId }.toSet()
+        activeDownloads = waiting.associate { it.sceneId to ActiveDownload(it.sceneId, it.title, 0.0) }
+
+        scope.launch {
+            val pending = withContext(Dispatchers.IO) { DownloadsEngine.restore(app) }
+            pending.forEach { job ->
+                if (job.isScene) runningSceneKeys += job.key
+                if (job.serverKey == storeKey && activeDownloads[job.id] == null && !isFinished(job)) {
+                    activeDownloads = activeDownloads + (job.id to ActiveDownload(job.id, job.title, 0.02))
+                }
+            }
+            if (storeKey != key) return@launch
+            val protected = withContext(Dispatchers.IO) { DownloadsPendingStore.protectedFolders(app, key) }
+            if (scenes !is DownloadsStore.Read.Ok || scenes.fromBackup) {
+                // The list is damaged or older than the files: finished videos come back by their id.
+                val known = downloads.map { it.id }.toSet()
+                val found = withContext(Dispatchers.IO) { DownloadsStore.recoverScenes(dir, known, protected, AppleDate.now()) }
+                    .filter { it.id !in downloadedSceneIDs }
+                if (storeKey == key && found.isNotEmpty()) { setScenes(downloads + found); saveMetadata() }
+            } else {
+                withContext(Dispatchers.IO) { DownloadsStore.cleanup(dir, scenes, galleries, protected) }
+            }
+        }
+    }
+
+    private fun isFinished(job: de.letzgo.stashy.data.tools.RestoredDownload) = job.isScene && job.id in downloadedSceneIDs
 
     private fun setScenes(list: List<DownloadedScene>) {
         downloads = list
@@ -315,22 +406,13 @@ object Downloads {
     private fun saveMetadata() {
         val snapshot = downloads
         val dir = root
-        scope.launch(writer) { writeAtomically(File(dir, METADATA_FILE), DownloadsMetadataCodec.encodeScenes(snapshot)) }
+        scope.launch(writer) { DownloadsStore.writeScenes(dir, snapshot) }
     }
 
     private fun saveGalleryMetadata() {
         val snapshot = galleryDownloads
         val dir = root
-        scope.launch(writer) { writeAtomically(File(dir, GALLERY_METADATA_FILE), DownloadsMetadataCodec.encodeGalleries(snapshot)) }
-    }
-
-    private fun writeAtomically(file: File, text: String) {
-        runCatching {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.path + ".tmp")
-            tmp.writeText(text)
-            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
-        }
+        scope.launch(writer) { DownloadsStore.writeGalleries(dir, snapshot) }
     }
 
     // MARK: - Lookups (any thread)
@@ -420,51 +502,52 @@ object Downloads {
         onMain {
             val id = scene.id
             if (isDownloaded(id) || activeDownloads[id] != null) return@onMain
-            if (sceneQueue.any { it.id == id }) return@onMain
             if (!requireDownloadEntitlement()) return@onMain
-            sceneQueue.addLast(scene)
+            val pending = pendingScene(scene) ?: return@onMain
+            sceneQueue.addLast(pending)
             queuedSceneIds = queuedSceneIds + id
-            activeDownloads = activeDownloads + (id to ActiveDownload(id, scene.title ?: tr(R.string.unknown_scene), 0.0))
+            activeDownloads = activeDownloads + (id to ActiveDownload(id, pending.title, 0.0))
             startNextQueuedScenesIfPossible()
         }
     }
 
     private fun startNextQueuedScenesIfPossible() {
-        while (runningSceneIds.size < MAX_PARALLEL_SCENE_DOWNLOADS && sceneQueue.isNotEmpty()) {
+        while (runningSceneKeys.size < MAX_PARALLEL_SCENE_DOWNLOADS && sceneQueue.isNotEmpty()) {
             val next = sceneQueue.removeFirst()
-            queuedSceneIds = queuedSceneIds - next.id
-            runningSceneIds += next.id
-            startDownload(next)
+            val id = next.sceneId
+            runningSceneKeys += DownloadsPendingStore.sceneKey(next.serverKey ?: storeKey, id)
+            if (next.serverKey == storeKey) {
+                queuedSceneIds = queuedSceneIds - id
+                activeDownloads = activeDownloads + (id to ActiveDownload(id, next.title, 0.05))
+            }
+            DownloadsEngine.enqueueScene(Prefs.appContext, next)
         }
     }
 
-    private fun startDownload(scene: Scene) {
+    /** What a worker needs for [scene], bound to the server active now. URLs carry no API key. */
+    private fun pendingScene(scene: Scene): PendingSceneDownload? {
         val id = scene.id
-        val title = scene.title ?: tr(R.string.unknown_scene)
-        activeDownloads = activeDownloads + (id to ActiveDownload(id, title, 0.05))
         val ext = DownloadsMetadataCodec.sceneFileExtension(scene.files?.firstOrNull()?.format, scene.paths?.stream)
-        val videoURL = Net.signed(scene.paths?.stream ?: ServerConfigManager.activeConfig?.let { "${it.baseURL}/scene/$id/stream" })
-        if (videoURL == null) {
-            activeDownloads = activeDownloads - id
-            finishSceneDownload(id)
-            return
-        }
+        val videoURL = scene.paths?.stream ?: ServerConfigManager.activeConfig?.let { "${it.baseURL}/scene/$id/stream" } ?: return null
         val meta = DownloadedScene(
             id = id, title = scene.title, details = scene.details, date = scene.date,
             studioName = scene.studio?.name, performerNames = scene.performers.map { it.name },
             downloadDate = 0.0, localVideoPath = "$id/video.$ext", localThumbnailPath = "$id/thumbnail.jpg",
             duration = scene.sceneDuration,
         )
-        val pending = PendingSceneDownload(id, title, videoURL, scene.thumbnailURL, ext, meta)
-        DownloadsEngine.enqueueScene(Prefs.appContext, pending)
+        return PendingSceneDownload(id, scene.title ?: tr(R.string.unknown_scene), videoURL, scene.thumbnailURL, ext, meta, serverKey = storeKey)
     }
 
     /** A slot came free — finished, failed or cancelled. */
-    private fun finishSceneDownload(id: String) {
-        speedSamples.remove(id)
-        runningSceneIds -= id
-        queuedSceneIds = queuedSceneIds - id
-        sceneQueue.removeAll { it.id == id }
+    private fun finishSceneDownload(serverKey: String, id: String) {
+        runningSceneKeys -= DownloadsPendingStore.sceneKey(serverKey, id)
+        // Jobs started before the per-server split have no server in their key.
+        if (serverKey == DownloadsStore.legacyServerKey(base)) runningSceneKeys -= "scene-$id"
+        sceneQueue.removeAll { it.sceneId == id && it.serverKey == serverKey }
+        if (serverKey == storeKey) {
+            speedSamples.remove(id)
+            queuedSceneIds = queuedSceneIds - id
+        }
         startNextQueuedScenesIfPossible()
     }
 
@@ -499,8 +582,10 @@ object Downloads {
         ensureLoaded()
         onMain {
             if (!requireDownloadEntitlement()) return@onMain
+            val key = storeKey
             this.scope.launch {
-                val scenes = DownloadsFetch.scenes(scope.sceneFilter, limit)
+                val scenes = fetchOrNotify { DownloadsFetch.scenes(scope.sceneFilter, limit) } ?: return@launch
+                if (key != storeKey) return@launch
                 val pending = scenes.filter { !isDownloaded(it.id) && activeDownloads[it.id] == null }
                 if (pending.isEmpty()) {
                     notify(if (scenes.isEmpty()) tr(R.string.empty_scenes_for_arg, scopeName) else tr(R.string.all_scenes_already_downloaded))
@@ -537,7 +622,8 @@ object Downloads {
             if (downloads.none { it.id == id }) return@onMain
             setScenes(downloads.filter { it.id != id })
             saveMetadata()
-            scope.launch(Dispatchers.IO) { File(root, id).deleteRecursively() }
+            val dir = root
+            scope.launch(Dispatchers.IO) { File(dir, id).deleteRecursively() }
         }
     }
 
@@ -546,31 +632,36 @@ object Downloads {
             if (galleryDownloads.none { it.id == id }) return@onMain
             galleryDownloads = galleryDownloads.filter { it.id != id }
             saveGalleryMetadata()
-            scope.launch(Dispatchers.IO) { File(root, galleryFolderName(id)).deleteRecursively() }
+            val dir = root
+            scope.launch(Dispatchers.IO) { File(dir, galleryFolderName(id)).deleteRecursively() }
         }
     }
 
     /** Cancel for whatever the Active / Queued rows show. */
     fun cancelActiveDownload(id: String) {
         onMain {
-            if (id in runningSceneIds || sceneQueue.any { it.id == id } || id in queuedSceneIds) cancelDownload(id)
+            if (isRunning(id) || id in queuedSceneIds) cancelDownload(id)
             else cancelGalleryDownload(id)
         }
     }
+
+    private fun isRunning(id: String) = sceneKey(id) in runningSceneKeys || isLegacyRunning(id)
+    private fun isLegacyRunning(id: String) = "scene-$id" in runningSceneKeys && storeKey == DownloadsStore.legacyServerKey(base)
 
     /** Cancels a scene transfer (running or still waiting for a slot) and drops partial data. */
     fun cancelDownload(id: String) {
         onMain {
             if (activeDownloads[id] == null) return@onMain
-            if (sceneQueue.any { it.id == id } && id !in runningSceneIds) {
-                sceneQueue.removeAll { it.id == id }
+            if (id in queuedSceneIds && !isRunning(id)) {
+                sceneQueue.removeAll { it.sceneId == id && it.serverKey == storeKey }
                 queuedSceneIds = queuedSceneIds - id
                 activeDownloads = activeDownloads - id
                 return@onMain
             }
-            DownloadsEngine.cancel(Prefs.appContext, DownloadsPendingStore.sceneKey(id))
+            if (isLegacyRunning(id)) DownloadsEngine.cancel(Prefs.appContext, "scene-$id")
+            else DownloadsEngine.cancel(Prefs.appContext, sceneKey(id))
             activeDownloads = activeDownloads - id
-            finishSceneDownload(id)
+            finishSceneDownload(storeKey, id)
         }
     }
 
@@ -579,9 +670,9 @@ object Downloads {
         onMain {
             if (activeDownloads[id] == null) return@onMain
             entryTokens.remove(id)
-            DownloadsEngine.cancel(Prefs.appContext, DownloadsPendingStore.entryKey(id))
+            DownloadsEngine.cancel(Prefs.appContext, DownloadsPendingStore.entryKey(storeKey, id))
+            if (storeKey == DownloadsStore.legacyServerKey(base)) DownloadsEngine.cancel(Prefs.appContext, "entry-$id")
             activeDownloads = activeDownloads - id
-            if (!isGalleryDownloaded(id)) scope.launch(Dispatchers.IO) { File(root, galleryFolderName(id)).deleteRecursively() }
             notify(tr(R.string.action_download_cancelled))
         }
     }
@@ -663,7 +754,9 @@ object Downloads {
             val known = existing.images.map { it.id }.toSet()
             val token = newToken(id)
             scope.launch {
-                val (images, total) = if (expectTag) DownloadsFetch.tagImages(id.removePrefix("tag-"), limit) else DownloadsFetch.galleryImages(id, limit)
+                val (images, total) = fetchOrNotify(id, token) {
+                    if (expectTag) DownloadsFetch.tagImages(id.removePrefix("tag-"), limit) else DownloadsFetch.galleryImages(id, limit)
+                } ?: return@launch
                 if (isStale(id, token)) return@launch
                 val fresh = images.filter { it.id !in known }
                 if (fresh.isEmpty()) {
@@ -691,7 +784,7 @@ object Downloads {
             activeDownloads = activeDownloads + (entryId to ActiveDownload(entryId, filterName, 0.02))
             val token = newToken(entryId)
             scope.launch {
-                val (images, total) = DownloadsFetch.filterImages(imageFilter, limit)
+                val (images, total) = fetchOrNotify(entryId, token) { DownloadsFetch.filterImages(imageFilter, limit) } ?: return@launch
                 if (isStale(entryId, token)) return@launch
                 val fresh = images.filter { it.id !in known }
                 if (fresh.isEmpty()) {
@@ -723,10 +816,11 @@ object Downloads {
             val missing = galleryDownloads.flatMap { entry -> entry.images.filter { it.title.isNullOrBlank() && it.createdAt != null } }
             if (missing.isEmpty()) { titleBackfillDone = true; return@onMain }
             titleBackfillRunning = true
+            val key = storeKey
             scope.launch {
                 val found = DownloadsFetch.imageDownloadTitles(missing.map { it.id }.distinct())
                 titleBackfillRunning = false
-                if (found == null) return@launch
+                if (found == null || key != storeKey) return@launch
                 // Done once every candidate resolved; a miss (e.g. another server active) retries later.
                 titleBackfillDone = missing.all { found[it.id]?.first == it.createdAt }
                 var changed = false
@@ -758,7 +852,7 @@ object Downloads {
     ) {
         val token = newToken(entryId)
         scope.launch {
-            val (images, total) = fetch()
+            val (images, total) = fetchOrNotify(entryId, token) { fetch() } ?: return@launch
             if (isStale(entryId, token)) return@launch
             val pending = images.mapNotNull { pendingImage(it) }
             if (pending.isEmpty()) {
@@ -768,6 +862,19 @@ object Downloads {
             }
             enqueueImages(build(pending, total))
         }
+    }
+
+    /** A failed list request is an error, not an empty or complete set. */
+    private suspend fun <T : Any> fetchOrNotify(entryId: String? = null, token: Long = 0, fetch: suspend () -> T): T? = try {
+        fetch()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (entryId == null || !isStale(entryId, token)) {
+            entryId?.let { activeDownloads = activeDownloads - it }
+            notify(tr(R.string.error_download), true)
+        }
+        null
     }
 
     private fun newToken(entryId: String): Long = (++tokenCounter).also { entryTokens[entryId] = it }
@@ -803,12 +910,15 @@ object Downloads {
 
     // MARK: - Worker callbacks (main thread)
 
-    internal fun workerStarted(id: String, title: String, isScene: Boolean) {
+    internal fun workerStarted(serverKey: String, id: String, title: String, isScene: Boolean) {
+        if (isScene && "scene-$id" !in runningSceneKeys) runningSceneKeys += DownloadsPendingStore.sceneKey(serverKey, id)
+        if (serverKey != storeKey) return
         if (activeDownloads[id] == null) activeDownloads = activeDownloads + (id to ActiveDownload(id, title, if (isScene) 0.05 else 0.02))
-        if (isScene) { runningSceneIds += id; queuedSceneIds = queuedSceneIds - id }
+        if (isScene) queuedSceneIds = queuedSceneIds - id
     }
 
-    internal fun updateActive(id: String, transform: (ActiveDownload) -> ActiveDownload) {
+    internal fun updateActive(serverKey: String, id: String, transform: (ActiveDownload) -> ActiveDownload) {
+        if (serverKey != storeKey) return
         val current = activeDownloads[id] ?: return
         activeDownloads = activeDownloads + (id to transform(current))
     }
@@ -824,65 +934,71 @@ object Downloads {
         return if (delta > 0) delta / elapsed else 0.0
     }
 
-    internal fun sceneCommitted(meta: DownloadedScene) {
-        setScenes(downloads.filter { it.id != meta.id } + meta)
-        activeDownloads = activeDownloads - meta.id
-        saveMetadata()
-        finishSceneDownload(meta.id)
+    /** Suspends until the metadata is on disk, so the pending job is dropped only after that. */
+    internal suspend fun sceneCommitted(serverKey: String, meta: DownloadedScene) {
+        val dir = folderFor(serverKey)
+        if (serverKey == storeKey) {
+            setScenes(downloads.filter { it.id != meta.id } + meta)
+            activeDownloads = activeDownloads - meta.id
+            val snapshot = downloads
+            withContext(writer) { DownloadsStore.writeScenes(dir, snapshot) }
+        } else {
+            withContext(writer) {
+                val list = DownloadsStore.readScenes(dir).orEmpty()
+                DownloadsStore.writeScenes(dir, list.filter { it.id != meta.id } + meta)
+            }
+            // Its server became active while the file was written.
+            if (serverKey == storeKey && !isDownloaded(meta.id)) { setScenes(downloads + meta); activeDownloads = activeDownloads - meta.id; saveMetadata() }
+        }
+        finishSceneDownload(serverKey, meta.id)
     }
 
-    internal fun sceneFailed(id: String) {
-        activeDownloads = activeDownloads - id
-        finishSceneDownload(id)
+    /** [title]: set when the transfer was given up, for the message; null for a cancel. */
+    internal fun sceneFailed(serverKey: String, id: String, title: String? = null) {
+        if (serverKey == storeKey) activeDownloads = activeDownloads - id
+        title?.let { notify("${tr(R.string.error_download)}: $it", true) }
+        finishSceneDownload(serverKey, id)
     }
 
     /** Commits stored images of an image worker (iOS completion blocks of the image downloads). */
-    internal fun imagesCommitted(p: PendingImageDownload, stored: List<DownloadedGalleryImage>) {
+    internal suspend fun imagesCommitted(serverKey: String, p: PendingImageDownload, stored: List<DownloadedGalleryImage>) {
         val id = p.entryId
-        entryTokens.remove(id)
-        activeDownloads = activeDownloads - id
-        speedSamples.remove(id)
-        when (p.mode) {
-            PendingImageDownload.MODE_SYNC -> {
-                if (galleryDownloads.none { it.id == id }) return
-                updateGallery(id) { it.copy(images = stored + it.images, downloadDate = AppleDate.now(), serverImageCount = p.serverImageCount) }
-                notify(tr(R.string.added_arg_new_image_s, stored.size))
-            }
-            PendingImageDownload.MODE_FILTER -> {
-                if (stored.isEmpty()) {
-                    if (!isGalleryDownloaded(id)) File(root, galleryFolderName(id)).deleteRecursively()
-                    notify(tr(R.string.error_download), true); return
+        val dir = folderFor(serverKey)
+        if (serverKey == storeKey) {
+            entryTokens.remove(id)
+            speedSamples.remove(id)
+            activeDownloads = activeDownloads - id
+            galleryDownloads = DownloadsImageCommit.merge(galleryDownloads, p, stored, AppleDate.now())
+            val snapshot = galleryDownloads
+            withContext(writer) { DownloadsStore.writeGalleries(dir, snapshot) }
+        } else {
+            withContext(writer) {
+                val read = DownloadsStore.readGalleries(dir)
+                if (read !is DownloadsStore.Read.Unreadable) {
+                    DownloadsStore.writeGalleries(dir, DownloadsImageCommit.merge(read.orEmpty(), p, stored, AppleDate.now()))
                 }
-                if (isGalleryDownloaded(id)) {
-                    updateGallery(id) { it.copy(images = stored + it.images, downloadDate = AppleDate.now(), serverImageCount = p.serverImageCount) }
-                } else {
-                    galleryDownloads = listOf(DownloadedGallery(
-                        id = id, title = p.entryTitle, downloadDate = AppleDate.now(),
-                        localCoverPath = stored.first().localPath, images = stored, isSingleImage = false,
-                        sourceKind = p.sourceKind, serverImageCount = p.serverImageCount,
-                    )) + galleryDownloads
-                    saveGalleryMetadata()
-                }
-                notify(tr(R.string.added_arg_image_s_from, stored.size, p.title))
             }
-            else -> {
-                if (stored.isEmpty()) {
-                    File(root, galleryFolderName(id)).deleteRecursively()
-                    notify(tr(R.string.error_download), true); return
-                }
-                val single = p.mode == PendingImageDownload.MODE_IMAGE
-                galleryDownloads = galleryDownloads.filter { it.id != id } + DownloadedGallery(
-                    id = id, title = p.entryTitle, studioName = p.studioName, performerNames = p.performerNames,
-                    downloadDate = AppleDate.now(), localCoverPath = stored.first().thumbnailPath ?: stored.first().localPath,
-                    images = stored, isSingleImage = single, sourceKind = p.sourceKind, serverImageCount = p.serverImageCount,
-                )
-                saveGalleryMetadata()
-                notify(if (single) tr(R.string.image_downloaded) else tr(R.string.downloaded_arg_image_s, stored.size))
-            }
+            if (serverKey == storeKey) galleryDownloads = DownloadsStore.readGalleries(dir).orEmpty()
         }
+        if (stored.isEmpty()) {
+            withContext(Dispatchers.IO) { DownloadsEngine.discardImageFiles(dir, p) }
+            notify(tr(R.string.error_download), true)
+            return
+        }
+        notify(
+            when {
+                stored.size < p.images.size -> tr(R.string.downloaded_arg_of_arg_images_sync_rest, stored.size, p.images.size)
+                p.mode == PendingImageDownload.MODE_SYNC -> tr(R.string.added_arg_new_image_s, stored.size)
+                p.mode == PendingImageDownload.MODE_FILTER -> tr(R.string.added_arg_image_s_from, stored.size, p.title)
+                p.mode == PendingImageDownload.MODE_IMAGE -> tr(R.string.image_downloaded)
+                else -> tr(R.string.downloaded_arg_image_s, stored.size)
+            },
+            isError = stored.size < p.images.size,
+        )
     }
 
-    internal fun imagesFailed(id: String) {
+    internal fun imagesFailed(serverKey: String, id: String) {
+        if (serverKey != storeKey) return
         entryTokens.remove(id)
         activeDownloads = activeDownloads - id
         speedSamples.remove(id)

@@ -65,6 +65,9 @@ import coil3.compose.AsyncImage
 import de.letzgo.stashy.data.AppTab
 import de.letzgo.stashy.data.FilterMode
 import de.letzgo.stashy.data.resolvedSort
+import de.letzgo.stashy.data.CatalogCardBadge
+import de.letzgo.stashy.data.SortCatalog
+import de.letzgo.stashy.data.SortOption
 import de.letzgo.stashy.data.HomeChannelSourceKind
 import de.letzgo.stashy.data.HomeRowConfig
 import de.letzgo.stashy.data.HomeRowType
@@ -91,6 +94,7 @@ import de.letzgo.stashy.data.Scene
 import androidx.compose.ui.graphics.compositeOver
 import de.letzgo.stashy.ui.MainTab
 import de.letzgo.stashy.ui.Nav
+import de.letzgo.stashy.ui.catalog.ConnectionErrorState
 import de.letzgo.stashy.ui.SF
 import de.letzgo.stashy.ui.SFS
 import de.letzgo.stashy.ui.StashyColors
@@ -115,22 +119,22 @@ internal fun homeHeroCardWidth(): Dp {
 
 /** iOS `homeCardWidth(for:isLarge:)`. */
 @Composable
-internal fun homeCardWidth(type: HomeRowType, isLarge: Boolean): Dp = when {
+internal fun homeCardWidth(config: HomeRowConfig, isLarge: Boolean): Dp = when {
     isLarge -> homeHeroCardWidth()
-    type.isPerformerRow -> 125.dp * 2 / 3
-    type.isGalleryRow -> 125.dp
-    type == HomeRowType.Channels -> HomeSquareCardSide
+    config.contentMode == FilterMode.Performers -> 125.dp * 2 / 3
+    config.contentMode == FilterMode.Galleries -> 125.dp
+    config.type == HomeRowType.Channels -> HomeSquareCardSide
     else -> 125.dp * 16 / 9
 }
 
 /** iOS `homeCardHeight(for:isLarge:)` (as the cards actually render). */
 @Composable
-internal fun homeCardHeight(type: HomeRowType, isLarge: Boolean): Dp {
-    val w = homeCardWidth(type, isLarge)
+internal fun homeCardHeight(config: HomeRowConfig, isLarge: Boolean): Dp {
+    val w = homeCardWidth(config, isLarge)
     return when {
-        type.isGalleryRow -> 125.dp
-        type == HomeRowType.Channels -> w
-        type.isPerformerRow -> if (isLarge) w * 9 / 16 else w * 3 / 2
+        config.contentMode == FilterMode.Galleries -> 125.dp
+        config.type == HomeRowType.Channels -> w
+        config.contentMode == FilterMode.Performers -> if (isLarge) w * 9 / 16 else w * 3 / 2
         isLarge -> w * 9 / 16
         else -> 125.dp
     }
@@ -166,20 +170,9 @@ fun DashboardScreen() {
     // remembers which change it already handled.
     LaunchedEffect(TabManager.defaultFilterChanged) { DashboardStore.onDefaultFilterChanged(TabManager.defaultFilterChanged) }
     when {
-        server == null -> ConnectionErrorView { Nav.select(MainTab.Settings) }
-        DashboardStore.statistics == null && DashboardStore.errorMessage != null -> ConnectionErrorView { DashboardStore.loadStatistics(force = true) }
+        server == null -> ConnectionErrorState {}
+        DashboardStore.statistics == null && DashboardStore.errorMessage != null -> ConnectionErrorState { DashboardStore.loadStatistics(force = true) }
         else -> DashboardContent()
-    }
-}
-
-/** iOS `ConnectionErrorView` ("Server not reachable" + Retry Connection). */
-@Composable
-private fun ConnectionErrorView(onRetry: () -> Unit) {
-    val p = Theme.palette
-    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-        Icon(SFS.serverRack, null, tint = p.secondaryText, modifier = Modifier.size(56.dp))
-        Text(tr(R.string.server_not_reachable), style = NativeType.titleLarge, color = p.text, textAlign = TextAlign.Center)
-        NativeButton(tr(R.string.action_retry_connection), onClick = onRetry)
     }
 }
 
@@ -206,6 +199,7 @@ private fun DashboardContent() {
         it.type != HomeRowType.Statistics &&
             (!it.type.requiresStashyPlus || it.type == HomeRowType.Recommendations || it.type == HomeRowType.ForgottenFavorites)
     }?.id
+    HomeHeroPreviewHost(hasHero = firstRowId != null && firstRowId == firstSceneRowId)
 
     PullToRefreshBox(refreshing, onRefresh = {
         refreshing = true
@@ -243,14 +237,19 @@ private fun DashboardContent() {
 @Composable
 private fun HomeRow(config: HomeRowConfig, isLarge: Boolean, isFirst: Boolean) {
     val p = Theme.palette
-    val state = DashboardStore.row(config.type)
-    LaunchedEffect(config.type, ServerConfigManager.activeConfig?.id, SavedFiltersStore.loadedOnce) { DashboardStore.loadRowIfNeeded(config) }
+    val state = DashboardStore.row(config)
+    val isCustom = config.type == HomeRowType.CustomFilter
+    val savedFilter = config.filterId?.let { SavedFiltersStore.byId[it] }
+    LaunchedEffect(config.storeKey, ServerConfigManager.activeConfig?.id, SavedFiltersStore.loadedOnce, savedFilter, state.lastLoadedAt == null) { DashboardStore.loadRowIfNeeded(config) }
     val listState = rememberLazyListState()
     val focusedIndex by remember { derivedStateOf { listState.firstVisibleItemIndex + if (listState.firstVisibleItemScrollOffset > 200) 1 else 0 } }
-    val w = homeCardWidth(config.type, isLarge)
-    val h = homeCardHeight(config.type, isLarge)
+    val w = homeCardWidth(config, isLarge)
+    val h = homeCardHeight(config, isLarge)
     val showsHero = isLarge && isFirst && TabManager.showDashboardHeroBackground
     // Last Played skips the scenes hidden locally (LastPlayedHidden), live.
+    val mode = config.contentMode
+    // Custom rows: the sort the row is in, for the cards' badge and "See all".
+    val customSort = if (isCustom && mode != null) savedFilter?.resolvedSort(mode) ?: SortCatalog.option(mode, config.sortRaw) else null
     val isLastPlayed = config.type == HomeRowType.LastPlayed
     val scenes = if (isLastPlayed) state.scenes.filterNot { de.letzgo.stashy.data.LastPlayedHidden.isHidden(it.id, it.lastPlayedAt) }.take(10) else state.scenes
 
@@ -259,10 +258,11 @@ private fun HomeRow(config: HomeRowConfig, isLarge: Boolean, isFirst: Boolean) {
             val focused = scenes.getOrNull(focusedIndex) ?: scenes.firstOrNull()
             HeroBackdrop(focused?.thumbnailURL ?: state.performers.getOrNull(focusedIndex)?.imageURL, Modifier.matchParentSize())
         }
+        val heroSceneId = heroAutoplaySceneId(isLarge && isFirst, scenes, focusedIndex)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DashboardSectionHeader(
                 config.displayTitle, Modifier.padding(top = if (isFirst) 12.dp else 0.dp),
-                onHero = showsHero, onSeeAll = { openCatalogCategory(config.type) },
+                onHero = showsHero, onSeeAll = { if (isCustom) openCustomRow(config, customSort) else openCatalogCategory(config.type) },
             )
             when {
                 state.isEmpty && state.isLoading -> LazyRow(contentPadding = PaddingValues(horizontal = RowMargin), horizontalArrangement = Arrangement.spacedBy(RowGap)) {
@@ -272,31 +272,31 @@ private fun HomeRow(config: HomeRowConfig, isLarge: Boolean, isFirst: Boolean) {
                         }
                     }
                 }
-                state.isEmpty || (isLastPlayed && scenes.isEmpty()) -> Text(tr(R.string.empty_content_found), style = NativeType.bodyMedium, color = p.secondaryText, modifier = Modifier.padding(horizontal = RowMargin))
+                state.isEmpty || (isLastPlayed && scenes.isEmpty()) -> Text(if (state.missingFilter) tr(R.string.action_filter_not_found) else tr(R.string.empty_content_found), style = NativeType.bodyMedium, color = p.secondaryText, modifier = Modifier.padding(horizontal = RowMargin))
                 else -> LazyRow(
                     state = listState, flingBehavior = rememberSnapFlingBehavior(listState),
                     contentPadding = PaddingValues(horizontal = RowMargin), horizontalArrangement = Arrangement.spacedBy(RowGap),
                 ) {
                     when {
-                        config.type.isPerformerRow -> {
+                        mode == FilterMode.Performers -> {
                             val list = if (config.type == HomeRowType.PerformersHighestOCount) state.performers.sortedByDescending { it.oCounter ?: 0 }.take(10) else state.performers
                             val badge = when (config.type) {
                                 HomeRowType.PerformersHighestOCount -> PerformerBadge.OCount
                                 HomeRowType.PerformersHighestRating -> PerformerBadge.Rating
-                                else -> PerformerBadge.SceneCount
+                                else -> PerformerBadge.forSort(customSort)
                             }
                             items(list, key = { it.id }) { DashboardPerformerCard(it, badge, w, h, isLarge = isLarge, onClick = { DetailLinks.performer(it) }) }
                         }
                         // iOS `HomeStudioCardView`: the Studios list's card at the row's width.
-                        config.type.isStudioRow -> items(state.studios, key = { it.id }) { de.letzgo.stashy.ui.components.StudioCard(it, Modifier.width(w), onClick = { DetailLinks.studio(it) }) }
-                        config.type.isGalleryRow -> items(state.galleries, key = { it.id }) { (if (isLarge) w else 125.dp).let { gw -> GalleryCard(it, Modifier.size(gw, 125.dp), aspectRatio = gw / 125.dp, shape = dashboardCardShape(isLarge), onClick = { DetailLinks.gallery(it) }) } }
+                        mode == FilterMode.Studios -> items(state.studios, key = { it.id }) { de.letzgo.stashy.ui.components.StudioCard(it, Modifier.width(w), badge = customSort?.let(CatalogCardBadge::forSort) ?: CatalogCardBadge.Scenes, onClick = { DetailLinks.studio(it) }) }
+                        mode == FilterMode.Galleries -> items(state.galleries, key = { it.id }) { (if (isLarge) w else 125.dp).let { gw -> GalleryCard(it, Modifier.size(gw, 125.dp), aspectRatio = gw / 125.dp, shape = dashboardCardShape(isLarge), onClick = { DetailLinks.gallery(it) }) } }
                         isLastPlayed -> items(scenes, key = { it.id }) { scene ->
                             Column(Modifier.width(w), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                DashboardSceneCard(scene, isLarge, w, h, onClick = { DetailLinks.scene(scene) })
+                                DashboardSceneCard(scene, isLarge, w, h, autoplaysPreview = scene.id == heroSceneId, onClick = { DetailLinks.scene(scene) })
                                 LastPlayedLine(scene, onHero = showsHero)
                             }
                         }
-                        else -> items(state.scenes, key = { it.id }) { DashboardSceneCard(it, isLarge, w, h, onClick = { DetailLinks.scene(it) }) }
+                        else -> items(state.scenes, key = { it.id }) { DashboardSceneCard(it, isLarge, w, h, autoplaysPreview = it.id == heroSceneId, onClick = { DetailLinks.scene(it) }) }
                     }
                 }
             }
@@ -327,6 +327,17 @@ private fun DashboardSectionHeader(title: String, modifier: Modifier = Modifier,
             Text(tr(R.string.see_all), style = NativeType.labelLarge, color = if (onHero) Color.White else nativeAccent())
         }
     }
+}
+
+/** iOS `openCustomFilterRow()` — the kind's list with the row's saved filter and its sort. */
+private fun openCustomRow(config: HomeRowConfig, sort: SortOption?) {
+    val tab = when (config.contentMode) {
+        FilterMode.Performers -> CatalogTab.Performers
+        FilterMode.Studios -> CatalogTab.Studios
+        FilterMode.Galleries -> CatalogTab.Galleries
+        else -> CatalogTab.Scenes
+    }
+    Nav.openCatalog(tab, sort = sort?.raw, filterId = config.filterId)
 }
 
 /** iOS `openCatalogCategory()` — switch the Home sub-tab with the row's sort. */
@@ -549,11 +560,13 @@ private fun RecommendationsRow(config: HomeRowConfig, isLarge: Boolean, isFirst:
     val p = Theme.palette
     val engine = de.letzgo.stashy.data.tools.SceneRecommendations
     LaunchedEffect(ServerConfigManager.activeConfig?.id) { engine.refreshIfNeeded() }
-    val w = homeCardWidth(config.type, isLarge)
-    val h = homeCardHeight(config.type, isLarge)
+    val w = homeCardWidth(config, isLarge)
+    val h = homeCardHeight(config, isLarge)
     val showsHero = isLarge && isFirst && TabManager.showDashboardHeroBackground
     val listState = rememberLazyListState()
     val focusedIndex by remember { derivedStateOf { listState.firstVisibleItemIndex + if (listState.firstVisibleItemScrollOffset > 200) 1 else 0 } }
+
+    val heroSceneId = heroAutoplaySceneId(isLarge && isFirst, engine.homeItems.map { it.scene }, focusedIndex)
 
     Box {
     if (showsHero) {
@@ -590,7 +603,7 @@ private fun RecommendationsRow(config: HomeRowConfig, isLarge: Boolean, isFirst:
                 ) {
                     items(items, key = { it.id }) { item ->
                         Column(Modifier.width(w), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            DashboardSceneCard(item.scene, isLarge, w, h, onClick = { DetailLinks.scene(item.scene) })
+                            DashboardSceneCard(item.scene, isLarge, w, h, autoplaysPreview = item.scene.id == heroSceneId, onClick = { DetailLinks.scene(item.scene) })
                             RecommendationReasonLine(item, onHero = showsHero)
                         }
                     }
@@ -611,12 +624,13 @@ private fun ForgottenFavoritesRow(config: HomeRowConfig, isLarge: Boolean, isFir
     val engine = de.letzgo.stashy.data.tools.ForgottenFavorites
     LaunchedEffect(ServerConfigManager.activeConfig?.id) { engine.refreshIfNeeded() }
     LaunchedEffect(de.letzgo.stashy.data.tools.AITagSuggestions.lastBuiltAt) { engine.onIndexBuilt() }
-    val w = homeCardWidth(config.type, isLarge)
-    val h = homeCardHeight(config.type, isLarge)
+    val w = homeCardWidth(config, isLarge)
+    val h = homeCardHeight(config, isLarge)
     val showsHero = isLarge && isFirst && TabManager.showDashboardHeroBackground
     val listState = rememberLazyListState()
     val focusedIndex by remember { derivedStateOf { listState.firstVisibleItemIndex + if (listState.firstVisibleItemScrollOffset > 200) 1 else 0 } }
     val items = engine.items
+    val heroSceneId = heroAutoplaySceneId(isLarge && isFirst, items.map { it.scene }, focusedIndex)
 
     Box {
         if (showsHero) {
@@ -640,7 +654,7 @@ private fun ForgottenFavoritesRow(config: HomeRowConfig, isLarge: Boolean, isFir
                 ) {
                     items(items, key = { it.id }) { item ->
                         Column(Modifier.width(w), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            DashboardSceneCard(item.scene, isLarge, w, h, onClick = { DetailLinks.scene(item.scene) })
+                            DashboardSceneCard(item.scene, isLarge, w, h, autoplaysPreview = item.scene.id == heroSceneId, onClick = { DetailLinks.scene(item.scene) })
                             Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(SF.arrowClockwise, null, tint = nativeAccent(), modifier = Modifier.size(14.dp))
                                 Text(
@@ -676,8 +690,8 @@ private fun LastPlayedLine(scene: Scene, onHero: Boolean = false) {
             modifier = Modifier.padding(start = 4.dp).weight(1f),
         )
         Box {
-            IconButton({ open = true }, Modifier.size(28.dp, 20.dp)) {
-                Icon(SF.ellipsis, null, tint = tint, modifier = Modifier.size(18.dp))
+            IconButton({ open = true }, Modifier.size(40.dp, 32.dp)) {
+                Icon(SF.ellipsis, tr(R.string.more_options), tint = tint, modifier = Modifier.size(18.dp))
             }
             DropdownMenu(open, { open = false }, containerColor = p.secondaryBackground) {
                 val resume = scene.resumeTime ?: 0.0

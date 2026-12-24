@@ -68,7 +68,7 @@ import kotlinx.serialization.json.JsonObject
 
 /** iOS: `ToastManager.shared.show(…)` for save/rename/delete failures. */
 internal fun showToast(text: String) {
-    runCatching { Toast.makeText(Prefs.appContext, text, Toast.LENGTH_SHORT).show() }
+    de.letzgo.stashy.ui.tools.showToast(text)
 }
 
 /**
@@ -372,6 +372,15 @@ class CatalogController<T>(
      */
     fun applyRequest(request: Nav.CatalogRequest): Boolean {
         var changed = false
+        // iOS `activeFilter`: a custom dashboard row opens its list with its saved filter.
+        request.filterId?.let { SavedFiltersStore.byId[it] }?.takeIf { it.filterMode == mode }?.let { f ->
+            didApplyDefaultFilter = true
+            clearCriteria()
+            selectedFilter = f
+            presetRow = ListLivePresetTag.serverRow(f.id)
+            loadCriteria(f.criteriaObjectFilter())
+            changed = true
+        }
         request.sort?.let { SortCatalog.option(mode, it) }?.let { s ->
             if (s != sort || s.isRandom) {
                 if (s.isRandom && sort.isRandom) RandomSeeds.refresh(mode)

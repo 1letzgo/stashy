@@ -93,7 +93,7 @@ object SettingsTransfer {
     private val excludedPrefixes = listOf(
         "stashy_plus_", "mini_player_last_", "stash_server_version_", "cached", "SK", "revenuecat", "license",
         "passcode", "kPasscode", "NS", "Apple", "com.apple", "WebKit", "AK", "PK", "MSV",
-        "app_passcode", "app_update_", "downloads_notification_permission",
+        "app_passcode", "tv_pin_", "app_update_", "downloads_notification_permission",
     )
 
     fun isTransferable(key: String): Boolean {

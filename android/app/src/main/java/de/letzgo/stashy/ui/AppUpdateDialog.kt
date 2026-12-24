@@ -18,10 +18,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.letzgo.stashy.data.AppUpdate
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
+/**
+ * Once per launch when the protected storage can't be opened ([de.letzgo.stashy.data.Secrets]): saved
+ * API keys can't be read, and new ones are kept only until the app closes. Never plain text instead.
+ */
+@Composable
+fun SecretsNotice() {
+    var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!de.letzgo.stashy.data.Secrets.isAvailable && !secretsNoticeSeen) }
+    if (!shown) return
+    val close = { shown = false; secretsNoticeSeen = true }
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = Theme.palette.secondaryBackground, titleContentColor = Theme.palette.text, textContentColor = Theme.palette.secondaryText,
+        title = { Text(tr(R.string.protected_storage_unavailable)) },
+        text = { Text(tr(R.string.hint_protected_storage_unavailable)) },
+        confirmButton = { TextButton(close) { Text(tr(R.string.ok), color = textAccent(), fontWeight = FontWeight.SemiBold) } },
+    )
+}
+
+private var secretsNoticeSeen = false
 
 /** Dialog for [AppUpdate] (sideload builds). Shown above everything by [AppShell]. */
 @Composable
 fun AppUpdateDialog() {
+    if (!de.letzgo.stashy.data.SecurityManager.isAppLocked && !de.letzgo.stashy.tv.TvSecurity.isAppLocked) SecretsNotice()
     if (!AppUpdate.showsDialog) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

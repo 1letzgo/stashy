@@ -622,10 +622,10 @@ private fun FeedRateChrome(image: StashImage, onImageUpdated: (StashImage) -> Un
                 onClick = { changeO(FeedsRepository.OMutation.Increment) },
                 onLongClick = { if (oCount > 0) oMenu = true },
             )
-            DropdownMenu(oMenu, onDismissRequest = { oMenu = false }) {
-                DropdownMenuItem(text = { Text(tr(R.string.action_remove_one)) }, onClick = { oMenu = false; changeO(FeedsRepository.OMutation.Decrement) })
-                DropdownMenuItem(text = { Text(tr(R.string.action_reset)) }, onClick = { oMenu = false; changeO(FeedsRepository.OMutation.Reset) })
-            }
+            de.letzgo.stashy.ui.components.OCounterMenu(
+                oMenu, oCount, onDismiss = { oMenu = false },
+                onDecrement = { changeO(FeedsRepository.OMutation.Decrement) }, onReset = { changeO(FeedsRepository.OMutation.Reset) },
+            )
         }
     }
 }

@@ -217,7 +217,7 @@ fun NameRegexSearchField(committed: String, onCommit: (String) -> Boolean) {
 
 /** iOS: `CatalogSettingsSheetChromeBar` (Reset · "Settings" · Save · Done) → Material sheet top bar. */
 @Composable
-internal fun SheetChromeBar(onReset: () -> Unit, onSave: (() -> Unit)?, onDone: () -> Unit, title: String = tr(R.string.settings)) {
+internal fun SheetChromeBar(onReset: () -> Unit, onSave: (() -> Unit)?, onDone: () -> Unit, title: String = tr(R.string.action_filter_and_sort)) {
     NativeSheetTopBar(title, onClose = onDone, closeDescription = tr(R.string.action_done)) {
         NativeSheetAction(tr(R.string.action_reset), destructive = true, onClick = onReset)
         if (onSave != null) NativeSheetAction(tr(R.string.action_save), onClick = onSave)

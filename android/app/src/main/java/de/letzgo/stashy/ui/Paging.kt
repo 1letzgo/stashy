@@ -28,20 +28,29 @@ class PagedList<T>(
     var error by mutableStateOf<String?>(null); private set
     var loadedOnce by mutableStateOf(false); private set
     private var page = 0
+    /** The last (re)load failed: [items] may belong to an older query, so paging starts over. */
+    private var needsReset = false
     private var job: Job? = null
+    private var current = 0
 
     val hasMore: Boolean get() = !loadedOnce || items.size < totalCount
 
     fun refresh() {
+        current++ // the load cancelled here may end at once and must not count as loaded
         job?.cancel()
-        page = 0
         isLoading = false
         load(reset = true)
     }
 
     fun loadMore() {
         if (isLoading || !hasMore) return
-        load(reset = false)
+        load(reset = needsReset)
+    }
+
+    /** "Retry" after [error]: repeats what failed, the whole list or only the next page. */
+    fun retry() {
+        if (isLoading) return
+        if (needsReset || items.isEmpty()) refresh() else load(reset = false)
     }
 
     /**
@@ -67,7 +76,9 @@ class PagedList<T>(
     private fun load(reset: Boolean) {
         isLoading = true
         error = null
-        val next = page + 1
+        val next = if (reset) 1 else page + 1
+        if (reset) needsReset = true
+        val run = ++current
         job = scope.launch {
             try {
                 val result = loader(next, pageSize)
@@ -75,13 +86,17 @@ class PagedList<T>(
                 items.addAll(result.items)
                 totalCount = result.count
                 page = next
+                needsReset = false
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 error = e.message ?: tr(R.string.unknown_error)
             } finally {
-                loadedOnce = true
-                isLoading = false
+                // A cancelled load must not end the state of the one that replaced it.
+                if (run == current) {
+                    loadedOnce = true
+                    isLoading = false
+                }
             }
         }
     }

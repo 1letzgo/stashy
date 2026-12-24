@@ -47,7 +47,7 @@ The debug build then starts connected (`ServerConfigManager.seedDebugServer`).
 | `data/Models.kt` | models in `StashDBViewModel.swift` |
 | `data/Repositories.kt` (`FindFilter`, `findPage`) | `stashy/Repositories`, `StashDBViewModel` fetches |
 | `data/Plus.kt` (`StashyPlus.isUnlocked`) | `StashyPlusManager` |
-| `data/Downloads.kt` | `DownloadManager` |
+| `data/Downloads.kt`, `data/tools/DownloadsStore.kt`, `DownloadsEngine.kt`, `DownloadsFetch.kt` | `DownloadManager`: one folder and index per server (older downloads go to the server active at the first start), index written atomically with a backup copy, unfinished files resumed with `Range`; pending jobs never store the API key |
 | `ui/Theme.kt` (`Appearance`, `Theme.palette`, `Tokens`, `StashyColors`) | `AppearanceManager`, `Color.app*`, `DesignTokens` |
 | `ui/Chrome.kt` (`stashyGlass`, `GlassIconButton`, `GlassCapsule`, `GlassBadge`, `ChromeChip`, `SectionHeader`, `BackPill`) | `SharedChromeComponents`, `StashyTopNavStrip`, chrome |
 | `ui/Icons.kt` (`SF.*`) | SF Symbols — add mappings there |
@@ -60,11 +60,11 @@ The debug build then starts connected (`ServerConfigManager.seedDebugServer`).
 | `data/FilterMapper.kt`, `FilterFields.kt`, `Filters.kt`, `Sorting.kt` | `FilterMapper`, `FilterFieldCatalog`, `FilterCriteriaDocument`, `*SortOption`, presets |
 | `data/CatalogPrefs.kt`, `CatalogRepositories.kt`, `SavedFilters.kt` | catalog facade over `TabManager` (sorts, default filters, card columns), list fetches, `SavedFiltersStore` (iOS `viewModel.savedFilters`, shared by catalogs, dashboard and Settings) |
 | `ui/NativeCards.kt` (`NativeCard`, `NativeMediaLabel`), `ui/components/` (`SceneCard`, `EntityCards.kt`) | `SceneCardView`, `PerformerCardView`, `StudioCardView`, `TagCardView`, `GalleryCardView`, `GroupCardView`, `ImageThumbnailCard`, `MarkerCardView` |
-| `ui/home/` | `HomeView` (dashboard); the Last Played row has a line under each card (relative time + "···": Mark as Finished, Remove from Last Played) |
+| `ui/home/` | `HomeView` (dashboard); the Last Played row has a line under each card (relative time + "···": Mark as Finished, Remove from Last Played). Rows the user built from a saved filter or a sort are `HomeRowType.CustomFilter` (`filterMode` + `filterId` or `sortRaw`, same JSON as iOS), added in `ui/settings/DashboardAddRowSheet.kt`, cached per `HomeRowConfig.storeKey` and loaded by `DashboardStore.loadCustomRowIfNeeded`; retired rows (`isRetired`) go once they are switched off. `HomeHeroPreview.kt` is Hero Autoplay (`dashboardHeroAutoplay`) |
 | `data/LastPlayedHidden.kt` | local "Remove from Last Played" hide (`last_played_hidden_<serverID>`, JSON sceneId → epoch seconds, max 500; pure `LastPlayedHiddenLogic`, tested) + `SceneMarkAsFinished` |
 | `ui/scene/` | `SceneDetailView`, `SceneDetail/` (`SceneAiSubtitles` = AI half of `ScenePlayerExtrasController`); cover "Mark as Finished" beside "Start from beginning" and the play-count pill menu (Mark as Finished / Remove from Last Played) |
 | `ui/player/ai/` | `stashy/Subtitles/` (`LiveTranscriber`, `CaptionTranslator`, `TranscodeAudioSource`, pure `CaptionTimeline`), `SubtitleTargetLanguage`, `SceneTeleprompterMode` |
-| `ui/detail/` | Performer/Studio/Tag/Gallery/Group detail |
+| `ui/detail/` | Performer/Studio/Tag/Gallery/Group detail; `EditGroupSheet.kt` with `data/GroupEditing.kt` (update input and duration text, tested) = `EditGroupSheet` |
 | `data/SubStudios.kt`, `data/StudioCounts.kt`, `ui/filter/SubStudioOptions.kt` | `StudioCountsStore` sub-studio options: two global switches, "Hide sub-studios" (`studios_hide_sub_studios`, Studios list adds `parents IS_NULL` unless searching or `parents` is set; turning it on also turns on the other) and "Include sub-studio content" (`studio_counts_include_sub_studios`: a studio's page, its bulk download and the Feeds handover send `depth: -1`, cards count the sub-studios). The studio page's `LinkedCatalog` reads the depth at query time (`dynamicScope`; tags go through `scenes_filter` since `TagFilterType` has no `studios`) and every sheet there offers the second switch. Old servers get the counts query without `o_counter(depth:)` |
 | `data/SubTags.kt`, `ui/filter/SubStudioOptions.kt` (`SubTagOptionsCard`) | Tag hierarchy, the counterpart of the sub-studio options: `TagHierarchyStore` switches `tags_hide_sub_tags` (Tags list adds `parent_count = 0` unless searching or `parents` / `parent_count` is set; turning it on also turns on the other) and `tags_include_sub_tag_content` (tag page, bulk scene download and Feeds handover send `depth: -1`; `findTags` / `findTag` get `…_count_all` aliases via `SubTags.withCountsAll`, cards count them, and the scene count sort fetches the whole Tags list and sorts it in the app). A tag can have several parents: "Part of X +2" on the card, one link per parent on the tag page, a multi-select "Parent Tags" picker in Edit Tag (`LibraryEvent.TagParentsChanged`). The tag page lists its direct sub-tags as the "Sub-Tags" section |
 | `ui/player/` (`StashPlayer`, `VideoSurface`, `ScenePlayerSurface`, `TimeBar`, `PreviewPlayer`/`PreviewPlayerPool`, `PlaybackService`, `PlayerWindow`) | `Playback/` (AetherEngine → Media3 ExoPlayer, see below), `SubtitleController`, `SceneScrubSprites` |
@@ -73,6 +73,7 @@ The debug build then starts connected (`ServerConfigManager.seedDebugServer`).
 | `ui/tools/` | `ToolsView` + tools, stashy+ paywall |
 | `data/TabConfigs.kt`, `data/TabManager.kt` | `TabManager` — the one store of tabs (order/visibility → Home chip strip), session/default/detail sorts, default filters, card columns, `HomeRowsConfig`, channels, Feeds modes, playback/subtitle keys; `defaultsVersion` + `lastDefaultsChange` = iOS `DefaultSortChanged` / `DefaultFilterChanged` |
 | `data/Security.kt` (`PasscodeVault`, `SecurityManager`) | `SecurityManager`, Keychain PIN (`app_passcode_v1`) |
+| `data/Prefs.kt` (`Secrets`, `SecretStorePolicy`, `LockMarkers`) | Keychain. API keys, passcode, TV PIN and licence key; if the Keystore cannot be read nothing is written as plain text, and a set PIN keeps the app locked ("Reset stashy" deletes the local data). Device backup carries only app settings (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`) |
 | `data/DashboardRepository.kt` | dashboard/search/server-task fetches of `StashDBViewModel`, `SavedFiltersCache` |
 | `ui/settings/`, `ui/setup/`, `ui/search/` | `Settings/`, `ToolsServerView`, `PasscodeEntryView`, setup wizard, `UniversalSearchView` |
 | `ui/settings/ServerTasks.kt`, `ui/settings/ServerTaskPages.kt`, `data/ServerTaskOptions.kt` | `ToolsServerView` (Settings › Server overview), `Settings/ServerTaskPages.swift`, `Settings/ServerTaskOptions.swift` |
@@ -83,12 +84,12 @@ The debug build then starts connected (`ServerConfigManager.seedDebugServer`).
 Same APK, own entry: `tv/TvActivity` (Leanback launcher; `MainActivity` forwards to it when
 `UiModeManager` reports a television). Mirrors `stashyTV` file by file with Compose for TV
 (`androidx.tv:tv-material`): `TvMain` = `TVMainTabView` (sidebar Search · Home · Feeds · Library ·
-Settings, one back stack per entry in `TvNav`, Back on a tab root focuses the sidebar), `TvDashboard`,
-`TvCatalogs` (`TVCatalogGrid` + the seven catalogs, tvOS sort labels in `TvSortLabels`),
+Discover · Settings, one back stack per entry in `TvNav`, Back on a tab root focuses the sidebar), `TvDashboard`,
+`TvCatalogs` (`TVCatalogGrid` + the catalogs, `TvMarkers` = `TVMarkersView`; tvOS sort labels in `TvSortLabels`),
 `TvDetail` / `TvSceneDetail`, `TvImageViewer`, `TvSearch`, `TvSettings` (two-column pages,
 same keys as tvOS incl. `tv_pin_*`), `TvServerSetup`, `TvPlayer` (`TVAetherPlayerView` on the
 shared `StashPlayer`: D-pad seek with 10/30/60 s acceleration and sprite scrub, Down = options
-panel with audio/subtitles/markers), `TvChannel` (stashy+; a starting point for Feeds, no player of
+panel with audio/subtitles/markers/speed), `TvChannel` (stashy+; a starting point for Feeds, no player of
 its own), Feeds = `TvFeeds` (`TVFeedsView`: mode cards Scenes / Markers / Clips / Previews in the
 Settings › Feeds order, the Feeds settings below them, same `TabManager` keys as iOS; shown while
 `AppTab.Reels` is visible, not gated by stashy+), `TvFeedSession` (`TVFeedSession`: pages from the
@@ -101,6 +102,17 @@ Home pauses every TV player and feed (`TvActivity.onStop`); coming back plays on
 paused (`resumeAll`, like the tvOS engine), not what the user had paused, nothing under the PIN lock.
 With Continuous Play the last loaded feed item waits for the next page instead of looping
 (`TvFeedLogic.EndAction.AwaitPage`); a hold on ◀/▶ is told from a tap by time, not key repeats.
+Home rows are chosen and ordered in Settings › Home Rows (`TvHomeRowsSettings`; the shared
+`TabManager` rows with the TV's own starting set, applied once per server; Statistics, For You and
+Forgotten Favorites stay stored but are not offered). Performer and studio pages have Favorite and
+Rating (`TvEntityRating`). `TvImageSlideshow` starts from Images, a gallery or the image viewer
+(Play/Pause key or its menu). Similar Scenes and Up Next (`TvSimilarScenes`, stashy+, its switch in
+Settings › stashy+) use the server query like tvOS (`SimilarScenes.findOnServer`), not the phone's
+device index. Discover (`TvDiscover`) holds the stashy+ tools Match (`TvMatch`) and RateMe
+(`TvRateMe`): only the pages are the TV's, the logic is the phone's `MatchViewModel` and
+`RateMeViewModel`; `TvPlusGate` closes an open tool when stashy+ ends, and `TvStageFocus` gives the
+focus a new home when a page replaces the button that had it. Not on Android TV: device control and
+AI Motion.
 Sizes are tvOS points halved (`pt()`: 1920 pt ≙ 960 dp). Pure logic lives in `TvLogic.kt` and
 `TvFeedLogic.kt` (tested).
 
@@ -132,6 +144,11 @@ Sizes are tvOS points halved (`pt()`: 1920 pt ≙ 960 dp). Pure logic lives in `
   build all of it through `DetailTopBar` (sections → tab strip, `ChromeSlot`s → icons or
   overflow via `inOverflow`); no floating bottom slot bars. Media viewers use a transparent
   `NativeTopBar`; their on-image controls (O-counter, rating, mute/play) stay overlay buttons.
+- States and messages are shared, never built per screen: `StandardLoading`, `StatusPlaceholder`
+  (empty), `ConnectionErrorState(onRetry)` (without a server its button opens Settings),
+  `LoadErrorFooter` below a list that already has items (`ui/catalog/CatalogChrome.kt`),
+  `showToast` (`ui/tools/ToolsKit.kt`), `NativeConfirmDialog` for anything that deletes or resets.
+  A failed load is an error with "Retry", not an empty list.
 - Catalog roots (Home tab, Android look): the iOS floating glass slot bar is gone. "Filter &
   sort" is a Material `ExtendedFloatingActionButton` (`CatalogFilterFab`) bottom-end, 16 dp above
   the NavigationBar (collapses to the icon while scrolling down, badge dot = active filter); the
@@ -165,6 +182,10 @@ Sizes are tvOS points halved (`pt()`: 1920 pt ≙ 960 dp). Pure logic lives in `
   the device can't (unrecognised container, decoder failure, no supported video/audio track, no
   first frame in 20 s), falls back like the iOS ladder to Stash's `stream.m3u8` HLS transcode,
   then `stream.mp4?start=` — the player shows a "Transcode" tag and a toast.
+- Player controls (`ScenePlayerSurface`, `TimeBar`): previous marker, play/pause and next marker sit
+  in a pill beside the time bar at the bottom, inline and fullscreen, so the middle of the picture
+  stays free. Settings › Playback "Auto-rotate fullscreen" (`playerAutoRotateFullscreen`) decides
+  whether fullscreen turns a landscape video sideways; the rotate button works either way.
 - AI Subtitles (stashy+, `ui/player/ai/`, `ui/scene/SceneAiSubtitles.kt`; iOS `stashy/Subtitles/`,
   `ScenePlayerExtras` AI half). Same menu ("AI Subtitles: …" right after the player's Subtitles,
   Off / English / my language, "Spoken in this scene" picker saved to `custom_fields.language`,

@@ -142,12 +142,11 @@ class DownloadsMetadataTest {
         val jobs = DownloadsMetadataCodec.json.decodeFromString(serializer, ios)
         assertEquals(DownloadSyncJob.Kind.Images, jobs[0].kind)
         assertTrue(jobs[0].downloadsEverything)
-        assertEquals("all images", jobs[0].amountLabel)
         val job = DownloadSyncJob(filterId = "3", filterName = "New", kind = DownloadSyncJob.Kind.Scenes, amount = 5)
         val encoded = DownloadsMetadataCodec.json.encodeToString(serializer, listOf(job))
         val obj = DownloadsMetadataCodec.json.parseToJsonElement(encoded).jsonArray[0].jsonObject
         assertEquals(job.id, obj["id"]!!.jsonPrimitive.content)
         assertEquals("scenes", obj["kind"]!!.jsonPrimitive.content)
-        assertEquals("newest 5 scenes", job.amountLabel)
+        assertEquals("5", obj["amount"]!!.jsonPrimitive.content)
     }
 }

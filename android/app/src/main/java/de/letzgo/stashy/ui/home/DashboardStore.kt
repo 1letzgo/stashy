@@ -8,7 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.letzgo.stashy.data.AppTab
 import de.letzgo.stashy.data.DashboardRepository
+import de.letzgo.stashy.data.CustomHomeRows
 import de.letzgo.stashy.data.FilterMapper
+import de.letzgo.stashy.data.FilterMode
+import de.letzgo.stashy.data.SortCatalog
+import de.letzgo.stashy.data.criteriaObjectFilter
+import de.letzgo.stashy.data.filterMode
 import de.letzgo.stashy.data.filterDict
 import de.letzgo.stashy.data.Gallery
 import de.letzgo.stashy.data.HomeRowConfig
@@ -46,6 +51,10 @@ data class HomeRowState(
     val galleries: List<Gallery> = emptyList(),
     val isLoading: Boolean = true,
     val lastLoadedAt: Long? = null,
+    /** Custom row: its saved filter (or sort) no longer exists. */
+    val missingFilter: Boolean = false,
+    /** Custom row: the filter and sort the items were loaded with; a change reloads. */
+    val signature: String? = null,
 ) {
     val isEmpty get() = scenes.isEmpty() && performers.isEmpty() && studios.isEmpty() && galleries.isEmpty()
 }
@@ -63,8 +72,9 @@ object DashboardStore {
     var statistics by mutableStateOf<StashStatistics?>(null); private set
     var isLoadingStatistics by mutableStateOf(false); private set
     var errorMessage by mutableStateOf<String?>(null); private set
-    private val rows = mutableStateMapOf<HomeRowType, HomeRowState>()
-    private val fetching = mutableSetOf<HomeRowType>()
+    /** By [HomeRowConfig.storeKey]. */
+    private val rows = mutableStateMapOf<String, HomeRowState>()
+    private val fetching = mutableSetOf<String>()
     private var serverId: String? = null
     private var lastStatsFetch = 0L
 
@@ -72,8 +82,8 @@ object DashboardStore {
         // iOS `HomeView.sceneLiveUpdates(using:)` — patch the scene rows while a detail covers them.
         scope.launch {
             SceneEvents.events.collect { event ->
-                for ((type, state) in rows.toMap()) {
-                    state.scenes.applying(event)?.let { rows[type] = state.copy(scenes = it) }
+                for ((key, state) in rows.toMap()) {
+                    state.scenes.applying(event)?.let { rows[key] = state.copy(scenes = it) }
                 }
                 // For You and Forgotten Favorites hold their own cards: patched in place, never rebuilt.
                 SceneRecommendations.applySceneEvent(event)
@@ -87,11 +97,11 @@ object DashboardStore {
         // iOS `patchPerformerImageInLists` (`homeRowPerformers`) and the scene rows' performers.
         scope.launch {
             PerformerEvents.events.collect { event ->
-                for ((type, state) in rows.toMap()) {
+                for ((key, state) in rows.toMap()) {
                     val performers = state.performers.applying(event)
                     val scenes = state.scenes.applyingPerformerEvent(event)
                     if (performers != null || scenes != null) {
-                        rows[type] = state.copy(performers = performers ?: state.performers, scenes = scenes ?: state.scenes)
+                        rows[key] = state.copy(performers = performers ?: state.performers, scenes = scenes ?: state.scenes)
                     }
                 }
             }
@@ -121,7 +131,7 @@ object DashboardStore {
     }
 
     private fun handle(event: LibraryEvent) {
-        for ((type, state) in rows.toMap()) {
+        for ((key, state) in rows.toMap()) {
             val next = when (event) {
                 is LibraryEvent.PerformerPatched -> state.performers.patched(event.id, { it.id }, event.patch)?.let { state.copy(performers = it) }
                 is LibraryEvent.PerformerDeleted -> state.performers.patched(event.id, { it.id }, null)?.let { state.copy(performers = it) }
@@ -139,7 +149,7 @@ object DashboardStore {
                 // Gallery cards show no scenes.
                 is LibraryEvent.GallerySceneLinksChanged -> null
             }
-            if (next != null) rows[type] = next
+            if (next != null) rows[key] = next
         }
         when (event) {
             is LibraryEvent.PerformerDeleted, is LibraryEvent.StudioDeleted, is LibraryEvent.GalleryDeleted, LibraryEvent.StatsChanged -> scheduleStatisticsRefresh()
@@ -147,7 +157,7 @@ object DashboardStore {
         }
     }
 
-    fun row(type: HomeRowType): HomeRowState = rows[type] ?: HomeRowState()
+    fun row(config: HomeRowConfig): HomeRowState = rows[config.storeKey] ?: HomeRowState()
 
     /** Clears everything when the active server differs from the loaded one. */
     fun syncServer() {
@@ -200,17 +210,19 @@ object DashboardStore {
     fun loadRowIfNeeded(config: HomeRowConfig, maxAgeMs: Long = FRESHNESS_MS) {
         val type = config.type
         if (type == HomeRowType.Statistics || type.requiresStashyPlus) return
+        if (type == HomeRowType.CustomFilter) { loadCustomRowIfNeeded(config); return }
+        val key = config.storeKey
         val filterId = TabManager.getDefaultFilterId(AppTab.Dashboard)
         if (filterId != null && SavedFiltersStore.byId[filterId] == null && (SavedFiltersStore.isLoading || !SavedFiltersStore.loadedOnce)) {
             if (!SavedFiltersStore.isLoading) scope.launch { SavedFiltersStore.load() }
             return
         }
-        val state = row(type)
+        val state = row(config)
         val loadedAt = state.lastLoadedAt
         if (!state.isEmpty && loadedAt != null && System.currentTimeMillis() - loadedAt < maxAgeMs) return
-        if (type in fetching) return
-        fetching += type
-        rows[type] = state.copy(isLoading = true)
+        if (key in fetching) return
+        fetching += key
+        rows[key] = state.copy(isLoading = true)
         scope.launch {
             // Last Played leaves out the locally hidden scenes: fetch that many more, so ten remain.
             val limit = 10 + if (type == HomeRowType.LastPlayed) minOf(de.letzgo.stashy.data.LastPlayedHidden.entries.size, 40) else 0
@@ -222,10 +234,56 @@ object DashboardStore {
                     else -> HomeRowState(scenes = DashboardRepository.scenes(type, limit, dashboardSceneFilter()))
                 }.copy(isLoading = false, lastLoadedAt = System.currentTimeMillis())
             } catch (e: Exception) {
-                (rows[type] ?: HomeRowState()).copy(isLoading = false, lastLoadedAt = System.currentTimeMillis())
+                (rows[key] ?: HomeRowState()).copy(isLoading = false, lastLoadedAt = System.currentTimeMillis())
             }
-            rows[type] = next
-            fetching -= type
+            rows[key] = next
+            fetching -= key
+        }
+    }
+
+    /**
+     * iOS `fetchCustomFilterHomeRow` — first page of a row built from a saved filter or a sort.
+     * The default dashboard filter does not apply: the row's own filter says what it shows.
+     * Loads again when the filter was edited (its [HomeRowState.signature] changes).
+     */
+    private fun loadCustomRowIfNeeded(config: HomeRowConfig) {
+        val key = config.storeKey
+        val mode = FilterMode.from(config.filterMode)
+        val filter = config.filterId?.let { SavedFiltersStore.byId[it] }
+        if (config.filterId != null && filter == null && (SavedFiltersStore.isLoading || !SavedFiltersStore.loadedOnce)) {
+            if (!SavedFiltersStore.isLoading) scope.launch { SavedFiltersStore.load() }
+            return
+        }
+        val signature = "${config.filterMode}|${config.filterId}|${filter?.hashCode()}|${config.sortRaw}"
+        val state = row(config)
+        if (state.lastLoadedAt != null && state.signature == signature) return
+        if (key in fetching) return
+
+        val sort = if (config.filterId != null) filter?.takeIf { it.filterMode == mode }?.let { CustomHomeRows.sort(it, mode) }
+        else SortCatalog.option(mode, config.sortRaw)?.takeIf { !it.isForYou }?.let { it.field to it.direction }
+        if (sort == null) {
+            rows[key] = HomeRowState(isLoading = false, lastLoadedAt = System.currentTimeMillis(), missingFilter = true, signature = signature)
+            return
+        }
+        val criteria = filter?.criteriaObjectFilter() ?: JsonObject(emptyMap())
+        fetching += key
+        rows[key] = state.copy(isLoading = true, missingFilter = false)
+        scope.launch {
+            val next = try {
+                when (mode) {
+                    FilterMode.Scenes -> HomeRowState(scenes = DashboardRepository.customScenes(10, sort, criteria))
+                    FilterMode.Performers -> HomeRowState(performers = DashboardRepository.customPerformers(10, sort, criteria))
+                    FilterMode.Studios -> HomeRowState(studios = DashboardRepository.customStudios(10, sort, criteria))
+                    FilterMode.Galleries -> HomeRowState(galleries = DashboardRepository.customGalleries(10, sort, criteria))
+                    else -> HomeRowState(missingFilter = true)
+                }
+            } catch (e: Exception) {
+                rows[key] ?: HomeRowState()
+            }
+            rows[key] = next.copy(isLoading = false, lastLoadedAt = System.currentTimeMillis(), signature = signature)
+            fetching -= key
+            // The filter was edited while the row loaded: once more with the new criteria.
+            if (TabManager.homeRows.any { it.id == config.id }) loadCustomRowIfNeeded(config)
         }
     }
 
@@ -240,6 +298,6 @@ object DashboardStore {
 
     /** Drops the scene rows (iOS `DefaultFilterChanged` for the dashboard). */
     fun clearSceneRows() {
-        rows.keys.filter { it.isSceneRow }.forEach { rows.remove(it) }
+        HomeRowType.entries.filter { it.isSceneRow }.forEach { rows.remove(it.name) }
     }
 }

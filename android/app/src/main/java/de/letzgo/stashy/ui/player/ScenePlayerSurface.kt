@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,7 +54,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
@@ -83,10 +81,10 @@ import kotlin.math.min
 
 /**
  * iOS: `AetherSceneSurface` — the scene player with its own transport (the engine has no system
- * controls): poster + spinner until the first frame, error label, subtitle overlay, centre group
- * (marker jumps · skip · play/pause · skip · marker jumps), top row (fullscreen / close, rotate,
- * PiP · options menu, volume capsule / mute), bottom (Transcode tag, fill button, add marker,
- * [TimeBar] with sprite scrub preview and marker dots). Single tap toggles the controls, double tap
+ * controls): poster + spinner until the first frame, error label, subtitle overlay, top row
+ * (fullscreen / close, rotate, PiP · options menu, volume capsule / mute), bottom (Transcode tag,
+ * fill button, add marker, [TimeBar] with sprite scrub preview and marker dots, and beside it the
+ * transport pill: previous marker · play/pause · next marker). The centre stays free. Single tap toggles the controls, double tap
  * on the outer thirds skips ±`playerSkipSeconds`, holding runs `hold_speed_player` forward (or
  * backwards on the left third). Controls hide after 5 s while playing.
  *
@@ -253,11 +251,8 @@ fun ScenePlayerSurface(
         val surfaceH = maxHeight
         val isLandscape = surfaceW > surfaceH
         val isCompact = isFullscreen || surfaceH < 260.dp || surfaceW < 600.dp
-        val skipSize = if (isCompact) 44.dp else 66.dp
-        val playSize = if (isCompact) 64.dp else 96.dp
         val chrome = if (isCompact) 34.dp else 42.dp
         val glyph = if (isCompact) 15.dp else 18.dp
-        val centerSpacing = if (isCompact) 24.dp else 70.dp
         val allowsFill = isFullscreen && isLandscape
         val source = player.videoSize
 
@@ -363,26 +358,6 @@ fun ScenePlayerSurface(
         val controlsAlpha by animateFloatAsState(if (controlsVisible) 1f else 0f, tween(200), label = "controls")
         val hidden = controlsAlpha == 0f && !controlsVisible
         if (!hidden) Box(Modifier.fillMaxSize().alpha(controlsAlpha).padding(horizontal = horizontalInset)) {
-            // Centre group.
-            val markerSeconds = markers.map { it.seconds }.sorted()
-            val showsMarkerJumps = markerSeconds.isNotEmpty() && player.hasPresentedFrame
-            val previous = markerSeconds.lastOrNull { it < displayedTime - 1 }
-            val next = markerSeconds.firstOrNull { it > displayedTime + 0.5 }
-            Row(
-                Modifier.align(Alignment.Center),
-                horizontalArrangement = Arrangement.spacedBy(if (showsMarkerJumps) centerSpacing * 0.6f else centerSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (showsMarkerJumps) GlassCircle(PlayerIcons.previousMarker, skipSize, if (isCompact) 18.dp else 24.dp, tr(R.string.previous_marker), enabled = previous != null) { previous?.let { tick(); seek(it); reveal() } }
-                if (PlayerSettings.showsSkipButtons) SkipButton(false, skipSize, isCompact) { skip(-PlayerSettings.skipSeconds) }
-                val showsAsPlaying = isFastForwarding || playing || (player.playWhenReady && player.isBuffering)
-                GlassCircle(if (showsAsPlaying) PlayerIcons.pause else PlayerIcons.play, playSize, if (isCompact) 30.dp else 44.dp, if (showsAsPlaying) tr(R.string.action_pause) else tr(R.string.action_play)) {
-                    tick(); player.togglePlayPause(); reveal()
-                }
-                if (PlayerSettings.showsSkipButtons) SkipButton(true, skipSize, isCompact) { skip(PlayerSettings.skipSeconds) }
-                if (showsMarkerJumps) GlassCircle(PlayerIcons.nextMarker, skipSize, if (isCompact) 18.dp else 24.dp, tr(R.string.next_marker), enabled = next != null) { next?.let { tick(); seek(it); reveal() } }
-            }
-
             // Top row.
             Row(
                 Modifier.fillMaxWidth().align(Alignment.TopStart).padding(start = 16.dp, end = 16.dp, top = 12.dp),
@@ -454,6 +429,10 @@ fun ScenePlayerSurface(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onAddMarker != null) GlassCircle(PlayerIcons.addMarker, chrome, glyph, tr(R.string.action_add_marker)) { tick(); onAddMarker(); reveal() }
+                    val markerSeconds = markers.map { it.seconds }.sorted()
+                    val previous = markerSeconds.lastOrNull { it < displayedTime - 1 }
+                    val next = markerSeconds.firstOrNull { it > displayedTime + 0.5 }
+                    fun jump(seconds: Double) { tick(); seek(seconds); reveal() }
                     TimeBar(
                         currentTime = displayedTime,
                         duration = maxOf(player.duration, 0.0),
@@ -464,6 +443,13 @@ fun ScenePlayerSurface(
                         markers = markers,
                         isCompact = isCompact,
                         modifier = Modifier.weight(1f),
+                        transport = TimeBarTransport(
+                            isPlaying = isFastForwarding || playing || (player.playWhenReady && player.isBuffering),
+                            toggle = { tick(); player.togglePlayPause(); reveal() },
+                            showsMarkerJumps = markerSeconds.isNotEmpty() && player.hasPresentedFrame,
+                            previousMarker = previous?.let { { jump(it) } },
+                            nextMarker = next?.let { { jump(it) } },
+                        ),
                         onScrubChanged = { s ->
                             scrubSprites?.prepare()
                             isScrubbing = true
@@ -545,27 +531,12 @@ fun SubtitleOverlay(text: String?, scale: Float, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun GlassCircle(icon: ImageVector, size: Dp, glyph: Dp, description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        Modifier.size(size).stashyGlass(CircleShape).alpha(if (enabled) 1f else 0.4f)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = Color.White, modifier = Modifier.size(glyph)) }
-}
-
-@Composable
-private fun SkipButton(forward: Boolean, size: Dp, compact: Boolean, onClick: () -> Unit) {
-    val label = de.letzgo.stashy.data.TabManager.playerSkipLabel(PlayerSettings.skipSeconds)
-    val short = de.letzgo.stashy.data.TabManager.playerSkipShortLabel(PlayerSettings.skipSeconds)
+private fun GlassCircle(icon: ImageVector, size: Dp, glyph: Dp, description: String, onClick: () -> Unit) {
     Box(
         Modifier.size(size).stashyGlass(CircleShape)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) {
-        Icon(PlayerIcons.skip, if (forward) tr(R.string.forward_arg, label) else tr(R.string.back_arg, label), tint = Color.White,
-            modifier = Modifier.size(if (compact) 30.dp else 40.dp).scale(scaleX = if (forward) -1f else 1f, scaleY = 1f))
-        Text(short, Modifier.offset(y = 1.dp), color = Color.White, style = TextStyle(fontSize = if (compact) 11.sp else 12.sp, fontWeight = FontWeight.Bold))
-    }
+    ) { Icon(icon, description, tint = Color.White, modifier = Modifier.size(glyph)) }
 }
 
 @Composable

@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * iOS `TagCountContext`: what a tag picker edits, so which of a tag's counts each row shows and
  * the list is ordered by (a performer's tags count performers, a gallery's galleries, …).
- * iOS also has Groups for its group tag editing, which Android lacks (studios have none on either).
+ * Studios have none on either platform.
  */
 enum class TagCountContext(
     val sortField: String,
@@ -27,7 +27,8 @@ enum class TagCountContext(
     Performers("performers_count", R.string.arg_count_performer, R.string.arg_count_performers),
     Galleries("galleries_count", R.string.arg_count_gallery, R.string.arg_count_galleries),
     Images("images_count", R.string.arg_count_image, R.string.arg_count_images),
-    Markers("scene_markers_count", R.string.arg_count_marker, R.string.arg_count_markers);
+    Markers("scene_markers_count", R.string.arg_count_marker, R.string.arg_count_markers),
+    Groups("groups_count", R.string.arg_count_group, R.string.arg_count_groups);
 
     fun count(tag: Tag): Int? = when (this) {
         Scenes -> tag.sceneCount
@@ -35,6 +36,7 @@ enum class TagCountContext(
         Galleries -> tag.galleryCount
         Images -> tag.imageCount
         Markers -> tag.sceneMarkerCount
+        Groups -> tag.groupCount
     }
 
     /** "3 performers", "1 gallery" … */
@@ -375,7 +377,12 @@ object SceneEditing {
 
     /** iOS: `fetchAllTags(for:)` — the 1000 tags used most on the kind [context] edits. */
     suspend fun allTags(context: TagCountContext): List<Tag> =
-        findPage("findTags", "findTags", "tags", Tag.serializer(), FindFilter(1, 1000, sort = context.sortField), "tag_filter", JsonObject(emptyMap())).items
+        // `group_count` stays out of `TagFields` like on iOS, so this list has its own query.
+        if (context == TagCountContext.Groups) {
+            val data = GraphQL.data("query GroupTagPicker { findTags(filter: { per_page: 1000, sort: \"groups_count\", direction: DESC }) { tags { id name group_count } } }")
+            val tags = (data["findTags"] as? JsonObject)?.get("tags") as? JsonArray
+            tags.orEmpty().map { GraphQL.decode(Tag.serializer(), it) }
+        } else findPage("findTags", "findTags", "tags", Tag.serializer(), FindFilter(1, 1000, sort = context.sortField), "tag_filter", JsonObject(emptyMap())).items
 
     /** Every tag in name order, with `parents` and `child_count` (the parent tag picker). */
     suspend fun allTagsByName(): List<Tag> =

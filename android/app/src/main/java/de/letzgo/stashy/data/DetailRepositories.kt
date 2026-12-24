@@ -196,6 +196,17 @@ object DetailRepository {
             LibraryEvents.post(LibraryEvent.StudioPatched(id) { it.copy(favorite = favorite) })
         }
 
+    /** The rating alone (Android TV, iOS `TVEntityRating`); null clears it. */
+    suspend fun setPerformerRating(id: String, rating100: Int?) =
+        input("mutation PerformerUpdate(\$input: PerformerUpdateInput!) { performerUpdate(input: \$input) { id rating100 } }", "performerUpdate", mapOf("id" to id, "rating100" to rating100)) {
+            LibraryEvents.post(LibraryEvent.PerformerPatched(id) { it.copy(rating100 = rating100) })
+        }
+
+    suspend fun setStudioRating(id: String, rating100: Int?) =
+        input("mutation StudioUpdate(\$input: StudioUpdateInput!) { studioUpdate(input: \$input) { id rating100 } }", "studioUpdate", mapOf("id" to id, "rating100" to rating100)) {
+            LibraryEvents.post(LibraryEvent.StudioPatched(id) { it.copy(rating100 = rating100) })
+        }
+
     suspend fun setTagFavorite(id: String, favorite: Boolean) =
         input("mutation TagUpdate(\$input: TagUpdateInput!) { tagUpdate(input: \$input) { id favorite } }", "tagUpdate", mapOf("id" to id, "favorite" to favorite))
 
@@ -256,22 +267,19 @@ object DetailRepository {
         },
     )
 
-    /**
-     * [containingGroups] only goes into `GroupUpdateInput` when non-null (a sheet that could not
-     * load them must not clear them); each entry is `group_id` plus its description (null when blank).
-     */
-    suspend fun updateGroup(
-        id: String, name: String, date: String?, synopsis: String?, rating100: Int?,
-        containingGroups: List<ContainingGroupEntry>? = null,
-    ) = input(
+    private const val GROUP_EDIT_FIELDS_QUERY =
+        "query GroupEditFields(\$id: ID!) { findGroup(id: \$id) { aliases duration director urls studio { id name } tags { id name } containing_groups { group { id name } description } } }"
+
+    /** iOS `fetchGroupEditFields` — throws when they cannot be read, so the sheet leaves them alone. */
+    suspend fun groupEditFields(id: String): GroupEditFields {
+        val group = GraphQL.data(GROUP_EDIT_FIELDS_QUERY, vars("id" to id))["findGroup"] as? JsonObject ?: error("group $id not found")
+        return GraphQL.decode(GroupEditFields.serializer(), group)
+    }
+
+    /** [input] comes from [GroupEditing.input]. */
+    suspend fun updateGroup(input: Map<String, Any?>) = input(
         "mutation GroupUpdate(\$input: GroupUpdateInput!) { groupUpdate(input: \$input) { id name date synopsis rating100 } }",
-        "groupUpdate",
-        buildMap {
-            put("id", id); put("name", name); put("date", date); put("synopsis", synopsis); put("rating100", rating100)
-            if (containingGroups != null) put("containing_groups", containingGroups.map {
-                mapOf("group_id" to it.group.id, "description" to it.description?.trim()?.takeIf { d -> d.isNotEmpty() })
-            })
-        },
+        "groupUpdate", input,
     )
 
     fun groupHierarchyChanged(id: String) { LibraryEvents.post(LibraryEvent.GroupHierarchyChanged(id)) }

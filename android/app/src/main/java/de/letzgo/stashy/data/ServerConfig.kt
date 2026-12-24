@@ -202,6 +202,7 @@ object ServerConfigManager {
     fun activate(config: ServerConfig?) {
         activeConfig = config
         AuthEvents.reset()
+        Downloads.serverChanged()
         Prefs.commitString(ACTIVE_KEY, config?.let { Json.encodeToString(ServerConfig.serializer(), it) })
         Net.resetConnections()
         // Before the data reload: requests wait for this probe (ServerEndpointSelector.settle()).
@@ -211,6 +212,7 @@ object ServerConfigManager {
     fun delete(config: ServerConfig) {
         savedServers = savedServers.filter { it.id != config.id }
         persistList(allowEmpty = true)
+        Downloads.serverDeleted(config)
         Secrets.set("apikey_${config.id}", null)
         Secrets.set("headers_${config.id}", null)
         // iOS `deleteServer` → `ImageCache.shared.clearCache(forServerID:)`.

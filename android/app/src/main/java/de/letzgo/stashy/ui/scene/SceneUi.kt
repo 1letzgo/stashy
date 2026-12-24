@@ -57,36 +57,15 @@ import de.letzgo.stashy.ui.noRippleClickable
 import de.letzgo.stashy.ui.player.PlayerIcons
 import kotlinx.coroutines.delay
 
-/** iOS: `ToastManager` (style colours: success green, error red, info blue). */
+/**
+ * iOS: `ToastManager`. All status messages of the app are system toasts ([showToast]): they also
+ * show above dialogs, sheets and the fullscreen player. Errors stay longer.
+ */
 object SceneToast {
     enum class Style { Success, Error, Info }
-    data class Message(val text: String, val icon: ImageVector?, val style: Style, val id: Long = System.nanoTime())
 
-    var current by mutableStateOf<Message?>(null)
-        private set
-
-    fun show(text: String, icon: ImageVector? = null, style: Style = Style.Info) { current = Message(text, icon, style) }
-    internal fun clear(id: Long) { if (current?.id == id) current = null }
-}
-
-/** Renders [SceneToast] at the top (iOS toasts slide in under the status bar). */
-@Composable
-fun SceneToastHost(modifier: Modifier = Modifier) {
-    val message = SceneToast.current
-    LaunchedEffect(message?.id) { message?.let { delay(2500); SceneToast.clear(it.id) } }
-    AnimatedVisibility(message != null, modifier, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
-        val m = message ?: return@AnimatedVisibility
-        val color = when (m.style) { SceneToast.Style.Success -> StashyColors.systemGreen; SceneToast.Style.Error -> StashyColors.systemRed; SceneToast.Style.Info -> StashyColors.systemBlue }
-        Row(
-            Modifier.statusBarsPadding().padding(16.dp).shadow(8.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50))
-                .background(Color(0xFF1C2433).copy(alpha = 0.95f)).border(0.5.dp, color.copy(alpha = 0.5f), RoundedCornerShape(50))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            m.icon?.let { Icon(it, null, tint = color, modifier = Modifier.size(scaledIconSize(18.dp))) }
-            Text(m.text, style = IosTypography.subheadline.copy(fontWeight = FontWeight.Medium), color = Color.White, maxLines = 3)
-        }
-    }
+    fun show(text: String, @Suppress("UNUSED_PARAMETER") icon: ImageVector? = null, style: Style = Style.Info) =
+        de.letzgo.stashy.ui.tools.showToast(text, long = style == Style.Error)
 }
 
 /** Card background used by every scene detail card (secondary background, card radius, card shadow). */

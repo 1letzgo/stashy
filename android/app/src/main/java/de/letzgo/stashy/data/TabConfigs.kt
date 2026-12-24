@@ -100,7 +100,9 @@ enum class HomeRowType(@androidx.annotation.StringRes val titleRes: Int) {
     /** stashy+: "For You" — scenes picked from the user's own watch history (iOS `.recommendations`). */
     @SerialName("recommendations") Recommendations(R.string.scenes_for_you),
     /** stashy+: top played / O-Counted scenes not played for a while (iOS `.forgottenFavorites`). */
-    @SerialName("forgottenFavorites") ForgottenFavorites(R.string.scenes_forgotten_favorites);
+    @SerialName("forgottenFavorites") ForgottenFavorites(R.string.scenes_forgotten_favorites),
+    /** A row the user built from a saved filter or a sort (iOS `.customFilter`); there can be several. */
+    @SerialName("customFilter") CustomFilter(R.string.custom_filter);
 
         /** Default title in the app's language. */
     val defaultTitle: String get() = tr(titleRes)
@@ -111,7 +113,13 @@ enum class HomeRowType(@androidx.annotation.StringRes val titleRes: Int) {
     val isPerformerRow get() = this in setOf(NewPerformers, PerformersHighestSceneCount, PerformersHighestOCount, PerformersHighestRating)
     val isStudioRow get() = this == NewStudios || this == StudiosHighestSceneCount
     val isGalleryRow get() = this in setOf(NewGalleries, RecentlyUpdatedGalleries, GalleriesHighestImageCount)
-    val isSceneRow get() = !isPerformerRow && !isStudioRow && !isGalleryRow && this != Statistics && !requiresStashyPlus
+    val isSceneRow get() = !isPerformerRow && !isStudioRow && !isGalleryRow && this != Statistics && this != CustomFilter && !requiresStashyPlus
+
+    /** iOS `isRetired`: no longer offered. An enabled one keeps working, a disabled one is dropped on save. */
+    val isRetired get() = this in setOf(
+        Newest3Min, MostViewed3Min, TopCounter3Min, TopRating3Min, PerformersHighestSceneCount, StudiosHighestSceneCount,
+        RecentlyUpdatedGalleries, PerformersHighestOCount, PerformersHighestRating, GalleriesHighestImageCount,
+    )
 }
 
 /** iOS: `HomeRowConfig` (UUID encoded as uppercase string like Swift). */
@@ -122,14 +130,33 @@ data class HomeRowConfig(
     val isEnabled: Boolean,
     val sortOrder: Int,
     val type: HomeRowType,
-)
+    /** [HomeRowType.CustomFilter] only: what the row shows (`SCENES`, `PERFORMERS`, `STUDIOS`, `GALLERIES`). */
+    val filterMode: String? = null,
+    /** Custom row from a saved filter; null for a row built from a sort. */
+    val filterId: String? = null,
+    /** Custom row from a sort: the sort option's raw value. */
+    val sortRaw: String? = null,
+) {
+    /** iOS `storeKey`: where the row's items are cached. Custom rows share a type, so they go by their id. */
+    val storeKey: String get() = if (type == HomeRowType.CustomFilter) id else type.name
+
+    /** What the row's cards show; null for Statistics and Channels. */
+    val contentMode: FilterMode? get() = when {
+        type == HomeRowType.CustomFilter -> FilterMode.from(filterMode)
+        type.isPerformerRow -> FilterMode.Performers
+        type.isStudioRow -> FilterMode.Studios
+        type.isGalleryRow -> FilterMode.Galleries
+        type == HomeRowType.Statistics || type == HomeRowType.Channels -> null
+        else -> FilterMode.Scenes
+    }
+}
 
 /**
  * iOS `HomeRowConfig.displayTitle`: a built-in row's stored title is its default from the day it
  * was created (in that day's language), so it follows the app language; a renamed row keeps its own.
  */
 val HomeRowConfig.displayTitle: String
-    get() = if (de.letzgo.stashy.AppLanguage.isTranslation(title, type.titleRes)) type.defaultTitle else title
+    get() = if (type != HomeRowType.CustomFilter && de.letzgo.stashy.AppLanguage.isTranslation(title, type.titleRes)) type.defaultTitle else title
 
 /** iOS: `HomeChannelSourceKind`. */
 @Serializable
@@ -275,13 +302,8 @@ object TabConfigLogic {
     fun defaultHomeRows(): List<HomeRowConfig> {
         val order = listOf(
             HomeRowType.LastPlayed to true, HomeRowType.Statistics to true, HomeRowType.LastAdded3Min to true,
-            HomeRowType.NewPerformers to true, HomeRowType.PerformersHighestSceneCount to true,
-            HomeRowType.NewStudios to true, HomeRowType.StudiosHighestSceneCount to true,
-            HomeRowType.NewGalleries to true, HomeRowType.RecentlyUpdatedGalleries to true,
-            HomeRowType.GalleriesHighestImageCount to true, HomeRowType.Newest3Min to true,
-            HomeRowType.PerformersHighestOCount to true, HomeRowType.PerformersHighestRating to true,
-            HomeRowType.MostViewed3Min to true, HomeRowType.Random to true,
-            HomeRowType.TopCounter3Min to false, HomeRowType.TopRating3Min to false, HomeRowType.Channels to true,
+            HomeRowType.NewPerformers to true, HomeRowType.NewStudios to true, HomeRowType.NewGalleries to true,
+            HomeRowType.Random to false, HomeRowType.Channels to true,
         )
         return insertForgottenFavorites(insertRecommendations(order.mapIndexed { i, (type, enabled) -> HomeRowConfig(title = type.defaultTitle, isEnabled = enabled, sortOrder = i, type = type) }))
     }
@@ -308,25 +330,38 @@ object TabConfigLogic {
 
     /** iOS: the `ensure…Row()` order (types appended when missing, with their default enabled state). */
     private val ensureOrder = listOf(
-        HomeRowType.Statistics to true, HomeRowType.LastPlayed to true, HomeRowType.MostViewed3Min to true,
-        HomeRowType.Random to true, HomeRowType.TopCounter3Min to false, HomeRowType.TopRating3Min to false,
-        HomeRowType.NewPerformers to true, HomeRowType.PerformersHighestSceneCount to true,
-        HomeRowType.NewStudios to true, HomeRowType.StudiosHighestSceneCount to true,
-        HomeRowType.RecentlyUpdatedGalleries to true, HomeRowType.PerformersHighestOCount to true,
-        HomeRowType.PerformersHighestRating to true, HomeRowType.GalleriesHighestImageCount to true,
-        HomeRowType.Channels to true,
+        HomeRowType.Statistics to true, HomeRowType.LastPlayed to true, HomeRowType.Random to true,
+        HomeRowType.NewPerformers to true, HomeRowType.NewStudios to true, HomeRowType.Channels to true,
     )
 
+    /** iOS `saveHomeRows()`: a retired row that is switched off leaves the list. */
+    fun droppingRetired(rows: List<HomeRowConfig>): List<HomeRowConfig> =
+        if (rows.none { it.type.isRetired && !it.isEnabled }) rows
+        else rows.filterNot { it.type.isRetired && !it.isEnabled }.mapIndexed { i, r -> r.copy(sortOrder = i) }
+
+    /** iOS `addCustomHomeRow`: enabled, at the end. */
+    fun addCustomRow(rows: List<HomeRowConfig>, title: String, mode: FilterMode, filterId: String?, sortRaw: String?): List<HomeRowConfig> =
+        rows + HomeRowConfig(
+            title = title, isEnabled = true, sortOrder = rows.size, type = HomeRowType.CustomFilter,
+            filterMode = mode.raw, filterId = filterId, sortRaw = sortRaw,
+        )
+
+    /** iOS `removeCustomHomeRow`: only rows the user added can go. */
+    fun removeCustomRow(rows: List<HomeRowConfig>, id: String): List<HomeRowConfig> =
+        rows.filterNot { it.id == id && it.type == HomeRowType.CustomFilter }.mapIndexed { i, r -> r.copy(sortOrder = i) }
+
     /**
-     * iOS `loadHomeRows()` for decoded data: dedupe by type, renumber, reset titles, add missing
-     * rows, and (once per server, [promoteLastPlayed]) move Last Played to the top.
+     * iOS `loadHomeRows()` for decoded data: drop retired rows that are off, dedupe by type
+     * (custom rows stay), renumber, reset the built-in titles, add missing rows, and (once per server, [promoteLastPlayed]) move Last Played to the top.
      */
     fun normalizeHomeRows(decoded: List<HomeRowConfig>?, promoteLastPlayed: Boolean): Pair<List<HomeRowConfig>, Boolean> {
         if (decoded == null) return defaultHomeRows() to true
         val seen = mutableSetOf<HomeRowType>()
-        val unique = decoded.sortedBy { it.sortOrder }.filter { seen.add(it.type) }
+        val unique = decoded.sortedBy { it.sortOrder }
+            .filterNot { it.type.isRetired && !it.isEnabled }
+            .filter { it.type == HomeRowType.CustomFilter || seen.add(it.type) }
         var changed = unique.size != decoded.size
-        val rows = unique.mapIndexed { i, r -> r.copy(sortOrder = i, title = r.type.defaultTitle) }.toMutableList()
+        val rows = unique.mapIndexed { i, r -> r.copy(sortOrder = i, title = if (r.type == HomeRowType.CustomFilter) r.title else r.type.defaultTitle) }.toMutableList()
         for ((type, enabled) in ensureOrder) {
             if (rows.none { it.type == type }) {
                 rows.add(HomeRowConfig(title = type.defaultTitle, isEnabled = enabled, sortOrder = rows.size, type = type))

@@ -347,30 +347,12 @@ private fun DuelActionsRow(model: MatchViewModel, hPad: Dp) {
 
 /** iOS: `StandardLoadingView(message:)`. */
 @Composable
-internal fun MatchLoadingView(message: String, modifier: Modifier = Modifier) {
-    val p = Theme.palette
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-        CircularProgressIndicator(color = p.secondaryText)
-        Text(message, style = IosTypography.subheadline, color = p.secondaryText)
-    }
-}
+internal fun MatchLoadingView(message: String, modifier: Modifier = Modifier) = de.letzgo.stashy.ui.catalog.StandardLoading(message, modifier)
 
 /** iOS: `ContentUnavailableView(title, systemImage:, description:)`. */
 @Composable
-internal fun MatchUnavailableView(title: String, icon: ImageVector, description: String?, modifier: Modifier = Modifier) {
-    val p = Theme.palette
-    Column(
-        modifier.padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-    ) {
-        Icon(icon, null, tint = p.secondaryText, modifier = Modifier.size(44.dp))
-        Text(title, style = IosTypography.title3.copy(fontWeight = FontWeight.Bold), color = p.text, textAlign = TextAlign.Center)
-        if (!description.isNullOrEmpty()) {
-            Text(description, style = IosTypography.subheadline, color = p.secondaryText, textAlign = TextAlign.Center)
-        }
-    }
-}
+internal fun MatchUnavailableView(title: String, icon: ImageVector, description: String?, modifier: Modifier = Modifier) =
+    de.letzgo.stashy.ui.catalog.StatusPlaceholder(icon, title, modifier = modifier, message = description)
 
 /** Card chrome used across Match: secondary fill, 0.5 pt primary stroke at 10 %, card shadow. */
 @Composable
@@ -608,19 +590,10 @@ private fun BracketResultsCard(model: MatchViewModel) {
         }
     }
     if (showTree) BracketTreeDialog(state) { showTree = false }
-    if (confirmEnd) {
-        AlertDialog(
-            onDismissRequest = { confirmEnd = false },
-            title = { Text(tr(R.string.confirm_end_tournament)) },
-            text = { Text(tr(R.string.hint_ratings_that_were_not_saved)) },
-            confirmButton = {
-                TextButton(onClick = { confirmEnd = false; model.newBracket() }) { Text(tr(R.string.end_tournament)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmEnd = false }) { Text(tr(R.string.action_cancel)) }
-            },
-        )
-    }
+    if (confirmEnd) de.letzgo.stashy.ui.NativeConfirmDialog(
+        tr(R.string.confirm_end_tournament), tr(R.string.hint_ratings_that_were_not_saved),
+        onDismiss = { confirmEnd = false }, confirmLabel = tr(R.string.end_tournament), destructive = true,
+    ) { confirmEnd = false; model.newBracket() }
 }
 
 /** iOS: Legend / Rise finished — "Legend!" card with New run. */

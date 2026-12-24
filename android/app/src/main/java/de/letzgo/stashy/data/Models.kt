@@ -120,6 +120,8 @@ data class Tag(
     @SerialName("gallery_count") val galleryCount: Int? = null,
     @SerialName("scene_marker_count") val sceneMarkerCount: Int? = null,
     @SerialName("performer_count") val performerCount: Int? = null,
+    /** Only the group tag picker requests it ([TagCountContext.Groups]). */
+    @SerialName("group_count") val groupCount: Int? = null,
     val favorite: Boolean? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
@@ -244,6 +246,8 @@ data class StashGroup(
     @SerialName("containing_groups") val containingGroups: List<ContainingGroupEntry>? = null,
 ) {
     val frontImageURL: String? get() = Net.signed(frontImagePath)
+    /** Null without a back cover (iOS `backImageURL`). */
+    val backImageURL: String? get() = Net.signed(backImagePath)
 }
 
 @Serializable

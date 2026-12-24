@@ -362,12 +362,14 @@ object ListLivePresetTag {
 /**
  * iOS: `PerformerListLiveFilterPreset`, `SceneLiveFilterPreset`, … — same fields for every list.
  * `createdAt` is seconds since 2001-01-01 like a Swift `Date` encoded by `JSONEncoder`.
+ * Both are always written: a value equal to its default would be left out and re-invented on reading.
  */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 data class LocalFilterPreset(
-    val id: String = UUID.randomUUID().toString().uppercase(),
+    @kotlinx.serialization.EncodeDefault val id: String = UUID.randomUUID().toString().uppercase(),
     val name: String,
-    val createdAt: Double = System.currentTimeMillis() / 1000.0 - 978_307_200.0,
+    @kotlinx.serialization.EncodeDefault val createdAt: Double = System.currentTimeMillis() / 1000.0 - 978_307_200.0,
     val sortRaw: String,
     val baseSavedFilterId: String? = null,
     val liveFragmentJSON: String = "{}",

@@ -4,6 +4,7 @@ import de.letzgo.stashy.R
 import de.letzgo.stashy.tr
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.foundation.background
@@ -47,6 +48,8 @@ fun LazyListScope.playbackSections() {
         SettingsPickerRow(tr(R.string.action_skip_interval), TabManager.playerSkipOptions, TabManager.playerSkipSeconds, { TabManager.playerSkipLabel(it) }, SFS.goforward) { TabManager.playerSkipSeconds = it }
         SettingsDivider()
         SettingsToggleRow(tr(R.string.action_skip_buttons), TabManager.showsPlayerSkipButtons, SFS.goforward10) { TabManager.showsPlayerSkipButtons = it }
+        SettingsDivider()
+        SettingsToggleRow(tr(R.string.auto_rotate_fullscreen), TabManager.playerAutoRotateFullscreen, Icons.Outlined.ScreenRotation) { TabManager.playerAutoRotateFullscreen = it }
         SettingsDivider()
         SettingsToggleRow(tr(R.string.autozoom), TabManager.playerAutoZoom, SFS.arrowUpLeftDownRight) { TabManager.playerAutoZoom = it }
         SettingsDivider()

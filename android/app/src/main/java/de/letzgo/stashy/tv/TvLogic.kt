@@ -1,6 +1,8 @@
 package de.letzgo.stashy.tv
 
 import de.letzgo.stashy.R
+import de.letzgo.stashy.data.HomeRowType
+import de.letzgo.stashy.data.HomeRowConfig
 import de.letzgo.stashy.tr
 import de.letzgo.stashy.data.FilterMode
 import kotlin.math.floor
@@ -131,6 +133,12 @@ object TvFormat {
 
     /** Card badge rating like tvOS: `rating100 / 20` with one decimal. */
     fun ratingValue(rating100: Int): String = String.format(java.util.Locale.US, "%.1f", rating100 / 20.0)
+
+    /** iOS `tvPlaybackSpeedRow` label (`%g×`): "0.5×", "1×", "1.25×". */
+    fun speed(rate: Float): String = "${rate.toString().trimEnd('0').trimEnd('.')}×"
+
+    /** A rating change with its sign: `+3`, `-2`, `0`. */
+    fun signed(value: Int): String = if (value > 0) "+$value" else "$value"
 
     /** Resume progress 0…1, null when nothing to show. */
     fun progress(resume: Double?, duration: Double?): Float? {
@@ -277,6 +285,8 @@ object TvSortLabels {
         "updatedAtDesc" to tr(R.string.recently_updated), "updatedAtAsc" to tr(R.string.least_recently_updated),
     )
 
+    val markers get() = de.letzgo.stashy.data.SceneMarkerSortOption.entries.map { it.raw to it.displayName }
+
     fun options(mode: FilterMode): List<Pair<String, String>> = when (mode) {
         FilterMode.Scenes -> scenes
         FilterMode.Performers -> performers
@@ -285,12 +295,14 @@ object TvSortLabels {
         FilterMode.Groups -> groups
         FilterMode.Galleries -> galleries
         FilterMode.Images -> images
+        FilterMode.SceneMarkers -> markers
         else -> emptyList()
     }
 
     /** tvOS fallback sort of each catalog when nothing is configured. */
     fun defaultRaw(mode: FilterMode): String = when (mode) {
         FilterMode.Scenes, FilterMode.Galleries, FilterMode.Images -> "dateDesc"
+        FilterMode.SceneMarkers -> "createdAtDesc"
         else -> "nameAsc"
     }
 
@@ -347,17 +359,19 @@ enum class TvRootTab(@androidx.annotation.StringRes private val titleRes: Int) {
     /** iOS `TVRootTab.feeds` — directly under Home, hideable like the iOS Feeds tab (`AppTab.Reels`). */
     Feeds(R.string.feeds),
     Scenes(R.string.scenes), Performers(R.string.performers), Studios(R.string.studios), Tags(R.string.tags),
-    Groups(R.string.groups), Galleries(R.string.galleries), Images(R.string.images),
+    Groups(R.string.groups), Galleries(R.string.galleries), Images(R.string.images), Markers(R.string.markers),
+    /** iOS `TVRootTab.discover` — the stashy+ tools Match and RateMe; stays visible while locked. */
+    Discover(R.string.discover),
     Settings(R.string.settings);
     /** Read on use: a constant must not freeze its text at class load. */
     val title: String get() = tr(titleRes)
 
-    val isLibrary: Boolean get() = this !in setOf(Search, Home, Feeds, Settings)
+    val isLibrary: Boolean get() = this !in setOf(Search, Home, Feeds, Discover, Settings)
 
     companion object {
-        /** Always visible (the iOS `live` set: home, search, settings). */
-        val fixed = setOf(Search, Home, Settings)
-        val library = listOf(Scenes, Performers, Studios, Tags, Groups, Galleries, Images)
+        /** Always visible (the iOS `live` set: home, search, discover, settings). */
+        val fixed = setOf(Search, Home, Discover, Settings)
+        val library = listOf(Scenes, Performers, Studios, Tags, Groups, Galleries, Images, Markers)
     }
 }
 
@@ -386,5 +400,165 @@ object TvPinHash {
     fun hash(pin: String, salt: String): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest("$pin:$salt".toByteArray(Charsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) }
+    }
+}
+
+/** iOS `TVSimilarScenesModel` (Up Next): which scene follows a finished one. */
+object TvUpNext {
+    /** The best match not played in this session that has a video. */
+    fun <T> pick(candidates: List<T>, played: Set<String>, id: (T) -> String, playable: (T) -> Boolean): T? =
+        candidates.firstOrNull { id(it) !in played && playable(it) }
+
+    fun pick(candidates: List<de.letzgo.stashy.data.Scene>, played: Set<String>, playable: (de.letzgo.stashy.data.Scene) -> Boolean) =
+        pick(candidates, played, { it.id }, playable)
+}
+
+/**
+ * iOS: `HomeRowType.tvTitle` / `isAvailableOnTV` and the reordering of `TVHomeRowsSettingsView`.
+ * The rows live in the store shared with the phone's dashboard settings (`TabManager.homeRows`).
+ */
+object TvHomeRows {
+    /** Row heading on the TV Home: streaming-app wording instead of the phone's "Scenes - New". */
+    @androidx.annotation.StringRes
+    fun titleRes(type: HomeRowType): Int = when (type) {
+        HomeRowType.LastPlayed -> R.string.continue_watching
+        HomeRowType.Channels -> R.string.channels
+        HomeRowType.Newest3Min -> R.string.new_releases
+        HomeRowType.LastAdded3Min -> R.string.recently_added
+        HomeRowType.MostViewed3Min -> R.string.most_viewed
+        HomeRowType.TopCounter3Min -> R.string.top_o_count
+        HomeRowType.TopRating3Min -> R.string.top_rated
+        HomeRowType.Random -> R.string.random_picks
+        HomeRowType.NewPerformers -> R.string.new_performers
+        HomeRowType.PerformersHighestSceneCount -> R.string.top_performers
+        HomeRowType.PerformersHighestOCount -> R.string.performers_by_o_count
+        HomeRowType.PerformersHighestRating -> R.string.top_rated_performers
+        HomeRowType.NewStudios -> R.string.new_studios
+        HomeRowType.StudiosHighestSceneCount -> R.string.top_studios
+        HomeRowType.NewGalleries -> R.string.new_galleries
+        HomeRowType.RecentlyUpdatedGalleries -> R.string.recently_updated_galleries
+        HomeRowType.GalleriesHighestImageCount -> R.string.largest_galleries
+        HomeRowType.Statistics, HomeRowType.Recommendations, HomeRowType.ForgottenFavorites, HomeRowType.CustomFilter -> type.titleRes
+    }
+
+    /** These stay in the shared store but are neither shown nor offered on the TV. */
+    fun isAvailable(type: HomeRowType): Boolean =
+        type != HomeRowType.Statistics && type != HomeRowType.Recommendations && type != HomeRowType.ForgottenFavorites &&
+            type != HomeRowType.CustomFilter
+
+    /** Sort the scenes list opens with from "See All" (scene rows only). */
+    fun seeAllSort(type: HomeRowType): String? = when (type) {
+        HomeRowType.LastPlayed -> "lastPlayedAtDesc"
+        HomeRowType.LastAdded3Min -> "createdAtDesc"
+        HomeRowType.MostViewed3Min -> "playCountDesc"
+        HomeRowType.TopCounter3Min -> "oCounterDesc"
+        HomeRowType.TopRating3Min -> "ratingDesc"
+        HomeRowType.Random -> "random"
+        HomeRowType.Newest3Min -> "dateDesc"
+        else -> null
+    }
+
+    private val startingRows = listOf(
+        HomeRowType.LastPlayed, HomeRowType.Channels, HomeRowType.Newest3Min, HomeRowType.LastAdded3Min,
+        HomeRowType.PerformersHighestSceneCount, HomeRowType.TopRating3Min, HomeRowType.StudiosHighestSceneCount, HomeRowType.Random,
+    )
+    private val startingOff = listOf(
+        HomeRowType.MostViewed3Min, HomeRowType.TopCounter3Min, HomeRowType.NewPerformers, HomeRowType.PerformersHighestRating,
+        HomeRowType.PerformersHighestOCount, HomeRowType.NewStudios, HomeRowType.NewGalleries, HomeRowType.RecentlyUpdatedGalleries,
+        HomeRowType.GalleriesHighestImageCount, HomeRowType.Statistics, HomeRowType.Recommendations, HomeRowType.ForgottenFavorites,
+    )
+
+    /** iOS `applyTVHomeRowDefaultsIfNeeded`: the TV's own starting set; known rows keep their id. */
+    fun defaults(existing: List<HomeRowConfig>): List<HomeRowConfig> =
+        (startingRows.map { it to true } + startingOff.map { it to false }).mapIndexed { i, (type, enabled) ->
+            existing.firstOrNull { it.type == type }?.copy(isEnabled = enabled, sortOrder = i)
+                ?: HomeRowConfig(title = type.defaultTitle, isEnabled = enabled, sortOrder = i, type = type)
+        } + existing.filter { it.type == HomeRowType.CustomFilter }
+            .mapIndexed { i, row -> row.copy(sortOrder = startingRows.size + startingOff.size + i) }
+
+    /** Rows offered on the TV, in order. */
+    fun visible(all: List<HomeRowConfig>): List<HomeRowConfig> = all.filter { isAvailable(it.type) }
+
+    fun canMove(all: List<HomeRowConfig>, id: String, step: Int): Boolean {
+        val rows = visible(all)
+        val index = rows.indexOfFirst { it.id == id }
+        return index >= 0 && index + step in rows.indices
+    }
+
+    /**
+     * Moves [id] past its neighbour among the TV's rows; entries hidden on the TV are stepped
+     * over and keep their place. The result is `from` → `to` for `TabManager.moveHomeRow`.
+     */
+    fun move(all: List<HomeRowConfig>, id: String, step: Int): Pair<Int, Int>? {
+        if (!canMove(all, id, step)) return null
+        val rows = visible(all)
+        return target(all, id, rows[rows.indexOfFirst { it.id == id } + step].id, before = step < 0)
+    }
+
+    fun moveToTop(all: List<HomeRowConfig>, id: String): Pair<Int, Int>? =
+        visible(all).firstOrNull()?.takeIf { it.id != id }?.let { target(all, id, it.id, before = true) }
+
+    private fun target(all: List<HomeRowConfig>, id: String, neighbour: String, before: Boolean): Pair<Int, Int>? {
+        val from = all.indexOfFirst { it.id == id }
+        val anchor = all.filter { it.id != id }.indexOfFirst { it.id == neighbour }
+        return if (from < 0 || anchor < 0) null else from to (if (before) anchor else anchor + 1)
+    }
+}
+
+/** iOS: `TVImageSlideshowView` — interval, stepping and the slow zoom's anchors. */
+object TvSlideshow {
+    const val INTERVAL_KEY = "tv_slideshow_interval"
+    val intervals = listOf(3, 5, 10)
+    const val DEFAULT_INTERVAL = 5
+    /** Ken Burns zoom at the end of an image. */
+    const val ZOOM = 1.06f
+    private val anchors = listOf(0.35f to 0.35f, 0.65f to 0.6f, 0.6f to 0.35f, 0.4f to 0.65f)
+
+    fun interval(stored: Int): Int = stored.takeIf { it in intervals } ?: DEFAULT_INTERVAL
+    fun nextInterval(current: Int): Int = intervals[(intervals.indexOf(interval(current)) + 1) % intervals.size]
+    fun anchor(index: Int): Pair<Float, Float> = anchors[index.mod(anchors.size)]
+
+    /**
+     * Index after a step of [delta] (±1), or null for "stay": past the end while the list still
+     * has pages to load, and before the start as long as the real end is not known.
+     */
+    fun step(index: Int, count: Int, delta: Int, hasMore: Boolean): Int? = when {
+        count <= 1 -> null
+        index + delta in 0 until count -> index + delta
+        hasMore -> null
+        else -> (index + delta).mod(count)
+    }
+
+    /** The next page is asked for three images before the end. */
+    fun needsMore(index: Int, count: Int, hasMore: Boolean): Boolean = hasMore && index >= count - 3
+}
+
+/** Pure parts of `TVRateMeView`. */
+object TvRateMe {
+    /** iOS: `isStarFilled` — the rating being written, else the focused star previews its own. */
+    fun isStarFilled(star: Int, draftRating100: Int?, focusedStar: Int?): Boolean =
+        if (draftRating100 != null) star * 20 <= draftRating100 else focusedStar != null && star <= focusedStar
+}
+
+/** What the Match page shows; each stage has one button that takes the focus when it appears. */
+enum class TvMatchStage {
+    Loading, Victory, Starters, Saved, SaveFailed, Duel,
+
+    /** Charts, the pool settings, or a duel that could not load: only the header is certain. */
+    Other;
+
+    companion object {
+        fun of(
+            isBattle: Boolean, hasVictor: Boolean, needsStarter: Boolean, hasStarters: Boolean,
+            bracketFinished: Boolean, bracketSaved: Boolean, hasPair: Boolean, isLoading: Boolean,
+        ): TvMatchStage = when {
+            !isBattle -> Other
+            hasVictor -> Victory
+            needsStarter -> if (hasStarters) Starters else if (isLoading) Loading else Other
+            bracketFinished -> if (bracketSaved) Saved else if (isLoading) Loading else SaveFailed
+            hasPair -> Duel
+            isLoading -> Loading
+            else -> Other
+        }
     }
 }

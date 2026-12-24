@@ -15,7 +15,17 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,6 +59,7 @@ import de.letzgo.stashy.ui.noRippleClickable
 import de.letzgo.stashy.ui.scene.SceneDetailScreen
 import de.letzgo.stashy.ui.catalog.CatalogChromeSlot
 import de.letzgo.stashy.ui.catalog.CatalogController
+import de.letzgo.stashy.ui.catalog.LoadErrorFooter
 import de.letzgo.stashy.ui.catalog.ImageFeedGridModel
 import de.letzgo.stashy.ui.catalog.ImageMediaKindHolder
 import de.letzgo.stashy.ui.filter.CardColumnsCard
@@ -60,6 +71,7 @@ import de.letzgo.stashy.ui.catalog.imageFeedItems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 
 /** Scope that outlives recomposition: the Screen object keeps its lists while it is on the stack. */
@@ -243,7 +255,8 @@ internal class LinkedCatalog(
             DetailTab.AppearsWith -> screenCount(tab)
             else -> list(tab)?.totalCount ?: 0
         },
-        isFiltered(tab),
+        // A section that failed to load keeps its tab, with the error and a retry in it.
+        isFiltered(tab) || list(tab)?.let { it.error != null && it.items.isEmpty() } == true,
     )
 
     /**
@@ -294,10 +307,10 @@ internal class LinkedCatalog(
 
     val isSettled: Boolean get() = controllers.all { it.list.loadedOnce && !it.list.isLoading }
 
-    /** Top-bar "Settings" of [tab] (iOS filter & sort FAB of the `DetailLinked*` lists). */
+    /** Top-bar "Filter & sort" of [tab] (iOS filter & sort FAB of the `DetailLinked*` lists). */
     fun settingsSlot(tab: DetailTab): CatalogChromeSlot? {
         val c = controller(tab) ?: return null
-        return CatalogChromeSlot(SF.sliderHorizontal3, isFiltered(tab), tr(R.string.settings)) { c.isSheetPresented = true }
+        return CatalogChromeSlot(SF.sliderHorizontal3, isFiltered(tab), tr(R.string.action_filter_and_sort)) { c.isSheetPresented = true }
     }
 
     companion object {
@@ -339,6 +352,20 @@ internal fun AutoSwitchTab(catalog: LinkedCatalog, selected: DetailTab, onSelect
     }
 }
 
+/** Pull to refresh of the detail pages, the indicator below the top bar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailRefreshBox(onRefresh: (() -> Unit)?, isBusy: Boolean, content: @Composable () -> Unit) {
+    val state = rememberPullToRefreshState()
+    // Only a pull shows the indicator, not every page that loads while scrolling.
+    var pulled by remember { mutableStateOf(false) }
+    LaunchedEffect(pulled, isBusy) { if (pulled && !isBusy) { delay(300); pulled = false } }
+    Box(Modifier.fillMaxSize().pullToRefresh(pulled, state, enabled = onRefresh != null) { pulled = true; onRefresh?.invoke() }) {
+        content()
+        PullToRefreshDefaults.Indicator(state, pulled, Modifier.align(Alignment.TopCenter).padding(top = detailTopPadding()))
+    }
+}
+
 /**
  * Scrolling content of a detail screen: header spanning the full width, then the selected
  * section as grid (iOS `ScrollView { VStack(spacing: 12) { header; grid } .padding(16) }`).
@@ -348,8 +375,12 @@ internal fun DetailGrid(
     state: LazyGridState,
     columnsFor: (widthDp: Float) -> Int,
     header: @Composable () -> Unit,
+    /** Pull to refresh (iOS `.refreshable`), null without. */
+    onRefresh: (() -> Unit)? = null,
+    /** The shown section loads: the pull indicator stays until it is done. */
+    isBusy: Boolean = false,
     content: LazyGridScope.() -> Unit,
-) {
+) = DetailRefreshBox(onRefresh, isBusy) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = columnsFor(maxWidth.value - 32f)
         LazyVerticalGrid(
@@ -389,6 +420,7 @@ internal fun <T> LazyGridScope.pagedSection(
         item(key = "state", span = { GridItemSpan(maxLineSpan) }) {
             when {
                 list.isLoading || !list.loadedOnce -> LoadingFooter(loadingMessage)
+                list.error != null -> LoadErrorState { list.retry() }
                 emptyIcon != null && emptyTitle != null -> InlineEmptyState(emptyIcon, emptyTitle, emptyAction?.invoke())
                 else -> Box(Modifier)
             }
@@ -399,7 +431,13 @@ internal fun <T> LazyGridScope.pagedSection(
         LaunchedEffect(index, list.items.size) { list.onItemShown(index) }
         item(index, value)
     }
-    if (list.isLoading) item(key = "more", span = { GridItemSpan(maxLineSpan) }) { LoadingFooter(loadingMessage?.let { tr(R.string.loading_more_arg, it.removePrefix("Loading ")) }) }
+    if (list.isLoading) item(key = "more", span = { GridItemSpan(maxLineSpan) }) { LoadingFooter(tr(R.string.loading_more)) }
+    pagingErrorItem(list)
+}
+
+/** The next page (or a reload) failed: the loaded items stay, "Retry" repeats the request. */
+private fun LazyGridScope.pagingErrorItem(list: PagedList<*>) {
+    if (list.error != null && !list.isLoading) item(key = "load-error", span = { GridItemSpan(maxLineSpan) }) { LoadErrorFooter { list.retry() } }
 }
 
 /** The section grid for [tab] — shared by Performer/Studio/Tag/Group details. */
@@ -477,4 +515,5 @@ internal fun LazyGridScope.imageSection(
         currentGalleryId = currentGalleryId,
     )
     if (list.isLoading) item(key = "more", span = { GridItemSpan(maxLineSpan) }) { LoadingFooter(tr(R.string.loading_more_images)) }
+    pagingErrorItem(list)
 }

@@ -289,10 +289,10 @@ fun FeedsRateChrome(item: FeedItem, onOCounter: (FeedsRepository.OMutation) -> U
                 ),
             )
             // iOS `oCounterRemovalMenu`.
-            DropdownMenu(oMenu, onDismissRequest = { oMenu = false }) {
-                DropdownMenuItem(text = { Text(tr(R.string.action_remove_one)) }, onClick = { oMenu = false; onOCounter(FeedsRepository.OMutation.Decrement) })
-                DropdownMenuItem(text = { Text(tr(R.string.action_reset)) }, onClick = { oMenu = false; onOCounter(FeedsRepository.OMutation.Reset) })
-            }
+            de.letzgo.stashy.ui.components.OCounterMenu(
+                oMenu, oCount, onDismiss = { oMenu = false },
+                onDecrement = { onOCounter(FeedsRepository.OMutation.Decrement) }, onReset = { onOCounter(FeedsRepository.OMutation.Reset) },
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {

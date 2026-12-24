@@ -18,11 +18,25 @@ import kotlin.math.min
 /**
  * Newest-first page walks for bulk downloads (iOS: `fetchScenesForDownload`,
  * `fetchGalleryImagesForDownload`, `fetchTagImagesForDownload`, `fetchImagesForDownload`).
- * Errors end the walk with what was collected so far, like iOS.
+ * A page that keeps failing throws: a set that only looks complete must not be stored as one
+ * (iOS ends the walk with what was collected so far).
  */
 object DownloadsFetch {
     /** Safety valve for very large sets (iOS: `page > 50`). */
     private const val MAX_PAGES = 50
+
+    private suspend fun <T> retrying(attempts: Int = 3, block: suspend () -> T): T {
+        repeat(attempts - 1) { attempt ->
+            try {
+                return block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                kotlinx.coroutines.delay(1000L * (attempt + 1))
+            }
+        }
+        return block()
+    }
 
     suspend fun scenes(sceneFilter: JsonObject, limit: Int?): List<Scene> {
         val collected = mutableListOf<Scene>()
@@ -30,13 +44,7 @@ object DownloadsFetch {
         var page = 1
         val perPage = min(limit ?: 100, 100)
         while (true) {
-            val result = try {
-                findPage("findScenes", "findScenes", "scenes", Scene.serializer(), FindFilter(page, perPage, "date", "DESC"), "scene_filter", sceneFilter)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                break
-            }
+            val result = retrying { findPage("findScenes", "findScenes", "scenes", Scene.serializer(), FindFilter(page, perPage, "date", "DESC"), "scene_filter", sceneFilter) }
             total = result.count
             collected += result.items
             if (limit != null && collected.size >= limit) return collected.take(limit)
@@ -55,13 +63,7 @@ object DownloadsFetch {
         val perPage = min(limit ?: 200, 200)
         val filter = imageFilter?.takeIf { it.isNotEmpty() }
         while (true) {
-            val result = try {
-                findPage("findImages", "findImages", "images", StashImage.serializer(), FindFilter(page, perPage, "date", "DESC"), "image_filter", filter)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                break
-            }
+            val result = retrying { findPage("findImages", "findImages", "images", StashImage.serializer(), FindFilter(page, perPage, "date", "DESC"), "image_filter", filter) }
             total = result.count
             collected += result.items
             if (limit != null && collected.size >= limit) return collected.take(limit) to total

@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,6 +80,9 @@ import de.letzgo.stashy.ui.SFS
 import de.letzgo.stashy.ui.NativeSearchField
 import de.letzgo.stashy.ui.Theme
 import de.letzgo.stashy.ui.Tokens
+import de.letzgo.stashy.ui.catalog.ConnectionErrorState
+import de.letzgo.stashy.ui.catalog.LoadErrorFooter
+import de.letzgo.stashy.ui.catalog.StatusPlaceholder
 import de.letzgo.stashy.ui.components.ActionChip
 import de.letzgo.stashy.ui.components.InfoLabel
 import de.letzgo.stashy.ui.components.formatDuration
@@ -86,6 +90,7 @@ import de.letzgo.stashy.ui.home.DashboardSceneCard
 import de.letzgo.stashy.ui.home.DetailLinks
 import de.letzgo.stashy.ui.nativeAccent
 import de.letzgo.stashy.ui.noRippleClickable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -108,9 +113,20 @@ private data class SearchResults(
     val isEmpty get() = performers.isEmpty() && studios.isEmpty() && tags.isEmpty() && scenes.isEmpty() && images.isEmpty() && galleries.isEmpty() && groups.isEmpty() && markers.isEmpty()
 }
 
+/** How much of a search failed. */
+internal enum class SearchFailure {
+    None, Some, All;
+
+    companion object {
+        fun of(failed: Int, total: Int) = when (failed) { 0 -> None; total -> All; else -> Some }
+    }
+}
+
 /** Results survive tab switches like the iOS search tab's state. */
 private object SearchState {
     var results by mutableStateOf(SearchResults())
+    /** Categories of the last search the server did not answer: "no results" would be wrong then. */
+    var failure by mutableStateOf(SearchFailure.None)
     var resultsFor by mutableStateOf("")
 
     init {
@@ -154,14 +170,28 @@ fun SearchScreen() {
     var text by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     val query = text.trim()
+    var attempt by remember { mutableStateOf(0) }
 
-    LaunchedEffect(query) {
-        if (query.length < 2) { SearchState.results = SearchResults(); SearchState.resultsFor = ""; searching = false; return@LaunchedEffect }
+    LaunchedEffect(query, attempt) {
+        if (query.length < 2) { SearchState.results = SearchResults(); SearchState.resultsFor = ""; SearchState.failure = SearchFailure.None; searching = false; return@LaunchedEffect }
         if (query == SearchState.resultsFor) return@LaunchedEffect
         searching = true
         delay(300)
+        // Main thread only (the search runs in the composition's scope).
+        var failed = 0
+        var total = 0
         val r = coroutineScope {
-            fun <T> go(block: suspend () -> List<T>) = async { runCatching { block() }.getOrDefault(emptyList()) }
+            fun <T> go(block: suspend () -> List<T>) = async {
+                total++
+                try {
+                    block()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    failed++
+                    emptyList()
+                }
+            }
             val performers = go { UniversalSearchRepository.performers(query, PERFORMERS_LIMIT) }
             val studios = go { UniversalSearchRepository.studios(query, STUDIOS_LIMIT) }
             val tags = go { UniversalSearchRepository.tags(query, TAGS_LIMIT) }
@@ -173,6 +203,7 @@ fun SearchScreen() {
             SearchResults(performers.await(), studios.await(), tags.await(), scenes.await(), images.await(), galleries.await(), groups.await(), markers.await())
         }
         SearchState.results = r
+        SearchState.failure = SearchFailure.of(failed, total)
         SearchState.resultsFor = query
         searching = false
     }
@@ -182,35 +213,22 @@ fun SearchScreen() {
         Column(Modifier.fillMaxSize().padding(top = de.letzgo.stashy.ui.catalog.catalogTopPadding()).imePadding()) {
             // iOS `.searchable(prompt: "Search everything...")`
             NativeSearchField(text, { text = it }, tr(R.string.placeholder_search_everything), Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+            val state = Modifier.fillMaxSize().padding(bottom = tabBarHeight())
+            val retry: () -> Unit = { SearchState.resultsFor = ""; searching = true; attempt += 1 }
             when {
-                ServerConfigManager.activeConfig == null -> Placeholder(SFS.serverRack, tr(R.string.server_not_reachable), null) { Nav.select(MainTab.Settings) }
-                query.isEmpty() -> Placeholder(SF.magnifyingglass, tr(R.string.search_your_library), tr(R.string.hint_find_scenes_images_performers_studios))
-                else -> Results(query, searching)
+                ServerConfigManager.activeConfig == null -> ConnectionErrorState(state) {}
+                query.isEmpty() -> StatusPlaceholder(SF.magnifyingglass, tr(R.string.search_your_library), modifier = state, message = tr(R.string.hint_find_scenes_images_performers_studios))
+                !searching && SearchState.failure == SearchFailure.All && SearchState.resultsFor == query -> ConnectionErrorState(state, retry)
+                else -> Results(query, searching, retry)
             }
         }
         de.letzgo.stashy.ui.settings.SectionChipStrip(listOf(Unit), Unit, { SF.magnifyingglass }, { tr(R.string.search) }) {}
     }
 }
 
-@Composable
-private fun Placeholder(icon: ImageVector, title: String, message: String?, onRetry: (() -> Unit)? = null) {
-    val p = Theme.palette
-    Column(Modifier.fillMaxSize().padding(bottom = tabBarHeight()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)) {
-        Icon(icon, null, tint = p.secondaryText.copy(alpha = 0.5f), modifier = Modifier.size(60.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = IosTypography.title2.copy(fontWeight = FontWeight.Bold), color = p.text)
-            message?.let { Text(it, style = IosTypography.body, color = p.secondaryText, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 40.dp)) }
-            onRetry?.let {
-                Text(tr(R.string.action_retry_connection), style = IosTypography.headline, color = Color.White,
-                    modifier = Modifier.background(Appearance.tint, RoundedCornerShape(Tokens.Radius.button)).clickable(onClick = it).padding(horizontal = 20.dp, vertical = 12.dp))
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Results(query: String, searching: Boolean) {
+private fun Results(query: String, searching: Boolean, onRetry: () -> Unit) {
     val p = Theme.palette
     val r = SearchState.results
     // iOS `orderedSections`: visible catalogue tabs in the user's order; Images follow Scenes.
@@ -225,6 +243,9 @@ private fun Results(query: String, searching: Boolean) {
                 Text(tr(R.string.loading_searching), modifier = Modifier.padding(start = 8.dp), style = IosTypography.subheadline, color = p.secondaryText)
             } }
             return@LazyColumn
+        }
+        if (SearchState.failure == SearchFailure.Some) item("load-error") {
+            LoadErrorFooter(tr(R.string.error_search_incomplete), onRetry = onRetry)
         }
         sections.forEach { section ->
             when (section) {
@@ -289,7 +310,7 @@ private fun Results(query: String, searching: Boolean) {
                 else -> {}
             }
         }
-        if (r.isEmpty && SearchState.resultsFor == query) item("none") {
+        if (r.isEmpty && SearchState.failure == SearchFailure.None && SearchState.resultsFor == query) item("none") {
             Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Icon(SFS.docMagnifyingglass, null, tint = p.secondaryText, modifier = Modifier.size(50.dp))
                 Text(tr(R.string.empty_results_for_arg, query), style = IosTypography.body, color = p.secondaryText)

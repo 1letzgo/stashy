@@ -396,7 +396,7 @@ private fun SyncJobRow(
                             Icon(if (job.kind == DownloadSyncJob.Kind.Scenes) SF.film else SF.photo, null, tint = p.text, modifier = Modifier.size(scaledIconSize(11.dp)))
                             Text(job.filterName, style = IosTypography.footnote.copy(fontWeight = FontWeight.Medium), color = p.text, maxLines = 1)
                         }
-                        Text(job.amountLabel, style = IosTypography.caption2, color = p.text, maxLines = 1, modifier = Modifier.alpha(0.75f))
+                        Text(jobAmountLabel(job), style = IosTypography.caption2, color = p.text, maxLines = 1, modifier = Modifier.alpha(0.75f))
                     }
                 }
             }
@@ -548,10 +548,15 @@ private fun QueuedDownloadRow(download: ActiveDownload, modifier: Modifier = Mod
 
 @Composable
 private fun CancelDownloadButton(id: String) {
-    Icon(
-        Icons.Filled.Cancel, tr(R.string.action_cancel_download), tint = Theme.palette.secondaryText,
-        modifier = Modifier.size(24.dp).clip(CircleShape).clickable { Downloads.cancelActiveDownload(id) },
-    )
+    androidx.compose.material3.IconButton({ Downloads.cancelActiveDownload(id) }) {
+        Icon(Icons.Filled.Cancel, tr(R.string.action_cancel_download), tint = Theme.palette.secondaryText, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** Subtitle of the job pill: "All images", "Newest 50 scenes". */
+private fun jobAmountLabel(job: de.letzgo.stashy.data.tools.DownloadSyncJob): String {
+    val kind = tr(if (job.kind == de.letzgo.stashy.data.tools.DownloadSyncJob.Kind.Scenes) R.string.scenes else R.string.images).inSentence()
+    return if (job.downloadsEverything) tr(R.string.all_arg, kind) else tr(R.string.newest_arg_arg, job.amount, kind)
 }
 
 /** Byte and progress formatting like iOS `ByteCountFormatter` (`.file`, decimal units). */
@@ -605,7 +610,7 @@ private fun DownloadActionsCard(
             enableDismissFromStartToEnd = false,
             backgroundContent = {
                 Box(
-                    Modifier.fillMaxSize().clip(RoundedCornerShape(Tokens.Radius.card)).background(Appearance.tint).padding(end = 20.dp),
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(Tokens.Radius.card)).background(StashyColors.systemRed).padding(end = 20.dp),
                     contentAlignment = Alignment.CenterEnd,
                 ) { Icon(SF.trash, tr(R.string.action_delete), tint = Color.White) }
             },

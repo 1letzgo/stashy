@@ -291,7 +291,7 @@ private fun MonthTitleRow(
 private fun ChevronButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     val p = Theme.palette
     Box(
-        Modifier.size(28.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(40.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, label, tint = if (enabled) p.text else p.secondaryText.copy(alpha = 0.35f), modifier = Modifier.size(24.dp))

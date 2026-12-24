@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,6 +91,14 @@ fun rememberPreviewPlayer(): PreviewPlayer {
     return preview
 }
 
+/** Whether a card's long-press preview runs anywhere (iOS `HomeHeroPreview.setPressPreview`): the Home hero waits for it. */
+object ScenePreviewHold {
+    private var count by mutableIntStateOf(0)
+    val isActive: Boolean get() = count > 0
+    internal fun begin() { count++ }
+    internal fun end() { count = maxOf(0, count - 1) }
+}
+
 /**
  * Card long-press preview (iOS `SceneCardView.onLongPressGesture(minimumDuration: 0.15)`):
  * fills its parent; after holding 0.15 s plays [previewURL] muted + looping via the shared pool,
@@ -101,6 +110,10 @@ fun BoxScope.ScenePreviewOnHold(previewURL: String?) {
     val preview = rememberPreviewPlayer()
     var previewing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    if (previewing) DisposableEffect(Unit) {
+        ScenePreviewHold.begin()
+        onDispose { ScenePreviewHold.end() }
+    }
     Box(
         Modifier.matchParentSize().pointerInput(previewURL) {
             if (previewURL == null) return@pointerInput
@@ -111,13 +124,17 @@ fun BoxScope.ScenePreviewOnHold(previewURL: String?) {
                     preview.start(previewURL)
                     previewing = true
                 }
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed || change.isConsumed) break
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed || change.isConsumed) break
+                    }
+                } finally {
+                    // Also when the card changes under the finger: the preview must not outlive the hold.
+                    arm.cancel()
+                    if (previewing) { previewing = false; preview.stop(release = true) }
                 }
-                arm.cancel()
-                if (previewing) { previewing = false; preview.stop(release = true) }
             }
         },
     )

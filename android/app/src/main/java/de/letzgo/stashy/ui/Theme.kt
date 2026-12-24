@@ -161,6 +161,8 @@ fun StashyTheme(content: @Composable () -> Unit) {
     ) else lightColorScheme(
         primary = Appearance.tint, background = p.background, surface = p.secondaryBackground,
         onBackground = p.text, onSurface = p.text,
+        // Menus, dialogs and sheets: the card colour, not Material's lilac default.
+        surfaceContainer = p.secondaryBackground, surfaceContainerHigh = p.secondaryBackground, surfaceContainerLow = p.secondaryBackground,
     )
     MaterialTheme(colorScheme = scheme, typography = IosTypography.material, content = content)
 }

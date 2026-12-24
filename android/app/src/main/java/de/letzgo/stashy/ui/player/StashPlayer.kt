@@ -238,9 +238,32 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
         switching = false
         sourceKind = SourceKind.Original
         hasPresentedFrame = false
-        externalCues = emptyList()
-        didAutoSelectSubtitle = false
+        resetTracks()
         performLoad(url, startAt, autoplay, SourceKind.Original)
+    }
+
+    /**
+     * Another title in the same player (Up Next, previous / next, a pooled Feeds player) starts
+     * without the tracks, captions and track choices of the one before. Hosts add their server
+     * captions after [load]; the transcode rungs go through [performLoad] and keep them.
+     */
+    private fun resetTracks() {
+        externalCaptions = emptyList()
+        externalCues = emptyList()
+        embeddedCueText = null
+        embeddedBitmapCues = emptyList()
+        currentSubtitleText = null
+        currentBitmapCues = emptyList()
+        subtitleTracks = emptyList()
+        activeSubtitleTrackId = null
+        audioTracks = emptyList()
+        activeAudioTrackId = null
+        didAutoSelectSubtitle = false
+        exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .build()
     }
 
     private fun performLoad(url: String, startAt: Double?, autoplay: Boolean, kind: SourceKind) {
@@ -465,7 +488,8 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
             val text = withContext(Dispatchers.IO) {
                 runCatching { Net.client.newCall(Request.Builder().url(caption.url).build()).await().use { if (it.isSuccessful) it.body?.string() else null } }.getOrNull()
             }
-            if (activeSubtitleTrackId != id) return@launch
+            // The id alone is not enough: the next title's first caption is "ext:0" again.
+            if (activeSubtitleTrackId != id || externalCaptions.none { it === caption }) return@launch
             externalCues = WebVtt.parseCues(text.orEmpty())
             updateSubtitleText()
         }

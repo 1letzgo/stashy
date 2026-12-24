@@ -22,6 +22,7 @@ import de.letzgo.stashy.ui.SF
 import de.letzgo.stashy.ui.Theme
 import de.letzgo.stashy.ui.Tokens
 import de.letzgo.stashy.ui.catalog.ImageFeedList
+import de.letzgo.stashy.ui.catalog.ConnectionErrorState
 import de.letzgo.stashy.ui.catalog.StandardLoading
 import de.letzgo.stashy.ui.catalog.StatusPlaceholder
 import de.letzgo.stashy.ui.filter.CatalogFilterSortSheet
@@ -66,12 +67,11 @@ fun PicsFeed(model: FeedsModel, topPadding: Dp, bottomPadding: Dp) {
     val performerTap = remember(model) { { p: IdName -> model.filterByPerformer(p) } }
     Box(Modifier.fillMaxSize().background(Theme.palette.background)) {
         val hasServer = ServerConfigManager.activeConfig != null
-        val inset = Modifier.fillMaxSize()
         when {
-            !hasServer -> StatusPlaceholder(SF.server, tr(R.string.server_not_reachable), tr(R.string.action_retry_connection), { c.refresh() }, inset)
+            !hasServer -> ConnectionErrorState { c.refresh() }
             list.items.isEmpty() && (list.isLoading || !list.loadedOnce) -> StandardLoading(tr(R.string.loading_images))
-            list.items.isEmpty() && list.error != null -> StatusPlaceholder(SF.server, list.error ?: tr(R.string.server_not_reachable), tr(R.string.action_retry_connection), { c.refresh() }, inset)
-            list.items.isEmpty() -> StatusPlaceholder(SF.cameraFill, tr(R.string.empty_images_found), tr(R.string.action_reload), { c.refresh() }, inset)
+            list.items.isEmpty() && list.error != null -> ConnectionErrorState { c.refresh() }
+            list.items.isEmpty() -> StatusPlaceholder(SF.cameraFill, tr(R.string.empty_images_found), tr(R.string.action_reload), { c.refresh() })
             // A name filters the feed by that performer, like Clips (iOS `applyPerformerFilter`).
             else -> PullToRefreshBox(isRefreshing = false, onRefresh = { c.refresh() }, modifier = Modifier.fillMaxSize()) { CompositionLocalProvider(LocalImageFeedPerformerTap provides performerTap) {
                 ImageFeedList(

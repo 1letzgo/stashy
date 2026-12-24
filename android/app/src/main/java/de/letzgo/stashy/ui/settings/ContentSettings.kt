@@ -16,9 +16,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,13 +42,16 @@ import de.letzgo.stashy.data.ReelsModeConfig
 import de.letzgo.stashy.data.ReelsModeType
 import de.letzgo.stashy.data.SavedFiltersStore
 import de.letzgo.stashy.data.StashyPlus
+import de.letzgo.stashy.data.HomeRowConfig
 import de.letzgo.stashy.data.HomeRowType
 import de.letzgo.stashy.data.TabConfig
 import de.letzgo.stashy.data.TabManager
 import de.letzgo.stashy.ui.Appearance
+import de.letzgo.stashy.ui.NativeConfirmDialog
 import de.letzgo.stashy.ui.NativeType
 import de.letzgo.stashy.ui.SF
 import de.letzgo.stashy.ui.SFS
+import de.letzgo.stashy.ui.StashyColors
 import de.letzgo.stashy.ui.Screen
 import de.letzgo.stashy.ui.Theme
 
@@ -151,6 +159,18 @@ class DashboardSettingsScreen : Screen {
 
     @Composable override fun Content() {
         LaunchedEffect(Unit) { SavedFiltersStore.load(force = true); TabManager.syncHomeChannelItems(SavedFiltersStore.byId.values.toList()) }
+        var showsAddRow by remember { mutableStateOf(false) }
+        var removingRow by remember { mutableStateOf<HomeRowConfig?>(null) }
+        if (showsAddRow) DashboardAddRowSheet { showsAddRow = false }
+        removingRow?.let { row ->
+            NativeConfirmDialog(
+                tr(R.string.action_remove_row), tr(R.string.hint_removes_arg_from_dashboard_saved, row.displayTitle),
+                onDismiss = { removingRow = null }, confirmLabel = tr(R.string.action_remove), destructive = true,
+            ) {
+                TabManager.removeCustomHomeRow(row.id)
+                removingRow = null
+            }
+        }
         SettingsDetailScaffold(tr(R.string.dashboard)) { top ->
             SettingsList(top) {
                 item(key = "dash") {
@@ -161,6 +181,7 @@ class DashboardSettingsScreen : Screen {
                             CardDivider()
                             CardSettingRow(tr(R.string.default_filter)) { DefaultFilterMenu(AppTab.Dashboard) }
                             CardSettingRow(tr(R.string.hero_background)) { SettingsSwitch(TabManager.showDashboardHeroBackground) { TabManager.showDashboardHeroBackground = it } }
+                            CardSettingRow(tr(R.string.hero_autoplay)) { SettingsSwitch(TabManager.dashboardHeroAutoplay) { TabManager.dashboardHeroAutoplay = it } }
                             CardSettingRow(tr(R.string.compact_statistics)) { SettingsSwitch(TabManager.useCompactStatistics) { TabManager.useCompactStatistics = it } }
                             CardSettingRow(tr(R.string.colored_statistics)) { SettingsSwitch(TabManager.useColoredStatistics) { TabManager.useColoredStatistics = it } }
                         }
@@ -190,15 +211,24 @@ class DashboardSettingsScreen : Screen {
                                 val fullFrom = allRows.indexOfFirst { it.id == rows[from].id }
                                 val fullTo = allRows.indexOfFirst { it.id == rows[to].id }
                                 if (fullFrom >= 0 && fullTo >= 0) TabManager.moveHomeRow(fullFrom, fullTo)
-                            }) { row, i, handle ->
+                            }) { row, _, handle ->
                                 Column {
                                     SettingsRow(verticalPadding = 6.dp) {
-                                        Text(row.displayTitle, style = NativeType.bodyLarge, color = Theme.palette.text, modifier = Modifier.weight(1f))
+                                        val isCustom = row.type == HomeRowType.CustomFilter
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(row.displayTitle, style = NativeType.bodyLarge, color = Theme.palette.text)
+                                            if (isCustom) Text(row.customCaption(), style = NativeType.bodyMedium, color = Theme.palette.secondaryText)
+                                        }
+                                        if (isCustom) IconButton({ removingRow = row }) { Icon(SF.trash, tr(R.string.action_remove_row), tint = StashyColors.systemRed) }
                                         SettingsSwitch(row.isEnabled) { TabManager.toggleHomeRow(row.id) }
                                         DragHandle(handle)
                                     }
-                                    if (i < rows.lastIndex) SettingsDivider()
+                                    SettingsDivider()
                                 }
+                            }
+                            SettingsRow(onClick = { showsAddRow = true }) {
+                                Icon(SF.plusCircleFill, null, tint = Appearance.tint, modifier = Modifier.size(24.dp))
+                                Text(tr(R.string.action_add_row), style = NativeType.bodyLarge, color = Theme.palette.text)
                             }
                         }
                     }

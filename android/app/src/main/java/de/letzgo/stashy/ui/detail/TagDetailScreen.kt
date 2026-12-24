@@ -167,7 +167,7 @@ class TagDetailScreen(val tagId: String, val preview: Tag? = null, private val f
     @Composable
     private fun Body() {
         Box(Modifier.fillMaxSize().background(Theme.palette.background)) {
-            DetailGrid(gridState, { w -> columnsFor(tab, w, catalog.imageColumns) }, header = { tag?.let { Header(it) } }) {
+            DetailGrid(gridState, { w -> columnsFor(tab, w, catalog.imageColumns) }, header = { tag?.let { Header(it) } }, onRefresh = ::load, isBusy = catalog.list(tab)?.isLoading == true) {
                 linkedSection(catalog, tab, gridState)
             }
             // iOS: the scenes tab adds `SceneBulkDownloadChrome.slot` (contextual, before filter & sort).

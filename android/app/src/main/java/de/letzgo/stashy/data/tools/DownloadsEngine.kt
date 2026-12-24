@@ -16,6 +16,7 @@ import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -31,6 +32,8 @@ import de.letzgo.stashy.data.DownloadedGalleryImage
 import de.letzgo.stashy.data.DownloadedScene
 import de.letzgo.stashy.data.Downloads
 import de.letzgo.stashy.data.Net
+import de.letzgo.stashy.data.ServerConfig
+import de.letzgo.stashy.data.ServerConfigManager
 import de.letzgo.stashy.data.await
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -44,9 +47,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import okhttp3.Call
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
@@ -66,6 +72,8 @@ data class PendingSceneDownload(
     val ext: String = "mp4",
     /** Metadata committed on success (`downloadDate` is set then). */
     val meta: DownloadedScene,
+    /** Server folder key; null in jobs written before downloads were split per server. */
+    val serverKey: String? = null,
 )
 
 /** One image to fetch for a gallery-like entry. */
@@ -95,6 +103,8 @@ data class PendingImageDownload(
     val performerNames: List<String> = emptyList(),
     val serverImageCount: Int? = null,
     val sourceKind: String? = null,
+    /** Server folder key; null in jobs written before downloads were split per server. */
+    val serverKey: String? = null,
 ) {
     companion object {
         /** New gallery / tag entry. */
@@ -109,24 +119,31 @@ data class PendingImageDownload(
 }
 
 /** A worker found alive at startup. */
-data class RestoredDownload(val id: String, val title: String, val isScene: Boolean)
+data class RestoredDownload(val id: String, val title: String, val isScene: Boolean, val key: String, val serverKey: String)
 
 object DownloadsPendingStore {
     private const val SCENE_PREFIX = "scene-"
     private const val ENTRY_PREFIX = "entry-"
+    /** Between server key and job key; server keys only hold letters, digits and "-". */
+    private const val SERVER_SEPARATOR = "__"
     private val json get() = de.letzgo.stashy.data.DownloadsMetadataCodec.json
 
-    fun sceneKey(sceneId: String) = SCENE_PREFIX + sceneId
-    fun entryKey(entryId: String) = ENTRY_PREFIX + entryId
-    fun isSceneKey(key: String) = key.startsWith(SCENE_PREFIX)
+    fun sceneKey(serverKey: String, sceneId: String) = serverKey + SERVER_SEPARATOR + SCENE_PREFIX + sceneId
+    fun entryKey(serverKey: String, entryId: String) = serverKey + SERVER_SEPARATOR + ENTRY_PREFIX + entryId
+    private fun jobKey(key: String) = key.substringAfter(SERVER_SEPARATOR)
+    fun isSceneKey(key: String) = jobKey(key).startsWith(SCENE_PREFIX)
     /** Active-download id for a key (scene id or entry id). */
-    fun idForKey(key: String) = key.removePrefix(SCENE_PREFIX).removePrefix(ENTRY_PREFIX)
+    fun idForKey(key: String) = jobKey(key).let { if (it.startsWith(SCENE_PREFIX)) it.removePrefix(SCENE_PREFIX) else it.removePrefix(ENTRY_PREFIX) }
+    /** Server folder of a key; jobs of older versions ("scene-42") belong to the migrated server. */
+    fun serverKeyForKey(key: String): String =
+        if (SERVER_SEPARATOR in key) key.substringBefore(SERVER_SEPARATOR)
+        else DownloadsStore.legacyServerKey(Downloads.base) ?: Downloads.storeKey
 
     private fun dir(context: Context) = File(context.filesDir, "DownloadsPending")
     private fun file(context: Context, key: String) = File(dir(context), "$key.json")
 
-    fun writeScene(context: Context, p: PendingSceneDownload) = write(context, sceneKey(p.sceneId), json.encodeToString(PendingSceneDownload.serializer(), p))
-    fun writeImages(context: Context, p: PendingImageDownload) = write(context, entryKey(p.entryId), json.encodeToString(PendingImageDownload.serializer(), p))
+    fun writeScene(context: Context, p: PendingSceneDownload) = write(context, sceneKey(p.serverKey ?: Downloads.storeKey, p.sceneId), json.encodeToString(PendingSceneDownload.serializer(), p))
+    fun writeImages(context: Context, p: PendingImageDownload) = write(context, entryKey(p.serverKey ?: Downloads.storeKey, p.entryId), json.encodeToString(PendingImageDownload.serializer(), p))
 
     fun readScene(context: Context, key: String): PendingSceneDownload? =
         runCatching { json.decodeFromString(PendingSceneDownload.serializer(), file(context, key).readText()) }.getOrNull()
@@ -138,10 +155,37 @@ object DownloadsPendingStore {
     fun keys(context: Context): List<String> =
         dir(context).listFiles()?.filter { it.name.endsWith(".json") }?.map { it.name.removeSuffix(".json") }.orEmpty()
 
-    /** Download folders of jobs that are still pending — the orphan cleanup must keep them. */
-    fun protectedFolders(context: Context): Set<String> = keys(context).map {
+    /** Folders of [serverKey]'s jobs that are still pending — the orphan cleanup must keep them. */
+    fun protectedFolders(context: Context, serverKey: String): Set<String> = keys(context).filter { serverKeyForKey(it) == serverKey }.map {
         if (isSceneKey(it)) idForKey(it) else Downloads.galleryFolderName(idForKey(it))
     }.toSet()
+
+    /** Jobs of older versions kept the API key inside their URLs: rewrite them without it. */
+    fun stripApiKeys(context: Context) = keys(context).forEach { key ->
+        val file = file(context, key)
+        val text = runCatching { file.readText() }.getOrNull() ?: return@forEach
+        if (!text.contains("apikey=", ignoreCase = true)) return@forEach
+        if (isSceneKey(key)) {
+            readScene(context, key)?.let { p ->
+                val clean = p.copy(videoURL = unsigned(p.videoURL), thumbnailURL = p.thumbnailURL?.let(::unsigned))
+                write(context, key, json.encodeToString(PendingSceneDownload.serializer(), clean))
+            }
+        } else {
+            readImages(context, key)?.let { p ->
+                val clean = p.copy(images = p.images.map { it.copy(url = unsigned(it.url)) })
+                write(context, key, json.encodeToString(PendingImageDownload.serializer(), clean))
+            }
+        }
+    }
+
+    /** [url] without its `apikey` parameter; everything else stays byte for byte. */
+    fun unsigned(url: String): String {
+        val query = url.indexOf('?')
+        if (query < 0) return url
+        val fragment = url.indexOf('#', query).let { if (it < 0) url.length else it }
+        val kept = url.substring(query + 1, fragment).split('&').filterNot { it.substringBefore('=').equals("apikey", ignoreCase = true) }
+        return url.substring(0, query) + (if (kept.isEmpty()) "" else "?" + kept.joinToString("&")) + url.substring(fragment)
+    }
 
     private fun write(context: Context, key: String, text: String) {
         dir(context).mkdirs()
@@ -166,16 +210,25 @@ object DownloadsEngine {
     fun enqueueScene(context: Context, pending: PendingSceneDownload) {
         val app = context.applicationContext
         scope.launch {
-            DownloadsPendingStore.writeScene(app, pending)
-            enqueue(app, DownloadsPendingStore.sceneKey(pending.sceneId))
+            val job = pending.copy(
+                serverKey = pending.serverKey ?: Downloads.storeKey,
+                videoURL = DownloadsPendingStore.unsigned(pending.videoURL),
+                thumbnailURL = pending.thumbnailURL?.let(DownloadsPendingStore::unsigned),
+            )
+            DownloadsPendingStore.writeScene(app, job)
+            enqueue(app, DownloadsPendingStore.sceneKey(job.serverKey!!, job.sceneId))
         }
     }
 
     fun enqueueImages(context: Context, pending: PendingImageDownload) {
         val app = context.applicationContext
         scope.launch {
-            DownloadsPendingStore.writeImages(app, pending)
-            enqueue(app, DownloadsPendingStore.entryKey(pending.entryId))
+            val job = pending.copy(
+                serverKey = pending.serverKey ?: Downloads.storeKey,
+                images = pending.images.map { it.copy(url = DownloadsPendingStore.unsigned(it.url)) },
+            )
+            DownloadsPendingStore.writeImages(app, job)
+            enqueue(app, DownloadsPendingStore.entryKey(job.serverKey!!, job.entryId))
         }
     }
 
@@ -183,6 +236,8 @@ object DownloadsEngine {
         val request = OneTimeWorkRequestBuilder<DownloadsWorker>()
             .setInputData(workDataOf(KEY_INPUT to key))
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            // Network lost, server away: WorkManager runs the job again and it resumes.
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .addTag(TAG)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(workName(key), ExistingWorkPolicy.KEEP, request)
@@ -193,14 +248,34 @@ object DownloadsEngine {
         val app = context.applicationContext
         WorkManager.getInstance(app).cancelUniqueWork(workName(key))
         scope.launch {
-            DownloadsPendingStore.delete(app, key)
-            if (DownloadsPendingStore.isSceneKey(key)) File(Downloads.root, DownloadsPendingStore.idForKey(key)).deleteRecursively()
+            val root = Downloads.folderFor(DownloadsPendingStore.serverKeyForKey(key))
+            if (DownloadsPendingStore.isSceneKey(key)) {
+                DownloadsPendingStore.delete(app, key)
+                File(root, DownloadsPendingStore.idForKey(key)).deleteRecursively()
+            } else {
+                // The job may wait for its next attempt with files already on disk.
+                val pending = DownloadsPendingStore.readImages(app, key)
+                DownloadsPendingStore.delete(app, key)
+                pending?.let { discardImageFiles(root, it) }
+            }
         }
+    }
+
+    /** Removes what [p] fetched so far; files an entry of the metadata uses stay. */
+    internal fun discardImageFiles(root: File, p: PendingImageDownload) {
+        val folder = File(root, Downloads.galleryFolderName(p.entryId))
+        val used = DownloadsStore.readGalleries(root).orEmpty().firstOrNull { it.id == p.entryId }?.images.orEmpty().map { it.id }.toSet()
+        p.images.filter { it.id !in used }.forEach { image ->
+            listOf("${image.id}.${image.ext}", "${image.id}.${image.ext}.part", "${image.id}.${image.ext}.part.tag", "${image.id}_thumb.jpg")
+                .forEach { File(folder, it).delete() }
+        }
+        if (folder.list().isNullOrEmpty()) folder.delete()
     }
 
     /** Startup: pending jobs whose work is still alive come back as active rows; dead ones are dropped. Blocking. */
     fun restore(context: Context): List<RestoredDownload> {
         val wm = runCatching { WorkManager.getInstance(context) }.getOrNull() ?: return emptyList()
+        DownloadsPendingStore.stripApiKeys(context)
         return DownloadsPendingStore.keys(context).mapNotNull { key ->
             val infos = runCatching { wm.getWorkInfosForUniqueWork(workName(key)).get() }.getOrNull().orEmpty()
             if (infos.none { !it.state.isFinished }) {
@@ -209,55 +284,105 @@ object DownloadsEngine {
             }
             val isScene = DownloadsPendingStore.isSceneKey(key)
             val title = if (isScene) DownloadsPendingStore.readScene(context, key)?.title else DownloadsPendingStore.readImages(context, key)?.title
-            RestoredDownload(DownloadsPendingStore.idForKey(key), title ?: tr(R.string.action_download), isScene)
+            RestoredDownload(DownloadsPendingStore.idForKey(key), title ?: tr(R.string.action_download), isScene, key, DownloadsPendingStore.serverKeyForKey(key))
         }
     }
 }
 
-/** Streams one URL to a file through the authenticated client, with progress and prompt cancel. */
+/**
+ * Streams one URL to a file through the authenticated client, with progress and prompt cancel.
+ * A broken transfer leaves `<file>.part` (and `<file>.part.tag`, the server's validator) behind;
+ * the next call asks for the rest only.
+ */
 object DownloadsTransfer {
+    /** Own dispatcher: a server switch cancels every call of the shared one ([Net.resetConnections]). */
     private val client: OkHttpClient by lazy {
-        Net.client.newBuilder().readTimeout(120, TimeUnit.SECONDS).callTimeout(0, TimeUnit.SECONDS).build()
+        Net.client.newBuilder().dispatcher(Dispatcher().apply { maxRequestsPerHost = 8 })
+            .readTimeout(120, TimeUnit.SECONDS).callTimeout(0, TimeUnit.SECONDS).build()
     }
 
-    suspend fun download(url: String, destination: File, onProgress: suspend (written: Long, total: Long) -> Unit) =
+    /** [server]: whose key and headers the request carries; null = the active server. */
+    suspend fun download(url: String, destination: File, server: ServerConfig? = null, onProgress: suspend (written: Long, total: Long) -> Unit) =
         withContext(Dispatchers.IO) {
-            val call = client.newCall(Request.Builder().url(url).build())
-            coroutineScope {
-                // Cancels the HTTP call as soon as the worker is cancelled, even mid-read.
-                val watcher = launch { try { awaitCancellation() } finally { call.cancel() } }
-                try {
-                    val response = call.await()
-                    response.use { r ->
-                        if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
-                        val body = r.body ?: throw IOException(tr(R.string.empty_body))
-                        val total = body.contentLength()
-                        destination.parentFile?.mkdirs()
-                        val part = File(destination.path + ".part")
-                        body.byteStream().use { input ->
-                            part.outputStream().use { output ->
-                                val buffer = ByteArray(64 * 1024)
-                                var written = 0L
-                                while (true) {
-                                    coroutineContext.ensureActive()
-                                    val n = input.read(buffer)
-                                    if (n < 0) break
-                                    output.write(buffer, 0, n)
-                                    written += n
-                                    onProgress(written, total)
-                                }
+            val config = server ?: ServerConfigManager.activeConfig
+            transfer(client, Net.signed(if (config != null) config.activeAddressed(url) else url, config) ?: url, destination, config?.let { Net.ForServer(it) }, onProgress)
+        }
+
+    internal suspend fun transfer(
+        client: OkHttpClient,
+        url: String,
+        destination: File,
+        tag: Net.ForServer?,
+        onProgress: suspend (written: Long, total: Long) -> Unit,
+    ) {
+        destination.parentFile?.mkdirs()
+        val part = File(destination.path + ".part")
+        val validatorFile = File(destination.path + ".part.tag")
+        // Two passes at most: an unusable partial file is dropped and the whole file fetched.
+        repeat(2) {
+            val have = part.length()
+            val validator = runCatching { validatorFile.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
+            // Without a validator nobody can tell whether the file changed in between.
+            val resume = have > 0 && validator != null
+            if (!resume) part.delete()
+            val request = Request.Builder().url(url).header("Accept-Encoding", "identity").apply {
+                tag?.let { tag(Net.ForServer::class.java, it) }
+                if (resume) { header("Range", "bytes=$have-"); header("If-Range", validator!!) }
+            }.build()
+            if (fetch(client.newCall(request), if (resume) have else 0L, part, validatorFile, onProgress)) {
+                validatorFile.delete()
+                if (destination.exists()) destination.delete()
+                if (!part.renameTo(destination)) throw IOException(tr(R.string.error_move_file))
+                return
+            }
+            part.delete()
+            validatorFile.delete()
+        }
+        throw IOException("transfer could not be restarted")
+    }
+
+    /** True when [part] is complete, false when it must be dropped and fetched again. */
+    private suspend fun fetch(call: Call, have: Long, part: File, validatorFile: File, onProgress: suspend (Long, Long) -> Unit): Boolean =
+        coroutineScope {
+            // Cancels the HTTP call as soon as the worker is cancelled, even mid-read.
+            val watcher = launch { try { awaitCancellation() } finally { call.cancel() } }
+            try {
+                call.await().use { r ->
+                    val append = when (DownloadsResume.action(r.code, have, r.header("Content-Range"))) {
+                        DownloadsResume.Action.Append -> true
+                        DownloadsResume.Action.Complete -> return@coroutineScope true
+                        DownloadsResume.Action.Restart -> if (r.code == 200) false else return@coroutineScope false
+                        DownloadsResume.Action.Fail -> throw DownloadHttpException(r.code)
+                    }
+                    val body = r.body ?: throw IOException(tr(R.string.empty_body))
+                    if (!append) {
+                        val etag = r.header("ETag")?.takeIf { !it.startsWith("W/") }
+                        runCatching { validatorFile.writeText(etag ?: r.header("Last-Modified").orEmpty()) }
+                    }
+                    var written = if (append) have else 0L
+                    val total = body.contentLength().let { if (it >= 0) it + written else -1L }
+                    body.byteStream().use { input ->
+                        FileOutputStream(part, append).use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                coroutineContext.ensureActive()
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                output.write(buffer, 0, n)
+                                written += n
+                                onProgress(written, total)
                             }
                         }
-                        if (destination.exists()) destination.delete()
-                        if (!part.renameTo(destination)) throw IOException(tr(R.string.error_move_file))
                     }
-                } catch (e: IOException) {
-                    coroutineContext.ensureActive()
-                    File(destination.path + ".part").delete()
-                    throw e
-                } finally {
-                    watcher.cancel()
+                    if (total >= 0 && written != total) throw IOException("incomplete: $written of $total")
+                    true
                 }
+            } catch (e: IOException) {
+                // A cancelled call surfaces as IOException; report the cancellation instead.
+                coroutineContext.ensureActive()
+                throw e
+            } finally {
+                watcher.cancel()
             }
         }
 }
@@ -398,31 +523,48 @@ class DownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     private suspend fun main(block: () -> Unit) = withContext(Dispatchers.Main) { block() }
 
+    /** The saved server a job belongs to; null once it was deleted. */
+    private fun server(): ServerConfig? {
+        val serverKey = DownloadsPendingStore.serverKeyForKey(key)
+        return ServerConfigManager.savedServers.firstOrNull { DownloadsStore.serverKey(it.id) == serverKey }
+    }
+
     private suspend fun runScene(): Result {
         val p = DownloadsPendingStore.readScene(applicationContext, key) ?: return Result.failure()
         val id = p.sceneId
-        main { Downloads.workerStarted(id, p.title, isScene = true) }
+        val serverKey = DownloadsPendingStore.serverKeyForKey(key)
+        val folder = File(Downloads.folderFor(serverKey), id)
+        val server = server() ?: run {
+            folder.deleteRecursively()
+            DownloadsPendingStore.delete(applicationContext, key)
+            main { Downloads.sceneFailed(serverKey, id) }
+            return Result.failure()
+        }
+        main { Downloads.workerStarted(serverKey, id, p.title, isScene = true) }
         foreground(p.title, null, null, force = true)
-        val folder = File(Downloads.root, id).apply { mkdirs() }
+        folder.mkdirs()
         try {
-            p.thumbnailURL?.let { url ->
+            val thumbnail = File(folder, "thumbnail.jpg")
+            p.thumbnailURL?.takeIf { !thumbnail.exists() }?.let { url ->
                 try {
-                    DownloadsTransfer.download(url, File(folder, "thumbnail.jpg")) { _, _ -> }
+                    DownloadsTransfer.download(url, thumbnail, server) { _, _ -> }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     // iOS ignores a failed thumbnail.
+                    File(thumbnail.path + ".part").delete()
+                    File(thumbnail.path + ".part.tag").delete()
                 }
             }
-            main { Downloads.updateActive(id) { it.copy(progress = 0.1) } }
+            val video = File(folder, "video.${p.ext}")
             var lastUi = 0L
-            DownloadsTransfer.download(p.videoURL, File(folder, "video.${p.ext}")) { written, total ->
+            if (!video.exists()) DownloadsTransfer.download(p.videoURL, video, server) { written, total ->
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastUi >= 250) {
                     lastUi = now
                     val fraction = if (total > 0) written.toDouble() / total else 0.0
                     main {
-                        Downloads.updateActive(id) {
+                        Downloads.updateActive(serverKey, id) {
                             it.copy(progress = 0.1 + fraction * 0.9, speed = Downloads.sampleSpeed(id, written), downloadedSize = written, totalSize = total)
                         }
                     }
@@ -431,7 +573,7 @@ class DownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 }
             }
             withContext(NonCancellable + Dispatchers.Main) {
-                Downloads.sceneCommitted(p.meta.copy(downloadDate = AppleDate.now()))
+                Downloads.sceneCommitted(serverKey, p.meta.copy(downloadDate = AppleDate.now()))
             }
             DownloadsPendingStore.delete(applicationContext, key)
             return Result.success()
@@ -440,15 +582,20 @@ class DownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 if (cancelledByUser()) {
                     folder.deleteRecursively()
                     DownloadsPendingStore.delete(applicationContext, key)
-                    withContext(Dispatchers.Main) { Downloads.sceneFailed(id) }
+                    withContext(Dispatchers.Main) { Downloads.sceneFailed(serverKey, id) }
                 }
             }
             throw e
         } catch (e: Exception) {
+            if (DownloadsRetry.shouldRetry(runAttemptCount, e)) {
+                // The partial file stays; the next run continues where this one stopped.
+                withContext(NonCancellable + Dispatchers.Main) { Downloads.updateActive(serverKey, id) { it.copy(speed = 0.0) } }
+                return Result.retry()
+            }
             withContext(NonCancellable + Dispatchers.IO) {
                 folder.deleteRecursively()
                 DownloadsPendingStore.delete(applicationContext, key)
-                withContext(Dispatchers.Main) { Downloads.sceneFailed(id) }
+                withContext(Dispatchers.Main) { Downloads.sceneFailed(serverKey, id, p.title) }
             }
             return Result.failure()
         }
@@ -457,12 +604,20 @@ class DownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWor
     private suspend fun runImages(): Result {
         val p = DownloadsPendingStore.readImages(applicationContext, key) ?: return Result.failure()
         val id = p.entryId
-        main { Downloads.workerStarted(id, p.title, isScene = false) }
+        val serverKey = DownloadsPendingStore.serverKeyForKey(key)
+        val root = Downloads.folderFor(serverKey)
+        val server = server() ?: run {
+            DownloadsEngine.discardImageFiles(root, p)
+            DownloadsPendingStore.delete(applicationContext, key)
+            main { Downloads.imagesFailed(serverKey, id) }
+            return Result.failure()
+        }
+        main { Downloads.workerStarted(serverKey, id, p.title, isScene = false) }
         foreground(p.title, 0, null, force = true)
         val folderName = Downloads.galleryFolderName(id)
-        val folder = File(Downloads.root, folderName).apply { mkdirs() }
-        val written = mutableListOf<File>()
+        val folder = File(root, folderName).apply { mkdirs() }
         val stored = mutableListOf<DownloadedGalleryImage>()
+        var retryable: Exception? = null
         val total = p.images.size
         var bytes = 0L
         try {
@@ -472,28 +627,26 @@ class DownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 val destination = File(folder, fileName)
                 var lastUi = 0L
                 val ok = try {
-                    DownloadsTransfer.download(image.url, destination) { w, _ ->
+                    // Present = finished in an earlier attempt (the rename is the last step).
+                    if (!destination.exists()) DownloadsTransfer.download(image.url, destination, server) { w, _ ->
                         val now = SystemClock.elapsedRealtime()
                         if (now - lastUi >= 250) {
                             lastUi = now
                             val base = bytes
-                            main { Downloads.updateActive(id) { it.copy(speed = Downloads.sampleSpeed(id, base + w)) } }
+                            main { Downloads.updateActive(serverKey, id) { it.copy(speed = Downloads.sampleSpeed(id, base + w)) } }
                         }
                     }
                     true
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    if (!DownloadsRetry.isPermanent(e)) retryable = e
                     false
                 }
                 if (ok) {
-                    written += destination
                     val thumbName = "${image.id}_thumb.jpg"
                     val thumbFile = File(folder, thumbName)
-                    val thumbRelative = if (DownloadsThumbnails.make(destination, image.isVideo, thumbFile)) {
-                        written += thumbFile
-                        "$folderName/$thumbName"
-                    } else null
+                    val thumbRelative = if (thumbFile.exists() || DownloadsThumbnails.make(destination, image.isVideo, thumbFile)) "$folderName/$thumbName" else null
                     stored += DownloadedGalleryImage(
                         id = image.id,
                         localPath = "$folderName/$fileName",
@@ -506,32 +659,34 @@ class DownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     )
                     bytes += destination.length()
                 }
-                val done = index + 1
+                val done = stored.size
                 val snapshotBytes = bytes
                 main {
-                    Downloads.updateActive(id) {
+                    Downloads.updateActive(serverKey, id) {
                         it.copy(progress = max(0.02, done.toDouble() / max(total, 1)), completedUnits = done, totalUnits = total, downloadedSize = snapshotBytes)
                     }
                 }
-                foreground(p.title, done * 100 / max(total, 1), tr(R.string.arg_of_arg_images, done, total), force = done == total)
+                foreground(p.title, done * 100 / max(total, 1), tr(R.string.arg_of_arg_images, done, total), force = index + 1 == total)
             }
-            withContext(NonCancellable + Dispatchers.Main) { Downloads.imagesCommitted(p, stored.toList()) }
+            // Missing images are fetched again before the entry counts as finished.
+            retryable?.let { if (DownloadsRetry.shouldRetry(runAttemptCount, it)) return Result.retry() }
+            withContext(NonCancellable + Dispatchers.Main) { Downloads.imagesCommitted(serverKey, p, stored.toList()) }
             DownloadsPendingStore.delete(applicationContext, key)
             return Result.success()
         } catch (e: CancellationException) {
             withContext(NonCancellable + Dispatchers.IO) {
                 if (cancelledByUser()) {
-                    written.forEach { it.delete() }
+                    DownloadsEngine.discardImageFiles(root, p)
                     DownloadsPendingStore.delete(applicationContext, key)
-                    withContext(Dispatchers.Main) { Downloads.imagesFailed(id) }
+                    withContext(Dispatchers.Main) { Downloads.imagesFailed(serverKey, id) }
                 }
             }
             throw e
         } catch (e: Exception) {
             withContext(NonCancellable + Dispatchers.IO) {
-                written.forEach { it.delete() }
+                DownloadsEngine.discardImageFiles(root, p)
                 DownloadsPendingStore.delete(applicationContext, key)
-                withContext(Dispatchers.Main) { Downloads.imagesFailed(id) }
+                withContext(Dispatchers.Main) { Downloads.imagesFailed(serverKey, id) }
             }
             return Result.failure()
         }

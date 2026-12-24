@@ -57,6 +57,9 @@ data class SceneNowPlaying(
         return Triple(year, month, day)
     }
 
+    /** Session metadata is readable by other controllers: never with the API key ([StashArtworkBitmapLoader] signs the request). */
+    val publicArtworkUrl: String? get() = artworkUrl?.let { de.letzgo.stashy.data.ImageCacheKeys.stripApiKey(it) }
+
     fun toMediaMetadata(): MediaMetadata = MediaMetadata.Builder()
         .setTitle(title)
         .setDisplayTitle(title)
@@ -64,7 +67,7 @@ data class SceneNowPlaying(
         .setSubtitle(artist)
         .setAlbumArtist(performers)
         .setAlbumTitle(studio)
-        .setArtworkUri(artworkUrl?.let { Uri.parse(it) })
+        .setArtworkUri(publicArtworkUrl?.let { Uri.parse(it) })
         .setMediaType(MediaMetadata.MEDIA_TYPE_VIDEO)
         .setIsPlayable(true)
         .setIsBrowsable(false)

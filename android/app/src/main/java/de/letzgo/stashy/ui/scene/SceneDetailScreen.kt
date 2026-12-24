@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import de.letzgo.stashy.data.TabManager
 import de.letzgo.stashy.data.Scene
 import de.letzgo.stashy.data.SceneDetailCard
 import de.letzgo.stashy.data.SceneDetailLayout
@@ -55,6 +56,7 @@ import de.letzgo.stashy.data.SceneDetailLayoutLogic
 import de.letzgo.stashy.ui.Appearance
 import de.letzgo.stashy.ui.NativeTopBar
 import de.letzgo.stashy.ui.OverflowItem
+import de.letzgo.stashy.ui.NativeConfirmDialog
 import de.letzgo.stashy.ui.TopBarAction
 import de.letzgo.stashy.ui.TopBarOverflowMenu
 import de.letzgo.stashy.ui.IosTypography
@@ -179,7 +181,7 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
         if (model.isFullscreen) {
             PlayerWindow.setImmersive(true)
             val size = model.player?.videoSize ?: scene.files?.firstOrNull()?.let { (it.width ?: 0) to (it.height ?: 0) }
-            if (size != null && size.first > size.second) PlayerWindow.lockLandscape(true, followDeviceOnTurn = true)
+            if (TabManager.playerAutoRotateFullscreen && size != null && size.first > size.second) PlayerWindow.lockLandscape(true, followDeviceOnTurn = true)
         } else {
             PlayerWindow.setImmersive(false)
             PlayerWindow.releaseOrientation()
@@ -250,7 +252,6 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
             Column(Modifier.fillMaxWidth().cardShadow().clip(RoundedCornerShape(Tokens.Radius.card)).background(p.secondaryBackground)) {
                 SceneVideoPlayerCard(model, extraMenuItems)
             }
-            SceneToastHost(Modifier.align(Alignment.TopCenter))
         }
         // The host is a sheet: fullscreen gets its own full-window dialog.
         if (model.isFullscreen && player != null) androidx.compose.ui.window.Dialog(
@@ -342,7 +343,6 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
 
         if (model.isFullscreen && player != null) fullscreenPlayer()
 
-        SceneToastHost(Modifier.align(Alignment.TopCenter))
     }
 
     // Sheets and alerts (iOS `SceneDetailAlertModifier`, `ScenePlayerExtrasSheetsModifier`).
@@ -357,27 +357,21 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
     }
     if (model.showAddMarker) AddMarkerSheet(scene, model.capturedMarkerTime, model.capturedMarkerFrame, { model.showAddMarker = false; model.capturedMarkerFrame = null }) { model.refreshDetails() }
     model.tagImageDataURL?.let { url -> SetTagImageFromFrameSheet(url, scene.tags.orEmpty()) { model.tagImageDataURL = null } }
-    if (model.showReplaceCoverConfirm) AlertDialog(
-        onDismissRequest = { model.showReplaceCoverConfirm = false },
-        title = { Text(tr(R.string.confirm_replace_scene_cover)) },
-        text = { Text(tr(R.string.hint_current_video_frame_will_replace)) },
-        confirmButton = { TextButton({ model.showReplaceCoverConfirm = false; model.captureAndSetSceneCover() }) { Text(tr(R.string.action_replace), color = StashyColors.systemRed) } },
-        dismissButton = { TextButton({ model.showReplaceCoverConfirm = false }) { Text(tr(R.string.action_cancel)) } },
-    )
-    if (model.showDeleteConfirmation) AlertDialog(
-        onDismissRequest = { model.showDeleteConfirmation = false },
-        title = { Text(tr(R.string.confirm_really_delete_scene_and_files)) },
-        text = { Text(tr(R.string.hint_scene_arg_and_all_associated, scene.displayTitle)) },
-        confirmButton = { TextButton({ model.showDeleteConfirmation = false; model.deleteSceneWithFiles { Nav.pop() } }) { Text(tr(R.string.action_delete), color = StashyColors.systemRed) } },
-        dismissButton = { TextButton({ model.showDeleteConfirmation = false }) { Text(tr(R.string.action_cancel)) } },
-    )
+    if (model.showReplaceCoverConfirm) NativeConfirmDialog(
+        tr(R.string.confirm_replace_scene_cover), tr(R.string.hint_current_video_frame_will_replace),
+        onDismiss = { model.showReplaceCoverConfirm = false }, confirmLabel = tr(R.string.action_replace), destructive = true,
+    ) { model.showReplaceCoverConfirm = false; model.captureAndSetSceneCover() }
+    if (model.showDeleteConfirmation) NativeConfirmDialog(
+        tr(R.string.confirm_really_delete_scene_and_files), tr(R.string.hint_scene_arg_and_all_associated, scene.displayTitle),
+        onDismiss = { model.showDeleteConfirmation = false }, confirmLabel = tr(R.string.action_delete), destructive = true,
+    ) { model.showDeleteConfirmation = false; model.deleteSceneWithFiles { Nav.pop() } }
 }
 
 /**
  * iOS: `sceneDetailNavBar` (`StashyDetailTopBar(trailingSlots: sceneActionSlots)`: Back ·
  * Identify · download state · Delete) as a native Material top app bar: back arrow · scene title ·
- * Identify (no StashID yet; spinner while running) · download state · Delete (confirmation) ·
- * "⋮" overflow with Edit title & details, only in edit mode.
+ * Identify (no StashID yet; spinner while running) · download state · "⋮" overflow with
+ * Edit title & details (only in edit mode) and Delete (confirmation).
  */
 @Composable
 private fun SceneDetailNavBar(model: SceneDetailModel, openedFromMiniPlayer: Boolean, onEditTitle: () -> Unit) {
@@ -405,13 +399,12 @@ private fun SceneDetailNavBar(model: SceneDetailModel, openedFromMiniPlayer: Boo
         }
         // iOS `sceneDownloadNavButton`: green check · progress ring · "Save scene" (stashy+ gate on tap).
         SceneDownloadNavButton(model.scene)
-        // iOS `sceneActionSlots`: Delete sits in the bar itself (opens the confirmation), unless
+        // Delete sits in the overflow like everywhere else (opens the confirmation), unless
         // Settings › Design › Editing hides it.
-        if (de.letzgo.stashy.data.DeleteActions.isShown) {
-            TopBarAction(PlayerIcons.trash, tr(R.string.action_delete_scene)) { model.showDeleteConfirmation = true }
-        }
-        if (Appearance.isEditModeEnabled) TopBarOverflowMenu { dismiss ->
-            OverflowItem(tr(R.string.action_edit_title_and_details), de.letzgo.stashy.ui.SF.pencil, dismiss, onClick = onEditTitle)
+        val showsDelete = de.letzgo.stashy.data.DeleteActions.isShown
+        if (Appearance.isEditModeEnabled || showsDelete) TopBarOverflowMenu { dismiss ->
+            if (Appearance.isEditModeEnabled) OverflowItem(tr(R.string.action_edit_title_and_details), de.letzgo.stashy.ui.SF.pencil, dismiss, onClick = onEditTitle)
+            if (showsDelete) OverflowItem(tr(R.string.action_delete_scene), PlayerIcons.trash, dismiss, color = StashyColors.systemRed) { model.showDeleteConfirmation = true }
         }
     }
 }

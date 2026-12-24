@@ -126,7 +126,7 @@ enum class DetailTab(@androidx.annotation.StringRes private val titleRes: Int) {
 
 /** Short status message (iOS `ToastManager.shared.show`). */
 internal fun detailToast(message: String) {
-    Toast.makeText(Prefs.appContext, message, Toast.LENGTH_SHORT).show()
+    de.letzgo.stashy.ui.tools.showToast(message)
 }
 
 /** Height of the [DetailTopBar] row below the status bar (48dp row + hairline, like the Home breadcrumb strip). */
@@ -478,10 +478,14 @@ internal class EditField(
     val multiline: Boolean = false,
     /** `YYYY-MM-DD` field: date picker + validation; Save stays disabled while it is invalid. */
     val isDate: Boolean = false,
+    /** Extra validation; Save stays disabled while it fails. */
+    private val isValid: (String) -> Boolean = { true },
 ) {
+    /** False hides the row (a field whose value is not loaded). */
+    var isShown by mutableStateOf(true)
     var value by mutableStateOf(initial)
     /** Empty or (for a date field) a real `YYYY-MM-DD` date. */
-    val isAcceptable: Boolean get() = !isDate || de.letzgo.stashy.ui.components.StashDateInput.isAcceptable(value)
+    val isAcceptable: Boolean get() = isValid(value) && (!isDate || de.letzgo.stashy.ui.components.StashDateInput.isAcceptable(value))
     val trimmed: String get() = value.trim()
     /** iOS `optionalTrimmed`. */
     val optional: String? get() = trimmed.ifEmpty { null }
@@ -505,6 +509,8 @@ internal fun EditEntitySheet(
     onDelete: suspend () -> Unit,
     /** Extra form sections after the text [sections], before the delete row (tag aliases). */
     extraSections: @Composable ColumnScope.() -> Unit = {},
+    /** Form section above the text [sections] (group covers). */
+    leadingSection: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val p = Theme.palette
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -517,12 +523,13 @@ internal fun EditEntitySheet(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(p.background)) {
             Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(top = nativeTopBarPadding()).navigationBarsPadding().padding(16.dp)) {
+                leadingSection?.invoke(this)
                 sections.forEachIndexed { index, section ->
-                    if (index > 0) Spacer(Modifier.height(20.dp))
+                    if (index > 0 || leadingSection != null) Spacer(Modifier.height(20.dp))
                     de.letzgo.stashy.ui.NativeSectionHeader(section.title)
                     de.letzgo.stashy.ui.NativeGroup(Modifier.padding(0.dp)) {
                         Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-                        section.fields.forEach { f ->
+                        section.fields.filter { it.isShown }.forEach { f ->
                             if (f.isDate) de.letzgo.stashy.ui.components.NativeDateField(f.value, { f.value = it }, f.label)
                             else de.letzgo.stashy.ui.NativeTextField(
                                 f.value, { f.value = it }, f.label,
@@ -606,6 +613,11 @@ internal fun LoadingFooter(message: String? = null) {
         if (message != null) Text(message, style = IosTypography.caption, color = p.secondaryText)
     }
 }
+
+/** A section that could not load: never "nothing found", but the error with a retry. */
+@Composable
+internal fun LoadErrorState(title: String = tr(R.string.server_not_reachable), onRetry: () -> Unit) =
+    InlineEmptyState(SF.exclamationTriangle, title, tr(R.string.action_retry) to onRetry)
 
 /** iOS: `InlineEmptyStateView(icon:title:)`. */
 @Composable

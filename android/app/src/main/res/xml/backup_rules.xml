@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android backup (up to Android 11): only the app settings. API keys, PIN, downloads and
+     everything else in the app's private folder stay on this device. -->
+<full-backup-content>
+    <include domain="sharedpref" path="stashy.xml" />
+</full-backup-content>

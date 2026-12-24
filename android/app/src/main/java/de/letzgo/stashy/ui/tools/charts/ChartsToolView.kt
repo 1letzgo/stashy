@@ -291,7 +291,7 @@ private fun <M : TopListsMetric, T> TopListSection(
     when {
         serverId == null -> NoServerPlaceholder(SF.chartBar, tr(R.string.hint_connect_to_stash_server_to_see))
         state.isLoading && !state.hasContent -> ChartsLoadingView(loadingMessage)
-        state.didFail && !state.hasContent -> ChartsConnectionError { vm.scope.launch { state.reload() } }
+        state.didFail && !state.hasContent -> de.letzgo.stashy.ui.catalog.ConnectionErrorState { vm.scope.launch { state.reload() } }
         else -> {
             val items = state.items
             val metric = state.metric
@@ -461,34 +461,4 @@ private fun ShrinkingText(text: String, style: TextStyle, color: Color, minScale
 
 /** iOS: `StandardLoadingView(message:)`. */
 @Composable
-private fun ChartsLoadingView(message: String) {
-    val p = Theme.palette
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CircularProgressIndicator(color = p.text)
-        Text(message, style = IosTypography.subheadline, color = p.secondaryText)
-    }
-}
-
-/** iOS: `ConnectionErrorView` — "Server not reachable" with a retry button. */
-@Composable
-private fun ChartsConnectionError(onRetry: () -> Unit) {
-    val p = Theme.palette
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(SF.server, null, tint = p.secondaryText, modifier = Modifier.size(56.dp))
-        Text(tr(R.string.server_not_reachable), style = IosTypography.title3, color = p.text, textAlign = TextAlign.Center)
-        TextButton(
-            onClick = onRetry,
-            modifier = Modifier.background(Appearance.tint, RoundedCornerShape(Tokens.Radius.button)),
-        ) {
-            Text(tr(R.string.action_retry_connection), style = IosTypography.headline, color = Color.White)
-        }
-    }
-}
+private fun ChartsLoadingView(message: String) = de.letzgo.stashy.ui.catalog.StandardLoading(message)

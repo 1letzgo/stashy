@@ -92,6 +92,38 @@ object DashboardRepository {
         }
         return findPage("findGalleries", "findGalleries", "galleries", Gallery.serializer(), filter(limit, sort, "DESC")).items
     }
+
+    // MARK: Custom rows (a saved filter's criteria, or none for a row built from a sort)
+
+    suspend fun customScenes(limit: Int, sort: Pair<String, String>, criteria: JsonObject): List<Scene> =
+        ScenesRepository.find(filter(limit, sort.first, sort.second), criteria).items
+
+    suspend fun customPerformers(limit: Int, sort: Pair<String, String>, criteria: JsonObject): List<Performer> =
+        findPage("findPerformers", "findPerformers", "performers", Performer.serializer(), filter(limit, sort.first, sort.second), "performer_filter", criteria).items
+
+    suspend fun customStudios(limit: Int, sort: Pair<String, String>, criteria: JsonObject): List<Studio> =
+        findPage("findStudios", "findStudios", "studios", Studio.serializer(), filter(limit, sort.first, sort.second), "studio_filter", criteria).items
+
+    suspend fun customGalleries(limit: Int, sort: Pair<String, String>, criteria: JsonObject): List<Gallery> =
+        findPage("findGalleries", "findGalleries", "galleries", Gallery.serializer(), filter(limit, sort.first, sort.second), "gallery_filter", criteria).items
+}
+
+/** iOS `fetchCustomFilterHomeRow` — the first page of a dashboard row the user built. */
+object CustomHomeRows {
+    /**
+     * Sort of a row from a saved filter: the filter's own when the app knows it, a field it does
+     * not know only on Stash 0.32+, else the kind's default. For You is no server sort.
+     */
+    fun sort(filter: SavedFilter, mode: FilterMode, supports032: Boolean = ServerCapabilities.supports032): Pair<String, String> {
+        val option = filter.resolvedSort(mode)
+        if (option != null && !option.isForYou) return option.field to option.direction
+        val pair = filter.encodedSortPair
+        if (supports032 && pair != null && pair.first != SortOption.FOR_YOU_FIELD) return pair.first to pair.second.uppercase()
+        return when (mode) {
+            FilterMode.Performers, FilterMode.Studios -> "name" to "ASC"
+            else -> "date" to "DESC"
+        }
+    }
 }
 
 /** iOS: `StashDBViewModel.search*Async` used by `UniversalSearchView`. */

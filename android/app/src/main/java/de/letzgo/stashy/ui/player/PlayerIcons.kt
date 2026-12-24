@@ -26,7 +26,6 @@ object PlayerIcons {
     val unmuted: ImageVector = Icons.AutoMirrored.Filled.VolumeUp  // speaker.wave.2.fill
     val previousMarker: ImageVector = Icons.Filled.SkipPrevious    // backward.end.fill
     val nextMarker: ImageVector = Icons.Filled.SkipNext            // forward.end.fill
-    val skip: ImageVector = Icons.Filled.Replay                    // arrow.trianglehead.(counter)clockwise
     val play: ImageVector = Icons.Filled.PlayArrow
     val pause: ImageVector = Icons.Filled.Pause
     val addMarker: ImageVector = Icons.Filled.LibraryAdd           // plus.square.fill.on.square.fill

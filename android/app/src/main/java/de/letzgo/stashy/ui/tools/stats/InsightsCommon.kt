@@ -39,6 +39,8 @@ import de.letzgo.stashy.ui.Appearance
 import de.letzgo.stashy.ui.IosTypography
 import de.letzgo.stashy.ui.SF
 import de.letzgo.stashy.ui.Theme
+import de.letzgo.stashy.ui.catalog.ConnectionErrorState
+import de.letzgo.stashy.ui.catalog.StandardLoading
 import de.letzgo.stashy.ui.Tokens
 import de.letzgo.stashy.ui.cardShadow
 
@@ -63,29 +65,11 @@ internal fun InsightsSectionHeading(title: String, modifier: Modifier = Modifier
 
 /** iOS: `StandardLoadingView(message:)` — `ProgressView(message)`. */
 @Composable
-internal fun InsightsLoading(message: String, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-        CircularProgressIndicator(Modifier.size(24.dp), color = Theme.palette.secondaryText, strokeWidth = 2.5.dp)
-        Text(message, style = IosTypography.subheadline, color = Theme.palette.secondaryText)
-    }
-}
+internal fun InsightsLoading(message: String, modifier: Modifier = Modifier) = StandardLoading(message, modifier)
 
 /** iOS: `ConnectionErrorView` (`StatusPlaceholderView` with server icon and retry button). */
 @Composable
-internal fun InsightsConnectionError(onRetry: () -> Unit, title: String = tr(R.string.server_not_reachable)) {
-    val p = Theme.palette
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(SF.server, null, tint = Appearance.tint, modifier = Modifier.size(64.dp))
-        Text(title, style = IosTypography.title3.copy(fontWeight = FontWeight.Bold), color = p.text, textAlign = TextAlign.Center)
-        Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = Appearance.tint, contentColor = Color.White)) {
-            Text(tr(R.string.action_retry_connection), fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
+internal fun InsightsConnectionError(onRetry: () -> Unit) = ConnectionErrorState(onRetry = onRetry)
 
 /** iOS `.refreshable` — Material pull-to-refresh with the indicator below the floating chrome. */
 @OptIn(ExperimentalMaterial3Api::class)

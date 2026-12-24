@@ -19,7 +19,10 @@ class PlaybackService : MediaSessionService() {
         pending?.let { runCatching { addSession(it) } }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = pending
+    /** Only this app and controllers the system trusts (notification, lock screen, Bluetooth, Wear); no other app. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
+        pending?.takeIf { controllerInfo.packageName == packageName || controllerInfo.isTrusted }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // App swiped away: stop playback and the service, like iOS ending the scene.

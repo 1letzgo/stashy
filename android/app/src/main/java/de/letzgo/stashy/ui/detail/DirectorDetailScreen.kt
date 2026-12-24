@@ -58,17 +58,14 @@ class DirectorDetailScreen(val director: String) : Screen {
         persistSort = { CatalogPrefs.setSortOption(CatalogPrefs.tabId(FilterMode.Scenes), it.raw) },
     )
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
         LaunchedEffect(Unit) { if (!started) { started = true; scenes.onAppear() } }
         Box(Modifier.fillMaxSize().background(Theme.palette.background)) {
-            PullToRefreshBox(isRefreshing = false, onRefresh = { scenes.refresh() }, modifier = Modifier.fillMaxSize()) {
-                DetailGrid(gridState, { w -> columnsFor(DetailTab.Scenes, w, 1) }, header = { Header() }) {
+                DetailGrid(gridState, { w -> columnsFor(DetailTab.Scenes, w, 1) }, header = { Header() }, onRefresh = { scenes.refresh() }, isBusy = scenes.list.isLoading) {
                     pagedSection(scenes.list, { it.id }, tr(R.string.loading_scenes), SF.film, tr(R.string.empty_scenes_found)) { _, s ->
                         SceneCard(s, onClick = { Nav.push(SceneDetailScreen(s.id, s)) })
                     }
-                }
             }
             // iOS: Back · "Scenes" (the only section), the list's sort and settings at the right.
             DetailTopBar(director, listOf(DetailTab.Scenes), DetailTab.Scenes, {}, settings = filterSortSlot(scenes), sort = scenes)

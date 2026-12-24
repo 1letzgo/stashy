@@ -36,7 +36,18 @@ interface SecurityStore {
  * Pure PIN logic of iOS `SecurityManager` + `KeychainManager` (salted SHA-256, progressive
  * lockout). Platform-free so it is unit-tested; [SecurityManager] wraps it with Compose state.
  */
-class PasscodeVault(private val store: SecurityStore, private val now: () -> Double = { System.currentTimeMillis() / 1000.0 }) {
+class PasscodeVault(
+    private val store: SecurityStore,
+    private val keys: Keys = Keys(),
+    private val now: () -> Double = { System.currentTimeMillis() / 1000.0 },
+) {
+    /** Storage keys: the phone lock and the TV lock keep separate PINs and counters. */
+    data class Keys(
+        val passcode: String = PASSCODE_KEY,
+        val failedAttempts: String = FAILED_ATTEMPTS_KEY,
+        val lockoutUntil: String = LOCKOUT_UNTIL_KEY,
+    )
+
     companion object {
         /** iOS Keychain account `app_passcode_v1`, payload `v1:<salt>:<sha256hex>`. */
         const val PASSCODE_KEY = "app_passcode_v1"
@@ -53,8 +64,14 @@ class PasscodeVault(private val store: SecurityStore, private val now: () -> Dou
 
     data class Record(val salt: String, val hash: String)
 
+    /** Takes over a salted hash stored elsewhere (same formula), without knowing the PIN. */
+    fun adopt(salt: String, hash: String): Boolean {
+        store.setSecret(keys.passcode, "v1:$salt:$hash")
+        return record() == Record(salt, hash)
+    }
+
     fun record(): Record? {
-        val parts = store.secret(PASSCODE_KEY)?.split(":", limit = 3) ?: return null
+        val parts = store.secret(keys.passcode)?.split(":", limit = 3) ?: return null
         if (parts.size != 3 || parts[0] != "v1" || parts[1].isEmpty() || parts[2].isEmpty()) return null
         return Record(parts[1], parts[2])
     }
@@ -64,26 +81,26 @@ class PasscodeVault(private val store: SecurityStore, private val now: () -> Dou
     /** Stores a new 4-digit PIN; false for invalid input. */
     fun setPasscode(pin: String, salt: String = UUID.randomUUID().toString().uppercase()): Boolean {
         if (!isValidPin(pin)) return false
-        store.setSecret(PASSCODE_KEY, "v1:$salt:${sha256Hex("$pin:$salt")}")
+        store.setSecret(keys.passcode, "v1:$salt:${sha256Hex("$pin:$salt")}")
         resetFailedAttempts()
         return true
     }
 
     fun removePasscode() {
-        store.setSecret(PASSCODE_KEY, null)
+        store.setSecret(keys.passcode, null)
         resetFailedAttempts()
     }
 
     /** Seconds until entry is allowed again (0 = not locked out). */
     fun lockoutRemainingSeconds(): Int {
-        val until = store.double(LOCKOUT_UNTIL_KEY)
+        val until = store.double(keys.lockoutUntil)
         if (until <= 0) return 0
         val remaining = ceil(until - now()).toInt()
-        if (remaining <= 0) { store.remove(LOCKOUT_UNTIL_KEY); return 0 }
+        if (remaining <= 0) { store.remove(keys.lockoutUntil); return 0 }
         return remaining
     }
 
-    val failedAttempts: Int get() = store.int(FAILED_ATTEMPTS_KEY)
+    val failedAttempts: Int get() = store.int(keys.failedAttempts)
 
     /** iOS `verifyPasscode` — checks the salted hash and counts failures. */
     fun verify(input: String): Boolean {
@@ -96,17 +113,17 @@ class PasscodeVault(private val store: SecurityStore, private val now: () -> Dou
     }
 
     private fun registerFailedAttempt() {
-        val attempts = store.int(FAILED_ATTEMPTS_KEY) + 1
-        store.setInt(FAILED_ATTEMPTS_KEY, attempts)
+        val attempts = store.int(keys.failedAttempts) + 1
+        store.setInt(keys.failedAttempts, attempts)
         if (attempts % 5 != 0) return
         val tier = attempts / 5
         val delay = lockoutDelays[minOf(tier, lockoutDelays.size) - 1]
-        store.setDouble(LOCKOUT_UNTIL_KEY, now() + delay)
+        store.setDouble(keys.lockoutUntil, now() + delay)
     }
 
     fun resetFailedAttempts() {
-        store.remove(FAILED_ATTEMPTS_KEY)
-        store.remove(LOCKOUT_UNTIL_KEY)
+        store.remove(keys.failedAttempts)
+        store.remove(keys.lockoutUntil)
     }
 }
 
@@ -195,7 +212,7 @@ object PasscodeLayout {
 }
 
 /** [SecurityStore] on [Prefs] (UserDefaults keys) and [Secrets] (PIN hash). */
-private object PrefsSecurityStore : SecurityStore {
+internal object PrefsSecurityStore : SecurityStore {
     override fun secret(key: String) = Secrets.get(key)
     override fun setSecret(key: String, value: String?) = Secrets.set(key, value)
     override fun int(key: String) = Prefs.int(key)
@@ -220,6 +237,8 @@ object SecurityManager {
     var autoLockOnBackground by mutableStateOf(false); private set
     var isPasscodeSet by mutableStateOf(false); private set
     var isAppLocked by mutableStateOf(false); private set
+    /** A PIN is set but can't be read — the lock screen explains it and offers the reset. */
+    var isPasscodeUnreadable by mutableStateOf(false); private set
     /** Set by the player while picture-in-picture runs — backgrounding then doesn't lock. */
     var isPiPActive by mutableStateOf(false)
     var lockoutRemainingSeconds by mutableIntStateOf(0); private set
@@ -234,7 +253,11 @@ object SecurityManager {
         clearOrphanedPasscodeIfNeeded()
         isBiometricsEnabled = Prefs.bool(BIOMETRICS_KEY)
         autoLockOnBackground = Prefs.bool(AUTO_LOCK_KEY)
-        isPasscodeSet = vault.hasPasscode
+        val readable = vault.hasPasscode
+        if (readable && Secrets.isAvailable) LockMarkers.set(LockMarkers.PHONE, true)
+        // PIN set but not readable (Keystore failure): stay locked, never open by accident.
+        isPasscodeUnreadable = !readable && LockMarkers.isSet(LockMarkers.PHONE)
+        isPasscodeSet = readable || isPasscodeUnreadable
         refreshLockout()
         if (isPasscodeSet) isAppLocked = true
     }
@@ -264,12 +287,14 @@ object SecurityManager {
         if (!vault.setPasscode(pin)) return
         // First PIN and the toggle was never touched: a PIN that doesn't lock on background protects nothing.
         if (first && !Prefs.has(AUTO_LOCK_KEY)) updateAutoLock(true)
+        LockMarkers.set(LockMarkers.PHONE, Secrets.isAvailable)
         isPasscodeSet = true
         refreshLockout()
     }
 
     fun removePasscode() {
         vault.removePasscode()
+        LockMarkers.set(LockMarkers.PHONE, false)
         isPasscodeSet = false
         isAppLocked = false
         updateBiometrics(false)

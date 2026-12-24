@@ -36,29 +36,59 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import de.letzgo.stashy.data.Prefs
 import kotlinx.coroutines.delay
-import java.util.UUID
+import androidx.compose.ui.platform.LocalContext
+import de.letzgo.stashy.data.LockMarkers
+import de.letzgo.stashy.data.PasscodeVault
+import de.letzgo.stashy.data.PrefsSecurityStore
+import de.letzgo.stashy.data.Secrets
+import de.letzgo.stashy.data.resetAppData
 
 /**
- * iOS: `TVSecurityManager` — the Apple TV PIN lock (4 digits, salted SHA-256 in the same
- * `tv_pin_*` keys). Locks at launch and whenever the app goes to the background; switching
- * it on never locks immediately.
+ * iOS: `TVSecurityManager` — the Apple TV PIN lock (4 digits, salted SHA-256). Locks at launch and
+ * whenever the app goes to the background; switching it on never locks immediately.
+ *
+ * Unlike tvOS the hash lies in [Secrets], and wrong PINs lock the entry out like on the phone
+ * ([PasscodeVault]). Older versions kept `tv_pin_salt` / `tv_pin_hash` in the settings: moved once.
  */
 object TvSecurity {
     private const val ENABLED = "tv_pin_lock_enabled"
-    private const val SALT = "tv_pin_salt"
-    private const val HASH = "tv_pin_hash"
+    private const val OLD_SALT = "tv_pin_salt"
+    private const val OLD_HASH = "tv_pin_hash"
+    val KEYS = PasscodeVault.Keys("tv_pin_v1", "tv_pin_failed_attempts", "tv_pin_lockout_until")
+
+    private val vault = PasscodeVault(PrefsSecurityStore, KEYS)
 
     var isAppLocked by mutableStateOf(false); private set
     var isPinSet by mutableStateOf(false); private set
     var isPinLockEnabled by mutableStateOf(false); private set
+    /** A PIN is set but can't be read (Keystore failure): stays locked, the PIN screen offers the reset. */
+    var isPinUnreadable by mutableStateOf(false); private set
+    var lockoutRemainingSeconds by mutableStateOf(0); private set
     private var loaded = false
 
     fun ensureLoaded() {
         if (loaded) return
         loaded = true
+        moveOldPin()
+        val readable = vault.hasPasscode
+        if (readable && Secrets.isAvailable) LockMarkers.set(LockMarkers.TV, true)
+        isPinUnreadable = !readable && LockMarkers.isSet(LockMarkers.TV)
         isPinLockEnabled = Prefs.bool(ENABLED)
-        isPinSet = Prefs.string(HASH) != null
+        isPinSet = readable || isPinUnreadable
+        refreshLockout()
         if (isPinLockEnabled && isPinSet) isAppLocked = true
+    }
+
+    private fun moveOldPin() {
+        val salt = Prefs.string(OLD_SALT)?.takeIf { it.isNotEmpty() }
+        val hash = Prefs.string(OLD_HASH)?.takeIf { it.isNotEmpty() }
+        if (salt != null && hash != null) {
+            // Nothing is deleted before the new place really has it.
+            if (!vault.hasPasscode && !vault.adopt(salt, hash)) return
+            if (!Secrets.isAvailable) return
+        }
+        Prefs.remove(OLD_SALT)
+        Prefs.remove(OLD_HASH)
     }
 
     fun setLockEnabled(enabled: Boolean) {
@@ -71,27 +101,25 @@ object TvSecurity {
     fun unlock() { isAppLocked = false }
 
     fun setPin(pin: String) {
-        if (pin.length != 4) return
-        val salt = Prefs.string(SALT)?.takeIf { it.isNotEmpty() } ?: UUID.randomUUID().toString().uppercase().also { Prefs.setString(SALT, it) }
-        Prefs.setString(HASH, TvPinHash.hash(pin, salt))
+        if (!vault.setPasscode(pin)) return
+        LockMarkers.set(LockMarkers.TV, Secrets.isAvailable)
         isPinSet = true
+        refreshLockout()
         setLockEnabled(true)
     }
 
     fun removePin() {
-        Prefs.remove(HASH)
-        Prefs.remove(SALT)
+        vault.removePasscode()
+        LockMarkers.set(LockMarkers.TV, false)
         isPinSet = false
+        refreshLockout()
         setLockEnabled(false)
         isAppLocked = false
     }
 
-    fun verify(pin: String): Boolean {
-        if (pin.length != 4) return false
-        val salt = Prefs.string(SALT) ?: return false
-        val saved = Prefs.string(HASH) ?: return false
-        return TvPinHash.hash(pin, salt) == saved
-    }
+    fun verify(pin: String): Boolean = vault.verify(pin).also { refreshLockout() }
+
+    fun refreshLockout() { lockoutRemainingSeconds = vault.lockoutRemainingSeconds() }
 }
 
 /** iOS: `TVPasscodeEntryView` — Back never bypasses the lock. */
@@ -100,7 +128,12 @@ fun TvPasscodeEntry() {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var shake by remember { mutableStateOf(false) }
+    if (TvSecurity.isPinUnreadable) { TvPinUnreadable(); return }
+    val lockout = TvSecurity.lockoutRemainingSeconds
     BackHandler { error = tr(R.string.enter_pin_to_unlock); shake = !shake }
+    LaunchedEffect(lockout > 0) {
+        while (TvSecurity.lockoutRemainingSeconds > 0) { delay(1000); TvSecurity.refreshLockout() }
+    }
     LaunchedEffect(pin) {
         if (pin.length != 4) return@LaunchedEffect
         if (TvSecurity.verify(pin)) TvSecurity.unlock()
@@ -110,7 +143,30 @@ fun TvPasscodeEntry() {
             pin = ""; error = null
         }
     }
-    PinScreen(tr(R.string.enter_pin), pin.length, error, shake, onDigit = { if (pin.length < 4) pin += it }, onDelete = { pin = pin.dropLast(1) }, onCancel = null)
+    PinScreen(
+        tr(R.string.enter_pin), pin.length, if (lockout > 0) tr(R.string.hint_too_many_attempts_try_again, lockout) else error, shake,
+        onDigit = { if (lockout == 0 && pin.length < 4) pin += it }, onDelete = { pin = pin.dropLast(1) }, onCancel = null,
+    )
+}
+
+/** The PIN is set but the protected storage can't be read: say so, stay locked, offer the reset. */
+@Composable
+private fun TvPinUnreadable() {
+    val context = LocalContext.current
+    val button = remember { FocusRequester() }
+    var confirming by remember { mutableStateOf(false) }
+    BackHandler { }
+    Column(
+        Modifier.fillMaxSize().background(Color.Black).padding(horizontal = pt(240)),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(pt(32), Alignment.CenterVertically),
+    ) {
+        Icon(TvIcons.lock, null, Modifier.size(pt(64)), tint = Color.White)
+        Text(tr(R.string.pin_cant_be_checked), style = TvType.title, color = Color.White, textAlign = TextAlign.Center)
+        Text(tr(R.string.hint_pin_cant_be_checked), style = TvType.title3, color = TvColors.secondary, textAlign = TextAlign.Center)
+        TvButton({ confirming = true }, Modifier.focusRequester(button)) { Text(tr(R.string.action_reset_app), style = TvType.title3) }
+    }
+    TvRequestFocus(button, "pin.reset", delayMs = 80)
+    if (confirming) TvConfirmDialog(tr(R.string.hint_reset_app), tr(R.string.action_reset_app), { resetAppData(context) }, { confirming = false })
 }
 
 /** iOS: `TVPasscodeSetupView` — set, then confirm; Back cancels. */
@@ -168,7 +224,7 @@ private fun PinScreen(title: String, count: Int, error: String?, shake: Boolean,
                 if (onCancel != null) PinKey(tr(R.string.action_cancel), small = true, onClick = onCancel) else Spacer(Modifier.width(pt(140)))
                 PinKey("0") { onDigit("0") }
                 TvButton(onDelete, Modifier.width(pt(140)).height(pt(80)), contentPadding = PaddingValues(0.dp)) {
-                    Box(Modifier.width(pt(140)), contentAlignment = Alignment.Center) { Icon(TvIcons.delete, tr(R.string.action_delete), Modifier.size(pt(36))) }
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(TvIcons.delete, tr(R.string.action_delete), Modifier.size(pt(36))) }
                 }
             }
         }
@@ -180,7 +236,9 @@ private fun PinScreen(title: String, count: Int, error: String?, shake: Boolean,
 @Composable
 private fun PinKey(label: String, modifier: Modifier = Modifier, small: Boolean = false, onClick: () -> Unit) {
     TvButton(onClick, modifier.width(pt(140)).height(pt(80)), contentPadding = PaddingValues(0.dp)) {
-        Text(label, Modifier.width(pt(140)), style = if (small) TvType.title3 else TvType.title, textAlign = TextAlign.Center)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(label, style = if (small) TvType.title3 else TvType.title, textAlign = TextAlign.Center, maxLines = 1)
+        }
     }
 }
 

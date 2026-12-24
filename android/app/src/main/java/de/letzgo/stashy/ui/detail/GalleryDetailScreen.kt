@@ -124,8 +124,7 @@ class GalleryDetailScreen(
 
     private fun load() {
         images.onAppear()
-        // iOS `hydrateOpenedGalleryIfNeeded` — stubs (no cover) get the full row.
-        scope.launch { runCatching { DetailRepository.gallery(galleryId) }.getOrNull()?.let { gallery = it } }
+        loadGallery()
         // A new cover (`setGalleryCover` from the image viewer) shows in the header at once.
         scope.launch {
             de.letzgo.stashy.data.LibraryEvents.events.collect { event ->
@@ -136,7 +135,12 @@ class GalleryDetailScreen(
                 }
             }
         }
-        scope.launch { linkedScenes = runCatching { DetailRepository.galleryScenes(galleryId) }.getOrDefault(emptyList()) }
+    }
+
+    private fun loadGallery() {
+        // iOS `hydrateOpenedGalleryIfNeeded` — stubs (no cover) get the full row.
+        scope.launch { runCatching { DetailRepository.gallery(galleryId) }.getOrNull()?.let { gallery = it } }
+        scope.launch { linkedScenes = runCatching { DetailRepository.galleryScenes(galleryId) }.getOrDefault(linkedScenes) }
     }
 
     @Composable
@@ -145,7 +149,11 @@ class GalleryDetailScreen(
         androidx.activity.compose.BackHandler(enabled = selection.isActive) { selection.end() }
         Box(Modifier.fillMaxSize().background(Theme.palette.background)) {
             val columns = (forcedColumns ?: CatalogPrefs.cardColumns(CatalogCardColumnScope.OpenedGallery)).raw
-            DetailGrid(gridState, { w -> columnsFor(DetailTab.Images, w, columns) }, header = { gallery?.let { HeaderWithCards(it) } }) {
+            DetailGrid(
+                gridState, { w -> columnsFor(DetailTab.Images, w, columns) }, header = { gallery?.let { HeaderWithCards(it) } },
+                // Reordering under a running selection would confuse it.
+                onRefresh = if (selection.isActive) null else { { images.refresh(); loadGallery() } }, isBusy = images.list.isLoading,
+            ) {
                 // iOS: while selecting, 1/row drops the grouped feed for per-image cards.
                 if (selection.isActive) selectableImageSection(images.list, selection)
                 else imageSection(
@@ -173,7 +181,7 @@ class GalleryDetailScreen(
                 // iOS bf9d8830: Back · "Images", then the actions, the sort menu and the settings.
                 DetailTopBar(
                     gallery?.displayTitle ?: "", listOf(DetailTab.Images), DetailTab.Images, {}, listOfNotNull(edit, select, download),
-                    settings = CatalogChromeSlot(SF.sliderHorizontal3, images.isFilterActive || kind.kind != ImageListMediaKind.All, tr(R.string.settings)) {
+                    settings = CatalogChromeSlot(SF.sliderHorizontal3, images.isFilterActive || kind.kind != ImageListMediaKind.All, tr(R.string.action_filter_and_sort)) {
                         images.isSheetPresented = true
                     },
                     sort = images,

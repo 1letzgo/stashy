@@ -36,7 +36,8 @@ class TabConfigLogicTest {
         assertTrue(rows.first().isEnabled)
         assertEquals(rows.indices.toList(), rows.map { it.sortOrder })
         assertTrue(rows.all { it.title == it.type.defaultTitle })
-        assertFalse(rows.first { it.type == HomeRowType.TopCounter3Min }.isEnabled) // ensured rows keep iOS defaults
+        assertTrue(rows.none { it.type.isRetired }) // retired rows are not added any more
+        assertFalse(rows.first { it.type == HomeRowType.LastAdded3Min }.isEnabled) // a disabled current row stays
         assertTrue(rows.any { it.type == HomeRowType.Channels })
         assertEquals(1, rows.count { it.type == HomeRowType.Recommendations })
         assertEquals(1, rows.count { it.type == HomeRowType.ForgottenFavorites })
@@ -44,10 +45,10 @@ class TabConfigLogicTest {
 
     @Test fun defaultHomeRowsMatchIos() {
         val rows = TabConfigLogic.defaultHomeRows()
-        assertEquals(20, rows.size)
+        assertEquals(10, rows.size)
         // For You sits right below Last Played, Forgotten Favorites below For You (iOS `ensure…Row`).
         assertEquals(listOf(HomeRowType.LastPlayed, HomeRowType.Recommendations, HomeRowType.ForgottenFavorites, HomeRowType.Statistics, HomeRowType.LastAdded3Min), rows.take(5).map { it.type })
-        assertFalse(rows.first { it.type == HomeRowType.TopRating3Min }.isEnabled)
+        assertFalse(rows.first { it.type == HomeRowType.Random }.isEnabled)
     }
 
     @Test fun encodesHomeRowsWithIosKeys() {
@@ -55,6 +56,58 @@ class TabConfigLogicTest {
         val obj = Json.parseToJsonElement(json).jsonArray[0].jsonObject
         assertEquals(setOf("id", "title", "isEnabled", "sortOrder", "type"), obj.keys)
         assertEquals("lastPlayed", obj["type"]!!.jsonPrimitive.content)
+    }
+
+    private val iosCustomRows = """
+        [{"id":"ROW-A","title":"Scenes - Best","isEnabled":true,"sortOrder":0,"type":"customFilter","filterMode":"SCENES","filterId":"12"},
+         {"id":"ROW-B","title":"My people","isEnabled":false,"sortOrder":1,"type":"customFilter","filterMode":"PERFORMERS","sortRaw":"nameAsc"},
+         {"id":"ROW-C","title":"old","isEnabled":true,"sortOrder":2,"type":"topRating3Min"},
+         {"id":"ROW-D","title":"old","isEnabled":false,"sortOrder":3,"type":"topCounter3Min"}]
+    """.trimIndent()
+
+    @Test fun customRowsSurviveLoading() {
+        val decoded = TabConfigLogic.decodeLenient(iosCustomRows, HomeRowConfig.serializer())
+        val (rows, changed) = TabConfigLogic.normalizeHomeRows(decoded, promoteLastPlayed = false)
+        assertTrue(changed)
+        val custom = rows.filter { it.type == HomeRowType.CustomFilter }
+        assertEquals(listOf("ROW-A", "ROW-B"), custom.map { it.id }) // same type, no duplicates
+        assertEquals(listOf("Scenes - Best", "My people"), custom.map { it.title }) // own titles kept
+        assertEquals(listOf(FilterMode.Scenes, FilterMode.Performers), custom.map { it.contentMode })
+        assertEquals(listOf("ROW-A", "ROW-B"), custom.map { it.storeKey })
+        assertTrue(rows.any { it.type == HomeRowType.TopRating3Min }) // retired but in use
+        assertTrue(rows.none { it.type == HomeRowType.TopCounter3Min }) // retired and off
+        assertEquals(rows.indices.toList(), rows.map { it.sortOrder })
+        // Loading the result again changes nothing.
+        assertFalse(TabConfigLogic.normalizeHomeRows(rows, promoteLastPlayed = false).second)
+    }
+
+    @Test fun customRowsEncodeWithIosKeys() {
+        val rows = TabConfigLogic.decodeLenient(iosCustomRows, HomeRowConfig.serializer())!!
+        val json = Json.parseToJsonElement(Json.encodeToString(ListSerializer(HomeRowConfig.serializer()), rows)).jsonArray.map { it.jsonObject }
+        assertEquals(setOf("id", "title", "isEnabled", "sortOrder", "type", "filterMode", "filterId"), json[0].keys)
+        assertEquals(setOf("id", "title", "isEnabled", "sortOrder", "type", "filterMode", "sortRaw"), json[1].keys)
+        assertEquals("customFilter", json[0]["type"]!!.jsonPrimitive.content)
+        assertEquals("SCENES", json[0]["filterMode"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun addsAndRemovesCustomRows() {
+        val start = TabConfigLogic.defaultHomeRows()
+        val added = TabConfigLogic.addCustomRow(start, "Studios - Name", FilterMode.Studios, filterId = null, sortRaw = "nameAsc")
+        val row = added.last()
+        assertEquals(start.size + 1, added.size)
+        assertEquals(start.size, row.sortOrder)
+        assertTrue(row.isEnabled)
+        assertEquals("STUDIOS", row.filterMode)
+        assertEquals(start, TabConfigLogic.removeCustomRow(added, row.id))
+        assertEquals(start, TabConfigLogic.removeCustomRow(start, start[2].id)) // a built-in row stays
+    }
+
+    @Test fun switchedOffRetiredRowLeavesTheList() {
+        fun row(type: HomeRowType, on: Boolean, order: Int) = HomeRowConfig(title = "", isEnabled = on, sortOrder = order, type = type)
+        val rows = listOf(row(HomeRowType.MostViewed3Min, false, 0), row(HomeRowType.TopRating3Min, true, 1), row(HomeRowType.Random, false, 2))
+        val kept = TabConfigLogic.droppingRetired(rows)
+        assertEquals(listOf(HomeRowType.TopRating3Min, HomeRowType.Random), kept.map { it.type })
+        assertEquals(listOf(0, 1), kept.map { it.sortOrder })
     }
 
     @Test fun tabConfigUsesSortOptionKeyAndMigrates() {

@@ -38,14 +38,19 @@ object Net {
     /** Request tag: probes name their address explicitly, so it must not be rewritten. */
     object NoRewrite
 
+    /** Request tag: the request belongs to this server, whichever one is active (downloads). */
+    class ForServer(val config: ServerConfig)
+
+    private fun serverOf(request: okhttp3.Request): ServerConfig? =
+        request.tag(ForServer::class.java)?.config ?: ServerConfigManager.activeConfig
+
     /**
      * Single choke point for stored absolute URLs: a URL of the server's other address (images,
      * streams, downloads, captions) is moved to the address in use, then the auth headers follow.
      */
     private val authInterceptor = Interceptor { chain ->
         var request = chain.request()
-        val config = ServerConfigManager.activeConfig
-        if (config == null) return@Interceptor chain.proceed(request)
+        val config = serverOf(request) ?: return@Interceptor chain.proceed(request)
         if (config.localURL != null && request.tag(NoRewrite::class.java) == null) {
             val original = request.url.toString()
             val rewritten = config.activeAddressed(original)
@@ -57,6 +62,25 @@ object Net {
             if (request.header(name) == null) builder.header(name, value)
         }
         chain.proceed(builder.build())
+    }
+
+    /**
+     * Runs once per hop, so also for the target of a redirect: OkHttp itself only drops
+     * `Authorization` there, the `ApiKey` and the custom headers would go to the foreign host.
+     */
+    private val redirectGuard = Interceptor { chain ->
+        val request = chain.request()
+        val original = chain.call().request()
+        val config = serverOf(request)
+        val names = RedirectSecrets.toRemove(
+            originalHost = original.url.host,
+            hopHost = request.url.host,
+            ownsHop = config?.ownsHost(request.url.host) == true,
+            callerHeaders = original.headers.names(),
+            customHeaders = config?.customHeaders.orEmpty().map { it.name.trim() },
+        ).filter { request.header(it) != null }
+        if (names.isEmpty()) return@Interceptor chain.proceed(request)
+        chain.proceed(request.newBuilder().apply { names.forEach { removeHeader(it) } }.build())
     }
 
     /** Per connect attempt. Fast fallback starts the next address after 250 ms anyway. */
@@ -107,6 +131,7 @@ object Net {
                     javax.net.ssl.HttpsURLConnection.getDefaultHostnameVerifier().verify(host, session)
             }
             .addInterceptor(authInterceptor)
+            .addNetworkInterceptor(redirectGuard)
             .build()
     }
 
@@ -154,11 +179,23 @@ object Net {
     }
 
     /** iOS: `signedURL(_:)` — appends `apikey=` for players/images that can't send headers. */
-    fun signed(url: String?): String? {
+    fun signed(url: String?): String? = signed(url, ServerConfigManager.activeConfig)
+
+    fun signed(url: String?, config: ServerConfig?): String? {
         if (url.isNullOrBlank()) return null
-        val key = ServerConfigManager.activeConfig?.apiKey ?: return url
+        val key = config?.apiKey ?: return url
         if (url.lowercase().contains("apikey=")) return url
         return Uri.parse(url).buildUpon().appendQueryParameter("apikey", key).build().toString()
+    }
+}
+
+/** Which request headers must not reach the host of a redirect. Pure (unit-tested). */
+internal object RedirectSecrets {
+    private val harmless = setOf("accept", "accept-encoding", "accept-language", "range", "if-range", "user-agent", "content-type", "content-length", "cache-control")
+
+    fun toRemove(originalHost: String, hopHost: String, ownsHop: Boolean, callerHeaders: Set<String>, customHeaders: List<String>): Set<String> {
+        if (ownsHop || hopHost.equals(originalHost, ignoreCase = true)) return emptySet()
+        return (listOf("ApiKey", "Authorization", "Cookie") + customHeaders + callerHeaders.filter { it.lowercase() !in harmless }).toSet()
     }
 }
 

@@ -302,37 +302,12 @@ private fun RenameFilterDialog(text: String, onTextChange: (String) -> Unit, onD
 
 /** iOS: `StandardLoadingView(message:)`. */
 @Composable
-private fun FiltersLoadingView(message: String) {
-    val p = Theme.palette
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CircularProgressIndicator(color = p.text)
-        Text(message, style = IosTypography.subheadline, color = p.secondaryText)
-    }
-}
+private fun FiltersLoadingView(message: String) = de.letzgo.stashy.ui.catalog.StandardLoading(message)
 
 /** iOS: `ContentUnavailableView` — "No filters" / "No matches". */
 @Composable
-private fun FiltersEmptyState(noSearch: Boolean) {
-    val p = Theme.palette
-    val icon: ImageVector = if (noSearch) SF.line3HorizontalDecrease else SF.magnifyingglass
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, tint = p.secondaryText, modifier = Modifier.size(48.dp))
-        Spacer(Modifier.width(0.dp).height(4.dp))
-        Text(
-            if (noSearch) tr(R.string.empty_filters) else tr(R.string.empty_matches),
-            style = IosTypography.title2.copy(fontWeight = FontWeight.Bold), color = p.text, textAlign = TextAlign.Center,
-        )
-        Text(
-            if (noSearch) tr(R.string.hint_create_filter_or_sync_from) else tr(R.string.empty_filters_match_your_search),
-            style = IosTypography.subheadline, color = p.secondaryText, textAlign = TextAlign.Center,
-        )
-    }
-}
+private fun FiltersEmptyState(noSearch: Boolean) = de.letzgo.stashy.ui.catalog.StatusPlaceholder(
+    if (noSearch) SF.line3HorizontalDecrease else SF.magnifyingglass,
+    if (noSearch) tr(R.string.empty_filters) else tr(R.string.empty_matches),
+    message = if (noSearch) tr(R.string.hint_create_filter_or_sync_from) else tr(R.string.empty_filters_match_your_search),
+)

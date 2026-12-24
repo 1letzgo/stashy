@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.ln
 
 /**
@@ -96,6 +97,13 @@ object SimilarScenesScoring {
             .map { it.first }
             .toList()
     }
+
+    /** iOS `fetchCandidates`: one plain filter per criterion the scene has. */
+    fun candidateFilters(performerIds: List<String>, tagIds: List<String>, studioId: String?): List<JsonObject> = buildList {
+        if (performerIds.isNotEmpty()) add(vars("performers" to vars("value" to performerIds, "modifier" to "INCLUDES")))
+        if (tagIds.isNotEmpty()) add(vars("tags" to vars("value" to tagIds, "modifier" to "INCLUDES", "depth" to 0)))
+        if (studioId != null) add(vars("studios" to vars("value" to listOf(studioId), "modifier" to "INCLUDES", "depth" to 0)))
+    }
 }
 
 /**
@@ -162,6 +170,75 @@ object SimilarScenes {
         val ranked = ids.mapNotNull { scenes[it] }
         cache[key] = ranked
         return ranked.take(limit)
+    }
+
+    // MARK: - Android TV (iOS: the `#if os(tvOS)` branch)
+
+    /**
+     * iOS tvOS default: on while nothing is stored — the TV has no switch and no statistics to
+     * build, stashy+ alone decides. The phone's switch stays off by default ([isEnabled]).
+     */
+    val isActiveOnTv: Boolean get() = StashyPlus.isUnlocked && Prefs.bool(ENABLED_KEY, true)
+
+    /** iOS `candidateLimit`: scenes asked for per criterion. */
+    private const val CANDIDATE_LIMIT = 200
+    private var totalScenes: Pair<String?, Int>? = null
+
+    /**
+     * iOS `similarScenes(for:)` on Apple TV: no scene index on the device, one
+     * `findScenesSimilar` query per criterion (performers, tags, studio), merged and ranked by
+     * [SimilarScenesScoring]. One failing query still leaves the others; a lookup in which every
+     * query failed is not remembered.
+     */
+    suspend fun findOnServer(scene: Scene): List<Scene> {
+        val server = ServerConfigManager.activeConfig?.id
+        if (server != cacheServer) { invalidate(); cacheServer = server }
+        val key = signature(scene)
+        if (!isActiveOnTv) return emptyList()
+        cache[key]?.let { return it.take(maxCount) }
+
+        val performerIds = scene.performers.map { it.id }
+        val tags = scene.tags.orEmpty()
+        val studioId = scene.studio?.id
+        val filters = SimilarScenesScoring.candidateFilters(performerIds, tags.map { it.id }, studioId)
+        if (filters.isEmpty()) return emptyList()
+
+        val pages = coroutineScope { filters.map { async { candidates(it) } }.awaitAll() }
+        if (pages.all { it == null }) return emptyList()
+        val found = pages.filterNotNull().flatten().distinctBy { it.id }
+        val ranked = if (found.isEmpty()) emptyList() else SimilarScenesScoring.rank(
+            candidates = found,
+            performerIds = performerIds.toSet(),
+            sourceTags = tags,
+            studioId = studioId,
+            totalScenes = totalSceneCount(server),
+            excludingSceneId = scene.id,
+            maxCount = maxCount,
+        )
+        if (ServerConfigManager.activeConfig?.id == server) cache[key] = ranked
+        return ranked
+    }
+
+    private suspend fun candidates(filter: JsonObject): List<Scene>? = try {
+        val data = GraphQL.named("findScenesSimilar", vars("filter" to vars("page" to 1, "per_page" to CANDIDATE_LIMIT), "scene_filter" to filter))
+        data["findScenes"].obj?.get("scenes")?.let { GraphQL.decode(ListSerializer(Scene.serializer()), it) }.orEmpty()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun totalSceneCount(server: String?): Int {
+        totalScenes?.takeIf { it.first == server }?.let { return it.second }
+        val count = try {
+            GraphQL.data("{ stats { scene_count } }", vars())["stats"].obj?.get("scene_count").stringOrNull?.toIntOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return 0
+        totalScenes = server to count
+        return count
     }
 
     /** iOS name. */

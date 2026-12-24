@@ -256,6 +256,7 @@ fun PasscodeEntryView(appSafeArea: WindowInsets? = null) {
     var shake by remember { mutableIntStateOf(0) }
     var authenticating by remember { mutableStateOf(false) }
     val lockedOut = SecurityManager.lockoutRemainingSeconds > 0
+    if (SecurityManager.isPasscodeUnreadable) { PasscodeUnreadable(appSafeArea); return }
     BackHandler { activity?.moveTaskToBack(true) }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -333,6 +334,29 @@ fun PasscodeEntryView(appSafeArea: WindowInsets? = null) {
         keypad = { spec, modifier -> keypad(spec, modifier) },
         logsLayout = true,
     )
+}
+
+/** The PIN is set but the protected storage can't be read: say so, stay locked, offer the reset. */
+@Composable
+private fun PasscodeUnreadable(appSafeArea: WindowInsets?) {
+    val p = Theme.palette
+    val context = LocalContext.current
+    var confirming by remember { mutableStateOf(false) }
+    BackHandler { context.findFragmentActivity()?.moveTaskToBack(true) }
+    Column(
+        Modifier.fillMaxSize().background(p.background).clickable(remember { MutableInteractionSource() }, null) {}
+            .windowInsetsPadding(appSafeArea ?: WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        Icon(SFS.lockFill, null, tint = Appearance.tint, modifier = Modifier.size(40.dp))
+        Text(tr(R.string.pin_cant_be_checked), style = NativeType.headlineSmall, color = p.text, textAlign = TextAlign.Center)
+        Text(tr(R.string.hint_pin_cant_be_checked), style = NativeType.bodyMedium, color = p.secondaryText, textAlign = TextAlign.Center)
+        androidx.compose.material3.TextButton({ confirming = true }) { Text(tr(R.string.action_reset_app), style = NativeType.labelLarge, color = StashyColors.systemRed) }
+    }
+    if (confirming) de.letzgo.stashy.ui.NativeConfirmDialog(
+        tr(R.string.action_reset_app), tr(R.string.hint_reset_app), { confirming = false },
+        confirmLabel = tr(R.string.action_reset_app), destructive = true,
+    ) { de.letzgo.stashy.data.resetAppData(context) }
 }
 
 /**
@@ -431,13 +455,18 @@ class SecuritySettingsScreen : Screen {
     @Composable override fun Content() {
         val context = LocalContext.current
         val bioLabel = tr(R.string.action_use_biometrics)
+        var confirmRemove by remember { mutableStateOf(false) }
+        if (confirmRemove) de.letzgo.stashy.ui.NativeConfirmDialog(
+            tr(R.string.action_remove_passcode), tr(R.string.hint_remove_pin), { confirmRemove = false },
+            confirmLabel = tr(R.string.action_remove), destructive = true,
+        ) { SecurityManager.removePasscode(); confirmRemove = false }
         SettingsDetailScaffold(tr(R.string.security)) { top ->
             SettingsList(top) {
                 settingsSection(header = tr(R.string.app_lock), key = "lock") {
                     if (SecurityManager.isPasscodeSet) {
                         NativeListItem(tr(R.string.action_change_passcode), icon = SFS.lockShield, onClick = { Nav.push(PasscodeSetupScreen()) })
                         SettingsDivider()
-                        NativeListItem(tr(R.string.action_remove_passcode), icon = SFS.lockFill, iconTint = StashyColors.systemRed, headlineColor = StashyColors.systemRed, onClick = { SecurityManager.removePasscode() })
+                        NativeListItem(tr(R.string.action_remove_passcode), icon = SFS.lockFill, iconTint = StashyColors.systemRed, headlineColor = StashyColors.systemRed, onClick = { confirmRemove = true })
                         SettingsDivider()
                         SettingsToggleRow(
                             bioLabel, SecurityManager.isBiometricsEnabled,

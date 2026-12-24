@@ -83,7 +83,7 @@ class SharedAppearancesScreen(
         LaunchedEffect(Unit) { if (!started) { started = true; load() } }
         AutoSwitchTab(catalog, tab) { tab = it }
         Box(Modifier.fillMaxSize().background(Theme.palette.background)) {
-            DetailGrid(gridState, { w -> columnsFor(tab, w, catalog.imageColumns) }, header = { Header() }) {
+            DetailGrid(gridState, { w -> columnsFor(tab, w, catalog.imageColumns) }, header = { Header() }, onRefresh = ::load, isBusy = catalog.list(tab)?.isLoading == true) {
                 linkedSection(catalog, tab, gridState)
             }
             DetailTopBar(title, catalog.available, tab, { tab = it }, settings = catalog.settingsSlot(tab), sort = catalog.controller(tab))

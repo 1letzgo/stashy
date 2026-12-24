@@ -61,6 +61,7 @@ import de.letzgo.stashy.data.tools.AITagTarget
 import de.letzgo.stashy.ui.components.AddTagsSheet
 import de.letzgo.stashy.ui.Theme
 import de.letzgo.stashy.data.ServerConfigManager
+import de.letzgo.stashy.ui.catalog.ConnectionErrorState
 import de.letzgo.stashy.ui.catalog.StandardLoading
 import de.letzgo.stashy.ui.catalog.StatusPlaceholder
 import androidx.compose.ui.layout.onSizeChanged
@@ -212,9 +213,9 @@ fun FeedsScreen() {
         when {
             // Pics keeps the full bar padding while the bar auto-hides, like every other list.
             mode == ReelsModeType.Pics -> PicsFeed(model, topPadding = chromeHeight, bottomPadding = if (isUIVisible) tabBarHeight() else navBottom)
-            ServerConfigManager.activeConfig == null -> StatusPlaceholder(SF.server, tr(R.string.server_not_reachable), tr(R.string.action_retry_connection), { model.refetch(mode) })
+            ServerConfigManager.activeConfig == null -> ConnectionErrorState { model.refetch(mode) }
             items.isEmpty() && list.isLoading -> StandardLoading(tr(R.string.loading_feeds))
-            items.isEmpty() && list.error != null -> StatusPlaceholder(SF.server, tr(R.string.server_not_reachable), tr(R.string.action_retry_connection), { model.refetch(mode) })
+            items.isEmpty() && list.error != null -> ConnectionErrorState { model.refetch(mode) }
             items.isEmpty() && list.loadedOnce -> StatusPlaceholder(emptyIcon(mode), emptyTitle(mode), tr(R.string.action_reload), { model.refetch(mode) })
             items.isEmpty() -> StandardLoading(tr(R.string.loading_feeds))
             else -> androidx.compose.runtime.key(mode) {
@@ -344,13 +345,11 @@ fun FeedsScreen() {
     deleteTarget?.let { item ->
         val isImage = item is FeedItem.ClipItem
         val isMarker = item is FeedItem.MarkerItem
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text(tr(if (isImage) R.string.confirm_delete_image else if (isMarker) R.string.confirm_delete_marker else R.string.confirm_delete_scene)) },
-            text = { Text(tr(if (isImage) R.string.hint_image_is_removed_from_server else if (isMarker) R.string.hint_marker_is_removed_scene_stays else R.string.hint_scene_and_its_files_are)) },
-            confirmButton = { TextButton({ deleteTarget = null; model.delete(item) {} }) { Text(tr(R.string.action_delete), color = Color(0xFFFF453A)) } },
-            dismissButton = { TextButton({ deleteTarget = null }) { Text(tr(R.string.action_cancel)) } },
-        )
+        de.letzgo.stashy.ui.NativeConfirmDialog(
+            tr(if (isImage) R.string.confirm_delete_image else if (isMarker) R.string.confirm_delete_marker else R.string.confirm_delete_scene),
+            tr(if (isImage) R.string.hint_image_is_removed_from_server else if (isMarker) R.string.hint_marker_is_removed_scene_stays else R.string.hint_scene_and_its_files_are),
+            onDismiss = { deleteTarget = null }, confirmLabel = tr(R.string.action_delete), destructive = true,
+        ) { deleteTarget = null; model.delete(item) {} }
     }
 }
 

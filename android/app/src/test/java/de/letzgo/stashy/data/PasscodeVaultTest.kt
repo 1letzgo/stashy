@@ -28,7 +28,7 @@ class PasscodeVaultTest {
     @Before fun setUp() {
         store = MemoryStore()
         now = 1_000_000.0
-        vault = PasscodeVault(store) { now }
+        vault = PasscodeVault(store, now = { now })
     }
 
     @Test fun sha256MatchesKnownVector() {

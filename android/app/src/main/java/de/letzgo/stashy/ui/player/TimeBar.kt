@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +72,18 @@ data class TimeBarMarker(val seconds: Double, val title: String?)
 
 /** iOS: `AetherTimeBarPlayPause` — play / pause at the bar's trailing end (Feeds). */
 data class TimeBarPlayPause(val isPlaying: Boolean, val toggle: () -> Unit)
+
+/**
+ * iOS: `AetherTimeBarTransport` — the scene player's pill right of the bar: play / pause and, when
+ * the scene has markers ([showsMarkerJumps]), the previous / next marker (null = none that way).
+ */
+data class TimeBarTransport(
+    val isPlaying: Boolean,
+    val toggle: () -> Unit,
+    val showsMarkerJumps: Boolean = false,
+    val previousMarker: (() -> Unit)? = null,
+    val nextMarker: (() -> Unit)? = null,
+)
 
 /** Width of the play / pause target and how far it tucks into the row spacing before it (iOS 28 pt, -4 pt). */
 private val PLAY_PAUSE_WIDTH = 28.dp
@@ -112,9 +126,21 @@ fun TimeBar(
     previewAspectRatio: Float? = null,
     /** Play / pause at the trailing end (Feeds); null leaves the bar a pure timeline. */
     playPause: TimeBarPlayPause? = null,
+    /** Transport pill beside the bar (scene player); the bar takes the width that is left. */
+    transport: TimeBarTransport? = null,
     onScrubChanged: (Double) -> Unit,
     onScrubEnded: (Double) -> Unit,
 ) {
+    if (transport != null) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TimeBar(
+                currentTime, duration, isScrubbing, previewImage, previewPlaceholderURL, markers, Modifier.weight(1f), isCompact,
+                previewAspectRatio, playPause, transport = null, onScrubChanged = onScrubChanged, onScrubEnded = onScrubEnded,
+            )
+            TransportPill(transport, isCompact)
+        }
+        return
+    }
     val dur = maxOf(duration, 0.0)
     val shown = maxOf(0.0, currentTime)
     val remaining = maxOf(0.0, dur - shown)
@@ -251,6 +277,30 @@ fun TimeBar(
             }
         }
     }
+}
+
+/** iOS: `AetherTimeBar.transportPill` — a glass capsule as high as the bar. */
+@Composable
+private fun TransportPill(transport: TimeBarTransport, isCompact: Boolean) {
+    val height = if (isCompact) 36.dp else 44.dp
+    Row(Modifier.height(height).stashyGlass(RoundedCornerShape(50)).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        val markerGlyph = if (isCompact) 14.dp else 16.dp
+        if (transport.showsMarkerJumps) TransportButton(PlayerIcons.previousMarker, tr(R.string.previous_marker), markerGlyph, isCompact, transport.previousMarker)
+        TransportButton(
+            if (transport.isPlaying) SF.pauseFill else SF.playFill, if (transport.isPlaying) tr(R.string.action_pause) else tr(R.string.action_play),
+            if (isCompact) 18.dp else 20.dp, isCompact, transport.toggle,
+        )
+        if (transport.showsMarkerJumps) TransportButton(PlayerIcons.nextMarker, tr(R.string.next_marker), markerGlyph, isCompact, transport.nextMarker)
+    }
+}
+
+@Composable
+private fun TransportButton(icon: ImageVector, label: String, glyph: Dp, isCompact: Boolean, action: (() -> Unit)?) {
+    Box(
+        Modifier.width(if (isCompact) 34.dp else 38.dp).fillMaxHeight().alpha(if (action != null) 1f else 0.4f)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = action != null, role = Role.Button) { action?.invoke() },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(glyph)) }
 }
 
 private val SCRUB_PREVIEW_GAP = 8.dp

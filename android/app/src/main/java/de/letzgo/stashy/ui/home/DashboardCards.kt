@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import de.letzgo.stashy.data.Downloads
 import de.letzgo.stashy.data.Performer
+import de.letzgo.stashy.data.PerformerBadgeType
+import de.letzgo.stashy.data.SortOption
 import de.letzgo.stashy.data.Scene
 import de.letzgo.stashy.data.TabManager
 import de.letzgo.stashy.ui.Appearance
@@ -60,14 +62,16 @@ internal fun dashboardCardShape(isLarge: Boolean) = if (isLarge) NativeHeroShape
  * [onClick]; holding 0.15 s still plays the muted preview.
  */
 @Composable
-fun DashboardSceneCard(scene: Scene, isLarge: Boolean, width: Dp, height: Dp, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun DashboardSceneCard(scene: Scene, isLarge: Boolean, width: Dp, height: Dp, modifier: Modifier = Modifier, /** Hero Autoplay: this card shows the running [HomeHeroPreview]. */ autoplaysPreview: Boolean = false, onClick: (() -> Unit)? = null) {
     NativeCard(modifier.size(width, height), shape = dashboardCardShape(isLarge), onClick = onClick) {
         Box(Modifier.fillMaxSize().background(Color.Gray.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
             Icon(SF.film, null, tint = Theme.palette.secondaryText, modifier = Modifier.size(24.dp))
         }
         AsyncImage(scene.thumbnailURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         // iOS: hold 0.15 s → muted looping `paths.preview` (shared preview player pool).
-        ScenePreviewOnHold(scene.previewURL)
+        // The hero already plays its own, so holding it does nothing.
+        if (autoplaysPreview && HomeHeroPreview.shows(scene.id)) HomeHeroPreview.Surface(Modifier.fillMaxSize())
+        ScenePreviewOnHold(if (autoplaysPreview) null else scene.previewURL)
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (isLarge) 80.dp else 60.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
         val inset = if (isLarge) 12.dp else 8.dp
         Column(Modifier.fillMaxSize().padding(start = inset, end = inset, top = inset, bottom = if (isLarge) 14.dp else 10.dp)) {
@@ -100,7 +104,20 @@ fun DashboardSceneCard(scene: Scene, isLarge: Boolean, width: Dp, height: Dp, mo
 }
 
 /** iOS `PerformerBadgeType`. */
-enum class PerformerBadge { SceneCount, OCount, Rating }
+enum class PerformerBadge {
+    SceneCount, OCount, Rating, ImageCount, GalleryCount;
+
+    companion object {
+        /** The count the row is sorted by, like the Performers list. */
+        fun forSort(sort: SortOption?): PerformerBadge = when (sort?.let(PerformerBadgeType::forSort)) {
+            PerformerBadgeType.ImageCount -> ImageCount
+            PerformerBadgeType.GalleryCount -> GalleryCount
+            PerformerBadgeType.OCount -> OCount
+            PerformerBadgeType.Rating -> Rating
+            PerformerBadgeType.SceneCount, null -> SceneCount
+        }
+    }
+}
 
 /** iOS: `HomePerformerCardView` — portrait image (top-aligned), count badge, name. */
 @Composable
@@ -112,8 +129,8 @@ fun DashboardPerformerCard(performer: Performer, badge: PerformerBadge, width: D
         AsyncImage(performer.imageURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(50.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
         Column(Modifier.fillMaxSize().padding(6.dp)) {
-            val icon = when (badge) { PerformerBadge.OCount -> oCounterIcon(Appearance.oCounterIcon, filled = true); PerformerBadge.Rating -> SF.starFill; PerformerBadge.SceneCount -> SF.film }
-            val value = when (badge) { PerformerBadge.OCount -> performer.oCounter ?: 0; PerformerBadge.Rating -> performer.rating100 ?: 0; PerformerBadge.SceneCount -> performer.sceneCount ?: 0 }
+            val icon = when (badge) { PerformerBadge.OCount -> oCounterIcon(Appearance.oCounterIcon, filled = true); PerformerBadge.Rating -> SF.starFill; PerformerBadge.ImageCount -> SF.photo; PerformerBadge.GalleryCount -> SF.photoStack; PerformerBadge.SceneCount -> SF.film }
+            val value = when (badge) { PerformerBadge.OCount -> performer.oCounter ?: 0; PerformerBadge.Rating -> performer.rating100 ?: 0; PerformerBadge.ImageCount -> performer.imageCount ?: 0; PerformerBadge.GalleryCount -> performer.galleryCount ?: 0; PerformerBadge.SceneCount -> performer.sceneCount ?: 0 }
             NativeMediaLabel("$value", Modifier.align(Alignment.End), icon = icon, small = true)
             Spacer(Modifier.weight(1f))
             Text(performer.name, style = NativeType.labelLarge.copy(shadow = titleShadow), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))

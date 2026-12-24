@@ -122,6 +122,8 @@ import de.letzgo.stashy.data.StashImage
 import de.letzgo.stashy.data.await
 import de.letzgo.stashy.ui.Appearance
 import de.letzgo.stashy.ui.Nav
+import de.letzgo.stashy.ui.NativeConfirmDialog
+import de.letzgo.stashy.ui.Theme
 import de.letzgo.stashy.ui.SF
 import de.letzgo.stashy.ui.stashyGlass
 import de.letzgo.stashy.ui.Screen
@@ -274,18 +276,14 @@ class ImageViewerScreen(
         performerEditorImage?.let { image ->
             AddImagePerformersSheet(image, onDismiss = { closePerformerEditor() }) { updated -> replace(image.id) { updated } }
         }
-        if (confirmDelete) {
-            AlertDialog(
-                onDismissRequest = { confirmDelete = false },
-                title = { Text(tr(R.string.confirm_really_delete_image)) },
-                text = { Text(tr(R.string.hint_this_image_will_be_permanently)) },
-                confirmButton = { TextButton({ confirmDelete = false; scope.launch { deleteCurrent(pager) } }) { Text(tr(R.string.action_delete), color = StashyColors.systemRed) } },
-                dismissButton = { TextButton({ confirmDelete = false }) { Text(tr(R.string.action_cancel)) } },
-            )
-        }
+        if (confirmDelete) NativeConfirmDialog(
+            tr(R.string.confirm_really_delete_image), tr(R.string.hint_this_image_will_be_permanently),
+            onDismiss = { confirmDelete = false }, confirmLabel = tr(R.string.action_delete), destructive = true,
+        ) { confirmDelete = false; scope.launch { deleteCurrent(pager) } }
         if (performerImageTargets.isNotEmpty()) {
             val targets = performerImageTargets
             AlertDialog(
+                containerColor = Theme.palette.secondaryBackground, titleContentColor = Theme.palette.text, textContentColor = Theme.palette.secondaryText,
                 onDismissRequest = { performerImageTargets = emptyList() },
                 title = { Text(tr(R.string.confirm_set_as_performer_image)) },
                 text = {
@@ -305,6 +303,7 @@ class ImageViewerScreen(
         if (galleryCoverTargets.isNotEmpty()) {
             val targets = galleryCoverTargets
             AlertDialog(
+                containerColor = Theme.palette.secondaryBackground, titleContentColor = Theme.palette.text, textContentColor = Theme.palette.secondaryText,
                 onDismissRequest = { galleryCoverTargets = emptyList() },
                 title = { Text(tr(R.string.confirm_set_as_gallery_cover)) },
                 text = {
@@ -469,8 +468,8 @@ class ImageViewerScreen(
     // MARK: Chrome
 
     /**
-     * Transparent Material top app bar over the picture: back · share · download state ·
-     * delete; "Set as performer image" in the "⋮" overflow (only with performers).
+     * Transparent Material top app bar over the picture: back · share · download state · "⋮"
+     * overflow with "Set as gallery cover" / "Set as performer image" (when it applies) and Delete.
      */
     @Composable
     private fun TopBar(context: Context) {
@@ -499,14 +498,14 @@ class ImageViewerScreen(
                     enabled = !isDownloaded && !isDownloading,
                 ) { Downloads.downloadImage(image) }
             }
-            if (de.letzgo.stashy.data.DeleteActions.isShown) TopBarAction(SF.trash, tr(R.string.action_delete)) { confirmDelete = true }
-            if (!image?.galleries.isNullOrEmpty()) {
-                TopBarAction(SF.photoStack, tr(R.string.action_set_as_gallery_cover)) { galleryCoverTargets = image?.galleries.orEmpty() }
-            }
-            if (!image?.performers.isNullOrEmpty()) {
-                TopBarOverflowMenu { dismiss ->
-                    OverflowItem(tr(R.string.action_set_as_performer_image), SF.personCropCircleBadgePlus, dismiss) { performerImageTargets = image?.performers.orEmpty() }
-                }
+            // Delete sits in the overflow like everywhere else.
+            val galleries = image?.galleries.orEmpty()
+            val performers = image?.performers.orEmpty()
+            val showsDelete = image != null && de.letzgo.stashy.data.DeleteActions.isShown
+            if (galleries.isNotEmpty() || performers.isNotEmpty() || showsDelete) TopBarOverflowMenu { dismiss ->
+                if (galleries.isNotEmpty()) OverflowItem(tr(R.string.action_set_as_gallery_cover), SF.photoStack, dismiss) { galleryCoverTargets = galleries }
+                if (performers.isNotEmpty()) OverflowItem(tr(R.string.action_set_as_performer_image), SF.personCropCircleBadgePlus, dismiss) { performerImageTargets = performers }
+                if (showsDelete) OverflowItem(tr(R.string.action_delete), SF.trash, dismiss, color = StashyColors.systemRed) { confirmDelete = true }
             }
         }
     }
@@ -597,7 +596,6 @@ class ImageViewerScreen(
         val count = image.oCounter ?: 0
         val scope = rememberCoroutineScope()
         var menu by remember { mutableStateOf(false) }
-        var confirmReset by remember { mutableStateOf(false) }
         Box {
             // The Feeds O-Counter pill ([FeedsRateChrome]): same icon, count and active state.
             StackedPill(
@@ -611,26 +609,10 @@ class ImageViewerScreen(
                     onLongClick = { menu = true },
                 ),
             )
-            DropdownMenu(menu, { menu = false }) {
-                if (count > 0) {
-                    DropdownMenuItem({ Text(tr(R.string.action_remove_one_o)) }, leadingIcon = { Icon(SF.minusCircle, null) }, onClick = {
-                        menu = false; scope.launch { changeOCounter(image.id, OCounterMutation.Decrement) }
-                    })
-                    if (count > 1) DropdownMenuItem({ Text(tr(R.string.action_reset_o_count_arg, count), color = StashyColors.systemRed) }, leadingIcon = { Icon(SF.arrowCounterclockwise, null, tint = StashyColors.systemRed) }, onClick = {
-                        menu = false; confirmReset = true
-                    })
-                } else {
-                    DropdownMenuItem({ Text(tr(R.string.empty_o_recorded)) }, enabled = false, onClick = {})
-                }
-            }
-        }
-        if (confirmReset) {
-            AlertDialog(
-                onDismissRequest = { confirmReset = false },
-                title = { Text(tr(R.string.confirm_reset_o_count)) },
-                text = { Text(tr(R.string.hint_all_arg_recorded_o_entries, count)) },
-                confirmButton = { TextButton({ confirmReset = false; scope.launch { changeOCounter(image.id, OCounterMutation.Reset) } }) { Text(tr(R.string.action_remove_all_arg, count), color = StashyColors.systemRed) } },
-                dismissButton = { TextButton({ confirmReset = false }) { Text(tr(R.string.action_cancel)) } },
+            de.letzgo.stashy.ui.components.OCounterMenu(
+                menu, count, onDismiss = { menu = false },
+                onDecrement = { scope.launch { changeOCounter(image.id, OCounterMutation.Decrement) } },
+                onReset = { scope.launch { changeOCounter(image.id, OCounterMutation.Reset) } },
             )
         }
     }

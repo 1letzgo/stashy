@@ -99,7 +99,7 @@ object Nav {
      * [sort] is the iOS sort raw value (`createdAtDesc`, `sceneCountDesc` …). The catalog reads it
      * when it becomes visible and clears it via [consumeCatalogRequest].
      */
-    data class CatalogRequest(val tab: CatalogTab, val sort: String? = null, val search: String? = null, val noDefaultFilter: Boolean = false)
+    data class CatalogRequest(val tab: CatalogTab, val sort: String? = null, val search: String? = null, val noDefaultFilter: Boolean = false, /** Saved filter of the tab's own mode (iOS `activeFilter`). */ val filterId: String? = null)
 
     var catalogRequest by mutableStateOf<CatalogRequest?>(null)
         private set
@@ -113,9 +113,9 @@ object Nav {
      * iOS `navigateToScenes(sort:search:noDefaultFilter:)` …; Images with a search term skip the
      * default filter like iOS `navigateToImages(search:)`.
      */
-    fun openCatalog(tab: CatalogTab, sort: String? = null, search: String? = null, noDefaultFilter: Boolean = false) {
+    fun openCatalog(tab: CatalogTab, sort: String? = null, search: String? = null, noDefaultFilter: Boolean = false, filterId: String? = null) {
         val skipDefault = noDefaultFilter || (tab == CatalogTab.Images && !search.isNullOrEmpty())
-        catalogRequest = if (sort != null || search != null || skipDefault) CatalogRequest(tab, sort, search, skipDefault) else null
+        catalogRequest = if (sort != null || search != null || skipDefault || filterId != null) CatalogRequest(tab, sort, search, skipDefault, filterId) else null
         this.tab = MainTab.Home
         popToRoot(MainTab.Home)
         catalogTab = tab

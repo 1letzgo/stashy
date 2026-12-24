@@ -36,14 +36,10 @@ data class DownloadSyncJob(
     @Serializable
     enum class Kind {
         @SerialName("scenes") Scenes,
-        @SerialName("images") Images;
-
-        val label: String get() = if (this == Scenes) "scenes" else "images"
+        @SerialName("images") Images
     }
 
     val downloadsEverything: Boolean get() = amount <= 0
-    /** Subtitle of the job pill. */
-    val amountLabel: String get() = if (downloadsEverything) "all ${kind.label}" else "newest $amount ${kind.label}"
 }
 
 /** iOS: `DownloadSyncJobStore` — jobs per server under `download_sync_jobs_<serverId>`. */

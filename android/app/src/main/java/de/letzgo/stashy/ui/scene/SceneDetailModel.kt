@@ -88,10 +88,10 @@ fun captionURL(caption: VideoCaption, scene: Scene): String? {
     return Net.signed(builder.build().toString())
 }
 
-/** iOS: `videoFrameDataURL(from:)` — JPEG 0.88 as `data:image/jpeg;base64,…`. */
-fun Bitmap.toDataURL(): String {
+/** iOS: `videoFrameDataURL(from:)` — JPEG (0.88 unless given) as `data:image/jpeg;base64,…`. */
+fun Bitmap.toDataURL(quality: Int = 88): String {
     val out = ByteArrayOutputStream()
-    compress(Bitmap.CompressFormat.JPEG, 88, out)
+    compress(Bitmap.CompressFormat.JPEG, quality, out)
     return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
 }
 

@@ -18,6 +18,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,13 +40,21 @@ import de.letzgo.stashy.ui.Theme
 /** iOS SF `arrow.down.doc` — the download glyph of the detail chrome. */
 val DownloadGlyph: ImageVector get() = Icons.Outlined.FileDownload
 
-/** One button of a download options alert. */
-data class DownloadOption(val label: String, val destructive: Boolean = false, val action: () -> Unit)
+/** One button of a download options alert; with [confirm] it asks first. */
+data class DownloadOption(val label: String, val destructive: Boolean = false, val confirm: String? = null, val action: () -> Unit)
 
 /** iOS `.alert` with stacked buttons + Cancel, used by all download option prompts. */
 @Composable
 fun DownloadOptionsAlert(title: String, message: String?, options: List<DownloadOption>, onDismiss: () -> Unit) {
     val p = Theme.palette
+    var asking by remember { mutableStateOf<DownloadOption?>(null) }
+    asking?.let { option ->
+        de.letzgo.stashy.ui.NativeConfirmDialog(
+            tr(R.string.confirm_delete_this_download), option.confirm, onDismiss = onDismiss,
+            confirmLabel = option.label, destructive = option.destructive,
+        ) { onDismiss(); option.action() }
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = p.secondaryBackground,
@@ -53,7 +65,7 @@ fun DownloadOptionsAlert(title: String, message: String?, options: List<Download
         confirmButton = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 options.forEach { option ->
-                    TextButton(onClick = { onDismiss(); option.action() }) {
+                    TextButton(onClick = { if (option.confirm != null) asking = option else { onDismiss(); option.action() } }) {
                         Text(
                             option.label,
                             color = if (option.destructive) StashyColors.systemRed else Appearance.tint,
@@ -66,6 +78,10 @@ fun DownloadOptionsAlert(title: String, message: String?, options: List<Download
         },
     )
 }
+
+/** A catalog title ("Images") inside a sentence: lower case, except in German, where nouns keep the capital. */
+internal fun String.inSentence(locale: java.util.Locale = java.util.Locale.getDefault()): String =
+    if (locale.language == "de") this else replaceFirstChar { it.lowercase(locale) }
 
 /**
  * Newest-N / all buttons that never promise more than exist (iOS: `DownloadBatchOptions`).
@@ -105,7 +121,7 @@ fun SceneBulkDownloadDialog(scope: Downloads.SceneDownloadScope, scopeName: Stri
     DownloadOptionsAlert(
         title = tr(R.string.action_download_scenes),
         message = tr(R.string.scenes_already_downloaded_are_skipped),
-        options = newestOrAllOptions(sceneCount, Downloads.sceneNewestBatchSize, "scene", "scenes") { limit ->
+        options = newestOrAllOptions(sceneCount, Downloads.sceneNewestBatchSize, tr(R.string.scene).inSentence(), tr(R.string.scenes).inSentence()) { limit ->
             Downloads.downloadScenes(scope, limit, scopeName)
         },
         onDismiss = onDismiss,
@@ -165,9 +181,9 @@ fun GalleryDownloadOptionsDialog(gallery: Gallery, onDismiss: () -> Unit) {
     val count = gallery.imageCount ?: stored?.serverImageCount
     val options = if (stored != null) {
         syncNewestOptions(count, batch) { Downloads.syncGallery(gallery.id, it) } +
-            DownloadOption(tr(R.string.action_remove_download), destructive = true) { Downloads.deleteGalleryDownload(gallery.id) }
+            DownloadOption(tr(R.string.action_remove_download), destructive = true, confirm = tr(R.string.hint_downloaded_images_are_removed_from)) { Downloads.deleteGalleryDownload(gallery.id) }
     } else {
-        newestOrAllOptions(gallery.imageCount, batch, "image", "images") { Downloads.downloadGallery(gallery, it) }
+        newestOrAllOptions(gallery.imageCount, batch, tr(R.string.image).inSentence(), tr(R.string.images).inSentence()) { Downloads.downloadGallery(gallery, it) }
     }
     DownloadOptionsAlert(tr(R.string.gallery), message, options, onDismiss)
 }
@@ -183,9 +199,9 @@ fun TagImagesDownloadDialog(tagId: String, tagName: String, imageCount: Int? = n
     val batch = Downloads.galleryNewestBatchSize
     val options = if (stored != null) {
         syncNewestOptions(imageCount ?: stored.serverImageCount, batch) { Downloads.syncTagImages(entryId, it) } +
-            DownloadOption(tr(R.string.action_remove_download), destructive = true) { Downloads.deleteGalleryDownload(entryId) }
+            DownloadOption(tr(R.string.action_remove_download), destructive = true, confirm = tr(R.string.hint_downloaded_images_are_removed_from)) { Downloads.deleteGalleryDownload(entryId) }
     } else {
-        newestOrAllOptions(imageCount, batch, "image", "images") { Downloads.downloadTagImages(tagId, tagName, it) }
+        newestOrAllOptions(imageCount, batch, tr(R.string.image).inSentence(), tr(R.string.images).inSentence()) { Downloads.downloadTagImages(tagId, tagName, it) }
     }
     DownloadOptionsAlert(tr(R.string.tag_images), null, options, onDismiss)
 }

@@ -150,6 +150,9 @@ object TabManager {
     // The setting's former name, kept so an existing choice survives.
     private val _playbackStartMuted = bool("playbackMuteWithoutHeadphones", true)
     var playbackStartMuted: Boolean get() = _playbackStartMuted.value; set(v) { _playbackStartMuted.value = v; Prefs.setBool("playbackMuteWithoutHeadphones", v) }
+    /** Fullscreen turns a landscape video sideways on its own; the player's rotate button works either way. */
+    private val _playerAutoRotateFullscreen = bool("playerAutoRotateFullscreen", true)
+    var playerAutoRotateFullscreen: Boolean get() = _playerAutoRotateFullscreen.value; set(v) { _playerAutoRotateFullscreen.value = v; Prefs.setBool("playerAutoRotateFullscreen", v) }
     private val _playerAutoZoom = bool("playerAutoZoom", false)
     var playerAutoZoom: Boolean get() = _playerAutoZoom.value; set(v) { _playerAutoZoom.value = v; Prefs.setBool("playerAutoZoom", v) }
     /** iOS: Settings › Playback › "Playback activity" (Stash web `trackActivity`). Off: no play count,
@@ -191,6 +194,9 @@ object TabManager {
     var sceneShowStudioCode: Boolean get() = _sceneShowStudioCode.value; set(v) { _sceneShowStudioCode.value = v; Prefs.setBool("SceneShowStudioCode", v) }
     private val _useCompactStatistics = bool("useCompactStatistics", false)
     var useCompactStatistics: Boolean get() = _useCompactStatistics.value; set(v) { _useCompactStatistics.value = v; Prefs.setBool("useCompactStatistics", v) }
+    /** Hero Autoplay: the first scene row's focused card plays its muted preview. */
+    private val _dashboardHeroAutoplay = bool("dashboardHeroAutoplay", true)
+    var dashboardHeroAutoplay: Boolean get() = _dashboardHeroAutoplay.value; set(v) { _dashboardHeroAutoplay.value = v; Prefs.setBool("dashboardHeroAutoplay", v) }
     private val _showDashboardHeroBackground = bool("showDashboardHeroBackground", true)
     var showDashboardHeroBackground: Boolean get() = _showDashboardHeroBackground.value; set(v) { _showDashboardHeroBackground.value = v; Prefs.setBool("showDashboardHeroBackground", v) }
     private val _useColoredStatistics = bool("useColoredStatistics", true)
@@ -303,7 +309,10 @@ object TabManager {
         if (changed) saveHomeRows()
     }
 
-    private fun saveHomeRows() = Prefs.setString(key(HOME_ROWS_KEY), Json.encodeToString(ListSerializer(HomeRowConfig.serializer()), homeRows))
+    private fun saveHomeRows() {
+        homeRows = TabConfigLogic.droppingRetired(homeRows)
+        Prefs.setString(key(HOME_ROWS_KEY), Json.encodeToString(ListSerializer(HomeRowConfig.serializer()), homeRows))
+    }
 
     private fun loadChannelItems() {
         homeChannelItems = TabConfigLogic.decodeLenient(Prefs.string(key(CHANNEL_ITEMS_KEY)), HomeChannelItemConfig.serializer())
@@ -458,8 +467,25 @@ object TabManager {
         saveHomeRows()
     }
 
+    /** Android TV: its own starting set (iOS tvOS `applyTVHomeRowDefaultsIfNeeded`). */
+    fun replaceHomeRows(rows: List<HomeRowConfig>) {
+        homeRows = rows.mapIndexed { i, r -> r.copy(sortOrder = i) }
+        saveHomeRows()
+    }
+
     fun moveHomeRow(from: Int, to: Int) {
         homeRows = TabConfigLogic.move(homeRows, from, to).mapIndexed { i, r -> r.copy(sortOrder = i) }
+        saveHomeRows()
+    }
+
+    /** iOS `addCustomHomeRow`: a row from a saved filter ([filterId]) or a sort ([sortRaw]). */
+    fun addCustomHomeRow(title: String, mode: FilterMode, filterId: String?, sortRaw: String?) {
+        homeRows = TabConfigLogic.addCustomRow(homeRows, title, mode, filterId, sortRaw)
+        saveHomeRows()
+    }
+
+    fun removeCustomHomeRow(id: String) {
+        homeRows = TabConfigLogic.removeCustomRow(homeRows, id)
         saveHomeRows()
     }
 
