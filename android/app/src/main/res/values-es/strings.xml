@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s en el grupo</string>
   <string name="arg_wins">%1$s victorias</string>
   <string name="falling">a la baja</string>
+  <string name="original">Original</string>
+  <string name="streaming_quality">Calidad de streaming</string>
+  <string name="hint_streaming_quality">Automático y Siempre transmisión directa reproducen el archivo original. Si no se puede reproducir, el servidor lo convierte. Cualquier calidad distinta de Original siempre la convierte el servidor, lo que ahorra datos en conexiones lentas.</string>
 </resources>

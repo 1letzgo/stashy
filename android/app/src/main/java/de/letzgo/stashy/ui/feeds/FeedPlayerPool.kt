@@ -169,11 +169,11 @@ class FeedPlayerPool(context: Context, val size: Int = 3) {
         return builder.build()
     }
 
-    private fun load(slot: Slot, keepPlayWhenReady: Boolean) {
+    private fun load(slot: Slot, keepPlayWhenReady: Boolean, positionMs: Long? = null) {
         val req = slot.request ?: return
         val url = req.sources.getOrNull(slot.sourceIndex) ?: return
         val play = keepPlayWhenReady && slot.player.playWhenReady
-        slot.player.setMediaItem(mediaItem(url, req.segment), req.startMs)
+        slot.player.setMediaItem(mediaItem(url, req.segment), positionMs ?: req.startMs)
         slot.player.repeatMode = if (req.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         slot.player.prepare()
         slot.player.playWhenReady = play
@@ -211,13 +211,16 @@ class FeedPlayerPool(context: Context, val size: Int = 3) {
                 assignments[req.id] = slot.player
                 load(slot, keepPlayWhenReady = false)
             } else if (slot.request != req) {
-                // Same row, new options (continuous play toggled).
+                // Same row, new options (continuous play toggled, another stream in Settings › Playback).
                 val newWindow = slot.request?.segment != req.segment
+                val newSource = slot.request?.sources != req.sources
                 val newStart = slot.request?.startMs != req.startMs
                 slot.request = req
                 slot.player.repeatMode = if (req.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-                // A different segment (marker edited) needs a re-clipped item.
+                // A different segment (marker edited) needs a re-clipped item; another source
+                // (setting changed, download finished) goes on where the row was.
                 if (newWindow) { slot.sourceIndex = 0; load(slot, keepPlayWhenReady = true) }
+                else if (newSource) { slot.sourceIndex = 0; load(slot, keepPlayWhenReady = true, positionMs = slot.player.currentPosition) }
                 else if (newStart && req.id != activeId) slot.player.seekTo(req.startMs)
             }
             slot.lastUsed = SystemClock.elapsedRealtime()

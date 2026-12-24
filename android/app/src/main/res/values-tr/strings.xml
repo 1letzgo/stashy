@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">Havuzda %1$s</string>
   <string name="arg_wins">%1$s galibiyet</string>
   <string name="falling">düşüyor</string>
+  <string name="original">Orijinal</string>
+  <string name="streaming_quality">Yayın kalitesi</string>
+  <string name="hint_streaming_quality">Otomatik ve doğrudan akış orijinal dosyayı oynatır. Dosya oynatılamazsa sunucu dönüştürür. Orijinal dışındaki her kalite her zaman sunucuda dönüştürülür; bu, yavaş bağlantılarda veri tasarrufu sağlar.</string>
 </resources>

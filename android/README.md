@@ -182,6 +182,13 @@ Sizes are tvOS points halved (`pt()`: 1920 pt ≙ 960 dp). Pure logic lives in `
   the device can't (unrecognised container, decoder failure, no supported video/audio track, no
   first frame in 20 s), falls back like the iOS ladder to Stash's `stream.m3u8` HLS transcode,
   then `stream.mp4?start=` — the player shows a "Transcode" tag and a toast.
+- Stream source and quality (#28, `data/StreamSource.kt`, pure `StreamSourcePlan`): Settings ›
+  Playback "Stream Source" (iOS `player_source_mode`; Automatic also starts on the original here,
+  Media3 plays fragmented MP4 itself) and "Streaming Quality" (`player_stream_quality`, Android
+  only so far). Anything but Original starts on the HLS transcode with Stash's `resolution=`.
+  Both apply to every video with a transcode ladder (player, mini player, Feeds, TV); downloads,
+  previews and clips always play their file. The player menu / TV panel "Stream Source" switches
+  the running title in place (`StashPlayer.switchStream`), for that title only.
 - Player controls (`ScenePlayerSurface`, `TimeBar`): previous marker, play/pause and next marker sit
   in a pill beside the time bar at the bottom, inline and fullscreen, so the middle of the picture
   stays free. Settings › Playback "Auto-rotate fullscreen" (`playerAutoRotateFullscreen`) decides

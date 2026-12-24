@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s w puli</string>
   <string name="arg_wins">Wygrane: %1$s</string>
   <string name="falling">spada</string>
+  <string name="original">Oryginał</string>
+  <string name="streaming_quality">Jakość strumieniowania</string>
+  <string name="hint_streaming_quality">Tryb automatyczny i strumień bezpośredni odtwarzają oryginalny plik. Jeśli nie da się go odtworzyć, konwertuje go serwer. Każdą jakość inną niż Oryginał zawsze konwertuje serwer, co oszczędza dane przy wolnym połączeniu.</string>
 </resources>

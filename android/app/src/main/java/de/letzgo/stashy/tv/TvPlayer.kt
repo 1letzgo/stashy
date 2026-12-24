@@ -1,6 +1,7 @@
 package de.letzgo.stashy.tv
 
 import de.letzgo.stashy.R
+import de.letzgo.stashy.data.StreamChoice
 import de.letzgo.stashy.tr
 import de.letzgo.stashy.ui.uniqueItemsIndexed
 import android.os.SystemClock
@@ -642,6 +643,13 @@ private fun TvPlayerContent(
                         itemsIndexed(player.subtitleTracks) { _, track ->
                             val active = track.id == player.activeSubtitleTrackId
                             PanelButton(if (active) "✓ ${track.label}" else track.label, TvIcons.captions) { player.selectSubtitleTrack(track.id) }
+                        }
+                    }
+                }
+                if (player.canSwitchStream) {
+                    TrackRow(tr(R.string.playback_source), false, panelEntry) {
+                        itemsIndexed(StreamChoice.entries) { _, choice ->
+                            PanelButton(if (choice == player.streamChoice) "✓ ${choice.label}" else choice.label, TvIcons.stream) { player.switchStream(choice) }
                         }
                     }
                 }

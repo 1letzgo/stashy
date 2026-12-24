@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s 人参与</string>
   <string name="arg_wins">%1$s 胜</string>
   <string name="falling">下降中</string>
+  <string name="original">原始</string>
+  <string name="streaming_quality">流媒体画质</string>
+  <string name="hint_streaming_quality">“自动”和直接串流会播放原始文件。如果无法播放，则由服务器转换。除“原始”外的所有画质始终由服务器转换，可在网速较慢时节省流量。</string>
 </resources>

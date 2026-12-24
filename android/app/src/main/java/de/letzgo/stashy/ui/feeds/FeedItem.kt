@@ -7,6 +7,8 @@ import de.letzgo.stashy.data.Scene
 import de.letzgo.stashy.data.SceneMarker
 import de.letzgo.stashy.data.ServerConfigManager
 import de.letzgo.stashy.data.StashImage
+import de.letzgo.stashy.data.StreamSourcePlan
+import de.letzgo.stashy.data.TabManager
 import de.letzgo.stashy.data.Tag
 import de.letzgo.stashy.data.tools.AITagTarget
 import de.letzgo.stashy.data.tools.AITagUpdateEvent
@@ -122,7 +124,8 @@ sealed class FeedItem {
 
     /**
      * Playback sources in the order the player tries them (iOS: `videoURL` plus the engine's
-     * `fallbackSources` for full scenes: `stream.m3u8`, `stream.mp4`).
+     * `fallbackSources` for full scenes: `stream.m3u8`, `stream.mp4`). Settings › Playback can
+     * leave the original out and set the transcode's size.
      */
     val videoSources: List<String> get() {
         val base = ServerConfigManager.activeConfig?.baseURL
@@ -130,7 +133,10 @@ sealed class FeedItem {
             val primary = scene.streamURL
             val local = de.letzgo.stashy.data.Downloads.localVideo(scene.id)
             return if (local != null || base == null) listOfNotNull(primary)
-            else listOfNotNull(primary, Net.signed("$base/scene/${scene.id}/stream.m3u8"), Net.signed("$base/scene/${scene.id}/stream.mp4")).distinct()
+            else StreamSourcePlan.sources(
+                primary, listOfNotNull(Net.signed("$base/scene/${scene.id}/stream.m3u8"), Net.signed("$base/scene/${scene.id}/stream.mp4")),
+                TabManager.playerSourceMode, TabManager.streamQuality,
+            )
         }
         return when (this) {
             is SceneItem -> sceneSources(scene)

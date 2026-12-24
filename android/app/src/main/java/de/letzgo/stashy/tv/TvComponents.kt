@@ -127,6 +127,7 @@ object TvIcons {
     val playTv = Icons.Filled.SmartDisplay
     val brush = Icons.Filled.Brush
     val gridGroup = Icons.Filled.Dashboard
+    val stream = Icons.Filled.Hd
     val captions = Icons.Filled.ClosedCaption
     val captionsOutline = Icons.Outlined.ClosedCaption
     val speaker = Icons.AutoMirrored.Filled.VolumeUp

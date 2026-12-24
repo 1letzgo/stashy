@@ -2332,4 +2332,7 @@
     <string name="arg_in_pool">%1$s in pool</string>
     <string name="arg_wins">%1$s wins</string>
     <string name="falling">falling</string>
+    <string name="original">Original</string>
+    <string name="streaming_quality">Streaming Quality</string>
+    <string name="hint_streaming_quality">Automatic and Always Direct Stream play the original file. If it cannot be played, the server converts it. Any quality other than Original is always converted by the server, which saves data on slow connections.</string>
 </resources>

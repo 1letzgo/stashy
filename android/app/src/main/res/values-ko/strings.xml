@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">대상 %1$s명</string>
   <string name="arg_wins">%1$s승</string>
   <string name="falling">하락 중</string>
+  <string name="original">원본</string>
+  <string name="streaming_quality">스트리밍 화질</string>
+  <string name="hint_streaming_quality">자동과 직접 스트림은 원본 파일을 재생합니다. 재생할 수 없으면 서버가 변환합니다. 원본 이외의 화질은 항상 서버가 변환하므로 느린 연결에서 데이터를 절약할 수 있습니다.</string>
 </resources>

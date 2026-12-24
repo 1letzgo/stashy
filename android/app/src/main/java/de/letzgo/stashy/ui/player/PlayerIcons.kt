@@ -34,6 +34,7 @@ object PlayerIcons {
     val fastForward: ImageVector = Icons.Filled.FastForward        // chevron.right.2
     val fastRewind: ImageVector = Icons.Filled.FastRewind          // chevron.left.2
     val speed: ImageVector = Icons.Filled.Speed                    // gauge.with.dots.needle.67percent
+    val stream: ImageVector = Icons.Filled.Hd                      // antenna.radiowaves.left.and.right
     val audio: ImageVector = Icons.Filled.GraphicEq                // waveform
     val subtitles: ImageVector = Icons.Filled.ClosedCaption        // captions.bubble
     val photo: ImageVector = Icons.Filled.Image                    // photo

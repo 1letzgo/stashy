@@ -67,6 +67,8 @@ import de.letzgo.stashy.data.SortCatalog
 import de.letzgo.stashy.data.StashyPlus
 import de.letzgo.stashy.data.StashyPlusProduct
 import de.letzgo.stashy.data.StashyPlusSource
+import de.letzgo.stashy.data.StreamQuality
+import de.letzgo.stashy.data.StreamSourceMode
 import de.letzgo.stashy.data.SubtitleBackgroundChoice
 import de.letzgo.stashy.data.SubtitleFontFamily
 import de.letzgo.stashy.data.SubtitleFontSize
@@ -89,6 +91,7 @@ enum class TvSettingsEntry(private val titleText: UiText, @androidx.annotation.S
     VisibleTabs(UiText(R.string.visible_tabs), R.string.hint_hide_sections_you_do_not),
     HomeRows(UiText(R.string.home_rows), R.string.hint_choose_which_rows_home_shows),
     Subtitles(UiText(R.string.subtitles), R.string.hint_turn_subtitles_on_automatically_choose),
+    Streaming(UiText(R.string.playback_source), R.string.hint_streaming_quality),
     PlayCount(UiText(R.string.count_as_played), R.string.hint_how_long_scene_has_to),
     Maintenance(UiText(R.string.maintenance), R.string.hint_clear_cached_artwork_for_active),
     About(UiText(R.string.about), R.string.version_build_number_and_updates);
@@ -107,6 +110,7 @@ enum class TvSettingsEntry(private val titleText: UiText, @androidx.annotation.S
         VisibleTabs -> TvIcons.gridGroup
         HomeRows -> TvIcons.stack
         Subtitles -> TvIcons.captions
+        Streaming -> TvIcons.stream
         PlayCount -> TvIcons.playCircle
         Maintenance -> TvIcons.drive
         About -> TvIcons.info
@@ -139,6 +143,7 @@ fun TvSettings(model: TvSettingsModel) {
             item { EntryRow(model, TvSettingsEntry.HomeRows) }
             item { TvSectionHeader(tr(R.string.playback)) }
             item { EntryRow(model, TvSettingsEntry.Subtitles) }
+            item { EntryRow(model, TvSettingsEntry.Streaming, if (TabManager.streamQuality == StreamQuality.Original) TabManager.playerSourceMode.label else TabManager.streamQuality.label) }
             item { EntryRow(model, TvSettingsEntry.PlayCount, TabConfigLogic.playCountThresholdLabel(TabManager.playCountPlayerSeconds)) }
             item { Spacer(Modifier.height(pt(28))) }
             item { EntryRow(model, TvSettingsEntry.Maintenance) }
@@ -196,6 +201,7 @@ class TvSettingsPageRoute(private val entry: TvSettingsEntry) : TvRoute {
             TvSettingsEntry.VisibleTabs -> VisibleTabsPage()
             TvSettingsEntry.HomeRows -> TvHomeRowsPage()
             TvSettingsEntry.Subtitles -> SubtitlesPage()
+            TvSettingsEntry.Streaming -> StreamingPage()
             TvSettingsEntry.PlayCount -> PlayCountPage()
             TvSettingsEntry.Maintenance -> MaintenancePage()
             TvSettingsEntry.About -> AboutPage()
@@ -622,6 +628,18 @@ class TvLanguagePickerRoute : TvRoute {
             if (selected) Modifier.focusRequester(selectedFocus) else Modifier,
             trailingIcon = if (selected) TvIcons.check else null, trailingTint = TvColors.tint,
         )
+    }
+}
+
+// MARK: - Stream source
+
+/** Settings › Playback of the phone: where videos start and the size the server converts to (#28). */
+@Composable
+private fun StreamingPage() {
+    val first = remember { FocusRequester() }
+    TvSettingsPage(tr(R.string.playback_source), tr(R.string.hint_streaming_quality), firstFocus = first) {
+        item { TvPickerRow(tr(R.string.playback_source), StreamSourceMode.entries.map { TvOption(it, it.label) }, TabManager.playerSourceMode, { TabManager.playerSourceMode = it }, Modifier.focusRequester(first)) }
+        item { TvPickerRow(tr(R.string.streaming_quality), StreamQuality.entries.map { TvOption(it, it.label) }, TabManager.streamQuality, { TabManager.streamQuality = it }) }
     }
 }
 

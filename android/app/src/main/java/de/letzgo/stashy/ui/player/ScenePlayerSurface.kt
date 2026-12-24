@@ -1,6 +1,7 @@
 package de.letzgo.stashy.ui.player
 
 import de.letzgo.stashy.R
+import de.letzgo.stashy.data.StreamChoice
 import de.letzgo.stashy.tr
 import androidx.compose.foundation.layout.heightIn
 import android.content.Context
@@ -472,7 +473,7 @@ fun ScenePlayerSurface(
     }
 }
 
-/** Speed · Audio · Subtitles rows of the options menu (iOS `playerMenuItems`, before the host rows). */
+/** Speed · Stream · Audio · Subtitles rows of the options menu (iOS `playerMenuItems`, before the host rows). */
 fun playerMenuItems(player: StashPlayer, onChanged: () -> Unit = {}, onHostSubtitleOff: () -> Unit = {}): List<PlayerMenuItem> {
     val items = mutableListOf<PlayerMenuItem>()
     val rate = player.rateState
@@ -486,6 +487,15 @@ fun playerMenuItems(player: StashPlayer, onChanged: () -> Unit = {}, onHostSubti
             }
         },
     )
+    if (player.canSwitchStream) {
+        val current = player.streamChoice
+        items += PlayerMenuItem.Submenu(
+            "player.stream", "${tr(R.string.playback_source)}: ${current.label}", PlayerIcons.stream,
+            StreamChoice.entries.map { choice ->
+                PlayerMenuItem.Action("player.stream.${choice.name}", choice.label, isChecked = choice == current) { player.switchStream(choice); onChanged() }
+            },
+        )
+    }
     if (player.audioTracks.size > 1) {
         items += PlayerMenuItem.Submenu("player.audio", tr(R.string.audio), PlayerIcons.audio, player.audioTracks.map { t ->
             PlayerMenuItem.Action("player.audio.${t.id}", t.label, isChecked = player.activeAudioTrackId == t.id) { player.selectAudioTrack(t.id); onChanged() }

@@ -32,6 +32,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import de.letzgo.stashy.data.Net
+import de.letzgo.stashy.data.StreamChoice
+import de.letzgo.stashy.data.StreamQuality
+import de.letzgo.stashy.data.StreamSourceMode
+import de.letzgo.stashy.data.StreamSourcePlan
+import de.letzgo.stashy.data.TabManager
 import de.letzgo.stashy.data.await
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +66,8 @@ data class PlayerTrack(val id: String, val label: String, val language: String?,
  * track, or no first frame within 20 s — it walks the same transcode ladder iOS uses as fallback
  * ([fallbackSources]: Stash's `stream.m3u8` HLS transcode first, then the progressive
  * `stream.mp4?start=` transcode) and keeps the playhead. [isUsingTranscodeFallback] drives the
- * "Transcode" tag, [onTranscodeFallback] the toast.
+ * "Transcode" tag, [onTranscodeFallback] the toast. Settings › Playback can start a video on the
+ * transcode right away, and [switchStream] changes it while it plays.
  *
  * All state is Compose state, so surfaces just read it. Reusable outside the scene detail
  * (Feeds): construct with [Role.Preview] for a muted looping player without audio focus or media
@@ -102,6 +108,12 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     var videoSize by mutableStateOf<Pair<Int, Int>?>(null); private set
     var sourceKind by mutableStateOf(SourceKind.Original); private set
     val isUsingTranscodeFallback: Boolean get() = sourceKind.isTranscode
+    /** Size of the transcode rungs of this title: the setting, or what [switchStream] picked. */
+    private var quality by mutableStateOf(StreamQuality.Original)
+    /** Whether the title has server transcodes to switch to (not for downloads, previews, clips). */
+    var canSwitchStream by mutableStateOf(false); private set
+    /** What plays now, as the player menu lists it. */
+    val streamChoice: StreamChoice get() = StreamChoice.of(sourceKind.isTranscode, quality)
     var audioTracks by mutableStateOf<List<PlayerTrack>>(emptyList()); private set
     var activeAudioTrackId by mutableStateOf<String?>(null); private set
     var subtitleTracks by mutableStateOf<List<PlayerTrack>>(emptyList()); private set
@@ -143,6 +155,10 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     /** Set by [VideoSurface]; used for frame capture. */
     internal var textureView: TextureView? = null
 
+    /** The original of the loaded title. */
+    private var originalURL: String? = null
+    /** [fallbackSources] at the current [quality]. */
+    private var ladder: List<String> = emptyList()
     private var rung = -1
     private var switching = false
     private var sourceTimeOffset = 0.0
@@ -232,14 +248,45 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
 
     // MARK: Loading
 
-    /** Loads [url] (the original). Resets the ladder; [startAt] in seconds. */
+    /**
+     * Loads the title whose original is [url]; Settings › Playback decides whether it starts there
+     * or on the server's transcode. Resets the ladder; [startAt] in seconds.
+     */
     fun load(url: String, startAt: Double? = null, autoplay: Boolean = true) {
-        rung = -1
         switching = false
-        sourceKind = SourceKind.Original
         hasPresentedFrame = false
+        originalURL = url
         resetTracks()
-        performLoad(url, startAt, autoplay, SourceKind.Original)
+        planLadder(TabManager.playerSourceMode, TabManager.streamQuality)
+        performLoad(ladder.getOrNull(rung) ?: url, startAt, autoplay, kindOf(rung))
+    }
+
+    private fun planLadder(mode: StreamSourceMode, size: StreamQuality) {
+        quality = size
+        ladder = fallbackSources.map { StreamSourcePlan.withQuality(it, size) }
+        rung = StreamSourcePlan.startRung(mode, size, ladder)
+        canSwitchStream = ladder.any(StreamSourcePlan::isHls)
+    }
+
+    private fun kindOf(rung: Int): SourceKind = when {
+        rung < 0 -> SourceKind.Original
+        StreamSourcePlan.isHls(ladder[rung]) -> SourceKind.HlsTranscode
+        else -> SourceKind.Mp4Transcode
+    }
+
+    /**
+     * Player menu › "Stream Source": the running title goes on at the same position, playing or
+     * paused as before. For this title only; the next [load] follows the settings again.
+     */
+    fun switchStream(choice: StreamChoice) {
+        val original = originalURL ?: return
+        if (!canSwitchStream || (choice == streamChoice && errorMessage == null)) return
+        val position = currentTime
+        val autoplay = exo.playWhenReady
+        watchdog?.cancel()
+        switching = false
+        planLadder(choice.mode, choice.quality)
+        performLoad(ladder.getOrNull(rung) ?: original, position.takeIf { it > 0.25 }, autoplay, kindOf(rung))
     }
 
     /**
@@ -293,9 +340,10 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     private fun escalate(reason: String): Boolean {
         if (switching) return true
         val next = rung + 1
-        if (next >= fallbackSources.size) return false
-        val url = fallbackSources[next]
-        val kind = if (url.substringBefore('?').endsWith(".m3u8")) SourceKind.HlsTranscode else SourceKind.Mp4Transcode
+        if (next >= ladder.size) return false
+        val url = ladder[next]
+        val kind = kindOf(next)
+        val leavesOriginal = rung < 0
         val position = currentTime
         val autoplay = exo.playWhenReady || lastAutoplay
         switching = true
@@ -305,14 +353,15 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
             rung = next
             performLoad(url, position.takeIf { it > 0.25 }, autoplay, kind)
             switching = false
-            onTranscodeFallback?.invoke(kind)
+            // "The original could not be played" is only true when it was tried.
+            if (leavesOriginal) onTranscodeFallback?.invoke(kind)
         }
         return true
     }
 
     private fun armWatchdog(url: String) {
         watchdog?.cancel()
-        if (url.startsWith("file:") || rung + 1 >= fallbackSources.size || role != Role.Main) return
+        if (url.startsWith("file:") || rung + 1 >= ladder.size || role != Role.Main) return
         watchdog = scope.launch {
             delay(FIRST_FRAME_WATCHDOG_MS)
             if (!hasFirstFrame && exo.playbackState != Player.STATE_ENDED) escalate("no first frame within 20s")
@@ -336,7 +385,7 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
         currentTime = target
         if (sourceKind == SourceKind.Mp4Transcode) {
             // A progressive transcode can't seek: Stash serves a shifted one via `?start=`.
-            performLoad(fallbackSources.getOrNull(rung) ?: return, target, exo.playWhenReady, SourceKind.Mp4Transcode)
+            performLoad(ladder.getOrNull(rung) ?: return, target, exo.playWhenReady, SourceKind.Mp4Transcode)
         } else {
             exo.seekTo((target * 1000).toLong())
         }

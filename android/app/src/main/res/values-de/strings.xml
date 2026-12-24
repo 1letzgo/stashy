@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s im Pool</string>
   <string name="arg_wins">%1$s Siege</string>
   <string name="falling">fallend</string>
+  <string name="original">Original</string>
+  <string name="streaming_quality">Streaming-Qualität</string>
+  <string name="hint_streaming_quality">Automatisch und Immer Direktstream spielen die Originaldatei ab. Klappt das nicht, wandelt der Server sie um. Jede andere Qualität als Original wandelt immer der Server um, das spart bei langsamer Verbindung Daten.</string>
 </resources>

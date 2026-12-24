@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s in gara</string>
   <string name="arg_wins">%1$s vittorie</string>
   <string name="falling">in calo</string>
+  <string name="original">Originale</string>
+  <string name="streaming_quality">Qualità dello streaming</string>
+  <string name="hint_streaming_quality">Automatico e Sempre streaming diretto riproducono il file originale. Se non è riproducibile, il server lo converte. Ogni qualità diversa da Originale viene sempre convertita dal server, risparmiando dati sulle connessioni lente.</string>
 </resources>

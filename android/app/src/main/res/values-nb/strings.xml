@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s i utvalget</string>
   <string name="arg_wins">%1$s seire</string>
   <string name="falling">fallende</string>
+  <string name="original">Original</string>
+  <string name="streaming_quality">Strømmekvalitet</string>
+  <string name="hint_streaming_quality">Automatisk og Alltid direktestrøm spiller av originalfilen. Hvis den ikke kan spilles av, konverterer serveren den. All annen kvalitet enn Original konverteres alltid av serveren, noe som sparer data på trege tilkoblinger.</string>
 </resources>

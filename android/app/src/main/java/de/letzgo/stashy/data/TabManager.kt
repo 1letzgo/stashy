@@ -181,6 +181,12 @@ object TabManager {
     var feedsSceneStartPosition: FeedsSceneStartPosition
         get() = _feedsSceneStartPosition.value
         set(v) { _feedsSceneStartPosition.value = v; Prefs.setString("feedsSceneStartPosition", v.raw) }
+    /** iOS `playerSourceMode`: how every video with a server transcode starts (player, mini player, Feeds, TV). */
+    private val _playerSourceMode = mutableStateOf(StreamSourceMode.from(Prefs.string(StreamSourceMode.KEY)))
+    var playerSourceMode: StreamSourceMode get() = _playerSourceMode.value; set(v) { _playerSourceMode.value = v; Prefs.setString(StreamSourceMode.KEY, v.raw) }
+    /** #28: anything but Original streams the server's conversion at that size. */
+    private val _streamQuality = mutableStateOf(StreamQuality.from(Prefs.string(StreamQuality.KEY)))
+    var streamQuality: StreamQuality get() = _streamQuality.value; set(v) { _streamQuality.value = v; Prefs.setString(StreamQuality.KEY, v.raw) }
     private val _holdSpeedFeeds = dbl("hold_speed_feeds", 2.0, holdSpeedOptions)
     var holdSpeedFeeds: Double get() = _holdSpeedFeeds.value; set(v) { _holdSpeedFeeds.value = v; Prefs.setFloat("hold_speed_feeds", v.toFloat()) }
     private val _downloadBatchSize = mutableStateOf(Prefs.int("download_batch_size", 50).let { if (it in downloadBatchSizeOptions) it else 50 })

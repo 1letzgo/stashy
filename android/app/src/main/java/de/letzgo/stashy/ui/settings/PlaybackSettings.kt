@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.Hd
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.SettingsInputAntenna
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.letzgo.stashy.data.FeedsSceneStartPosition
+import de.letzgo.stashy.data.StreamQuality
+import de.letzgo.stashy.data.StreamSourceMode
 import de.letzgo.stashy.data.SubtitleBackgroundChoice
 import de.letzgo.stashy.data.SubtitleFontFamily
 import de.letzgo.stashy.data.SubtitleFontSize
@@ -62,6 +66,12 @@ fun LazyListScope.playbackSections() {
         SettingsPickerRow(tr(R.string.hold_to_speed_up), TabManager.holdSpeedOptions, TabManager.holdSpeedPlayer, TabConfigLogic::holdSpeedLabel, SFS.forwardFill) { TabManager.holdSpeedPlayer = it }
         SettingsDivider()
         SettingsPickerRow(tr(R.string.count_as_played), TabManager.playCountThresholdOptions, TabManager.playCountPlayerSeconds, TabConfigLogic::playCountThresholdLabel, SFS.playCircle) { TabManager.playCountPlayerSeconds = it }
+    }
+    // Player, mini player and Feeds: the original file or the server's transcode, and its size (#28).
+    settingsSection(header = tr(R.string.playback_source), key = "stream", footer = tr(R.string.hint_streaming_quality)) {
+        SettingsPickerRow(tr(R.string.playback_source), StreamSourceMode.entries, TabManager.playerSourceMode, { it.label }, Icons.Outlined.SettingsInputAntenna) { TabManager.playerSourceMode = it }
+        SettingsDivider()
+        SettingsPickerRow(tr(R.string.streaming_quality), StreamQuality.entries, TabManager.streamQuality, { it.label }, Icons.Outlined.Hd) { TabManager.streamQuality = it }
     }
     // Feeds playback (Scenes / Markers rows).
     settingsSection(

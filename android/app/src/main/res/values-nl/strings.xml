@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s in pool</string>
   <string name="arg_wins">%1$s overwinningen</string>
   <string name="falling">dalend</string>
+  <string name="original">Origineel</string>
+  <string name="streaming_quality">Streamingkwaliteit</string>
+  <string name="hint_streaming_quality">Automatisch en Altijd directe stream spelen het originele bestand af. Kan het niet worden afgespeeld, dan zet de server het om. Elke andere kwaliteit dan Origineel wordt altijd door de server omgezet, wat data bespaart bij trage verbindingen.</string>
 </resources>

@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s в пуле</string>
   <string name="arg_wins">Побед: %1$s</string>
   <string name="falling">падает</string>
+  <string name="original">Оригинал</string>
+  <string name="streaming_quality">Качество трансляции</string>
+  <string name="hint_streaming_quality">В автоматическом режиме и при прямом потоке воспроизводится исходный файл. Если его нельзя воспроизвести, сервер преобразует его. Любое качество, кроме оригинала, всегда преобразует сервер, что экономит трафик при медленном соединении.</string>
 </resources>

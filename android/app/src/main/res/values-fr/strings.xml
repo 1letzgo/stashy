@@ -2331,4 +2331,7 @@
   <string name="arg_in_pool">%1$s en lice</string>
   <string name="arg_wins">%1$s victoires</string>
   <string name="falling">en baisse</string>
+  <string name="original">Original</string>
+  <string name="streaming_quality">Qualité de streaming</string>
+  <string name="hint_streaming_quality">Automatique et Toujours le flux direct lisent le fichier original. S’il ne peut pas être lu, le serveur le convertit. Toute qualité autre qu’Original est toujours convertie par le serveur, ce qui économise des données sur les connexions lentes.</string>
 </resources>
