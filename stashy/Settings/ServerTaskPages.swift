@@ -4,7 +4,8 @@
 //
 //  Settings › Server: the task entries of the overview (`ToolsServerView`) and one page per
 //  task. Scan, Generate and Auto Tag show their options grouped, each with a line of
-//  explanation, and start ONE job with everything ticked; Identify shows the server's saved
+//  explanation, and start ONE job with everything ticked, Scan and Generate on the whole library
+//  or on chosen folders (Generate also on one scene, from the scene page); Identify shows the server's saved
 //  setup and runs it; Maintenance holds Clean, Clean generated files, Optimize and Backup.
 //  Android: `ui/settings/ServerTaskPages.kt`.
 //
@@ -133,10 +134,17 @@ private struct ServerTaskStartBar: View {
 struct ServerTaskOptionsView: View {
     let kind: ServerTaskKind
     @ObservedObject var viewModel: StashDBViewModel
+    /// Set on the scene page: the task runs on this one scene. The remembered selection is only
+    /// read then, so a choice for one scene never becomes the one for the whole library.
+    var scene: (id: String, title: String)? = nil
 
     @ObservedObject private var appearance = AppearanceManager.shared
     @ObservedObject private var configManager = ServerConfigManager.shared
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.stashyDismiss) private var dismiss
+
+    /// The chosen folders; none = the whole library. Not remembered: each visit starts there.
+    @State private var folders: [String] = []
+    @State private var showFolderPicker = false
 
     @State private var selection: [String: Bool] = [:]
     /// What the server starts the task with; nil until asked (or when it could not be asked).
@@ -147,11 +155,31 @@ struct ServerTaskOptionsView: View {
     @State private var showAutoTagConfirmation = false
     @State private var errorMessage: String?
 
-    private var canStart: Bool { isLoaded && kind.canStart(selection) }
+    private var scope: ServerTaskScope {
+        if let scene { return .scene(id: scene.id, title: scene.title) }
+        return folders.isEmpty ? .library : .folders(folders)
+    }
+
+    private var canStart: Bool { isLoaded && kind.canStart(kind.selection(selection, in: scope)) }
+
+    /// What Start runs on, right above the button.
+    private var scopeNote: String? {
+        guard kind != .autoTag else { return nil }
+        switch scope {
+        case .library: return tr("hint_scope_whole_library")
+        case .scene, .files: return tr("hint_scope_this_scene")
+        case .folders(let folders):
+            return folders.count == 1
+                ? tr("hint_scope_folder_arg", folders[0])
+                : tr("hint_scope_arg_folders", folders.count)
+        }
+    }
 
     var body: some View {
         List {
-            ForEach(kind.groups) { group in
+            if kind != .autoTag { scopeSection }
+
+            ForEach(kind.groups(in: scope)) { group in
                 Section {
                     stashyScrollingSectionHeader(tr(group.titleKey))
                     ForEach(Array(group.options.enumerated()), id: \.element.id) { index, option in
@@ -164,17 +192,19 @@ struct ServerTaskOptionsView: View {
                 }
             }
 
-            Section {
-                Button {
-                    resetToServerDefaults()
-                } label: {
-                    Label(tr("action_reset_to_server_defaults"), systemImage: "arrow.uturn.backward")
-                        .foregroundColor(hasSavedSelection ? appearance.tintColor : .secondary)
+            if scene == nil {
+                Section {
+                    Button {
+                        resetToServerDefaults()
+                    } label: {
+                        Label(tr("action_reset_to_server_defaults"), systemImage: "arrow.uturn.backward")
+                            .foregroundColor(hasSavedSelection ? appearance.tintColor : .secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(!hasSavedSelection)
+                    .stashyGroupedSettingsRow()
+                    stashyScrollingSectionFooter(tr("hint_task_options_remembered"))
                 }
-                .buttonStyle(.borderless)
-                .disabled(!hasSavedSelection)
-                .stashyGroupedSettingsRow()
-                stashyScrollingSectionFooter(tr("hint_task_options_remembered"))
             }
         }
         .stashySettingsList()
@@ -187,7 +217,7 @@ struct ServerTaskOptionsView: View {
             ServerTaskStartBar(
                 canStart: canStart,
                 isStarting: isStarting,
-                note: isLoaded && !canStart ? tr("hint_turn_on_one_option_to_start") : nil
+                note: isLoaded && !canStart ? tr("hint_turn_on_one_option_to_start") : scopeNote
             ) {
                 if kind == .autoTag {
                     showAutoTagConfirmation = true
@@ -207,7 +237,82 @@ struct ServerTaskOptionsView: View {
         } message: {
             Text(errorMessage ?? "")
         }
+        .sheet(isPresented: $showFolderPicker) {
+            ServerFolderPickerSheet(selection: folders) { folders = $0 }
+        }
+        .onChange(of: configManager.activeConfig?.id) { _, _ in
+            // Folders of another server.
+            folders = []
+            showFolderPicker = false
+        }
         .task(id: configManager.activeConfig?.id) { await load() }
+    }
+
+    // MARK: Scope
+
+    @ViewBuilder
+    private var scopeSection: some View {
+        if let scene {
+            Section {
+                stashyScrollingSectionHeader(tr("scene"))
+                scopeLabel(scene.title, icon: "film")
+                    .stashyGroupedSettingsRow()
+            }
+        } else if kind == .generate && !StashServerCapabilities.supports031 {
+            Section {
+                stashyScrollingSectionHeader(tr("library"))
+                scopeLabel(tr("whole_library"), icon: "externaldrive")
+                    .stashyGroupedSettingsRow()
+                stashyScrollingSectionFooter(tr("hint_generate_folders_needs_031"))
+            }
+        } else {
+            Section {
+                let count = max(folders.count, 1) + 1
+                stashyScrollingSectionHeader(tr("library"))
+                if folders.isEmpty {
+                    scopeLabel(tr("whole_library"), icon: "externaldrive")
+                        .stashyGroupedBlockRow(index: 0, count: count)
+                } else {
+                    ForEach(Array(folders.enumerated()), id: \.element) { index, folder in
+                        HStack(spacing: DesignTokens.Spacing.xs) {
+                            scopeLabel(folder, icon: "folder.fill")
+                            Spacer(minLength: 0)
+                            Button {
+                                folders.removeAll { $0 == folder }
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(tr("action_remove_arg", folder))
+                        }
+                        .stashyGroupedBlockRow(index: index, count: count)
+                    }
+                }
+                Button {
+                    showFolderPicker = true
+                } label: {
+                    Label(tr("action_choose_folders"), systemImage: "folder.badge.plus")
+                        .foregroundColor(appearance.tintColor)
+                }
+                .buttonStyle(.borderless)
+                .stashyGroupedBlockRow(index: count - 1, count: count)
+                stashyScrollingSectionFooter(tr("hint_task_folders"))
+            }
+        }
+    }
+
+    private func scopeLabel(_ text: String, icon: String) -> some View {
+        Label {
+            Text(text)
+                .foregroundColor(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: icon)
+                .foregroundColor(appearance.tintColor)
+                .frame(width: 24, alignment: .center)
+        }
+        .padding(.vertical, 2)
     }
 
     /// The ticked Auto Tag targets, one per line, for the confirmation (a list, not a sentence
@@ -264,6 +369,7 @@ struct ServerTaskOptionsView: View {
 
     private func setOption(_ option: ServerTaskOption, isOn: Bool) {
         selection = kind.toggled(selection, key: option.key, isOn: isOn)
+        guard scene == nil else { return }
         ServerTaskOptionsStore.save(selection, for: kind)
         hasSavedSelection = true
     }
@@ -281,9 +387,10 @@ struct ServerTaskOptionsView: View {
     private func start() {
         guard canStart, !isStarting else { return }
         isStarting = true
-        let input = kind.input(for: selection)
+        let scope = scope
+        let input = kind.input(for: kind.selection(selection, in: scope))
         Task {
-            let result = await viewModel.runServerTask(kind.mutation, field: kind.mutation, input: input)
+            let result = await viewModel.startServerTask(kind, input: input, scope: scope)
             isStarting = false
             if result.ok {
                 ToastManager.shared.show(tr("hint_added_to_servers_job_queue"))
@@ -292,6 +399,161 @@ struct ServerTaskOptionsView: View {
             } else {
                 errorMessage = result.error ?? tr("hint_server_did_not_start_task")
             }
+        }
+    }
+}
+
+// MARK: - Folder picker
+
+/// Folders of the server's library for Scan and Generate: starts at the library folders, a tap on
+/// a row opens it, the circle selects it. A selected folder includes everything below it.
+struct ServerFolderPickerSheet: View {
+    @State var selection: [String]
+    let onDone: ([String]) -> Void
+
+    private enum LoadState {
+        case loading
+        case failed(String)
+        case loaded([String])
+    }
+
+    @ObservedObject private var appearance = AppearanceManager.shared
+    @Environment(\.dismiss) private var dismiss
+    /// The opened folders, outermost first; empty = the library folders.
+    @State private var trail: [String] = []
+    @State private var state: LoadState = .loading
+    @State private var attempt = 0
+
+    private struct LoadKey: Equatable {
+        let folder: String?
+        let attempt: Int
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let current = trail.last {
+                    Section {
+                        Button {
+                            trail.removeLast()
+                        } label: {
+                            Label {
+                                Text(current)
+                                    .foregroundColor(.primary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            } icon: {
+                                Image(systemName: "arrow.up")
+                                    .foregroundColor(appearance.tintColor)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(tr("back"))
+                        .accessibilityValue(current)
+                        .stashyGroupedSettingsRow()
+                    }
+                }
+                Section {
+                    switch state {
+                    case .loading:
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .stashyGroupedSettingsRow()
+                    case .failed(let message):
+                        VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+                            Text(tr("error_load_folders"))
+                            Text(message)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Button(tr("action_try_again")) { attempt += 1 }
+                                .buttonStyle(.borderless)
+                                .foregroundColor(appearance.tintColor)
+                        }
+                        .stashyGroupedSettingsRow()
+                    case .loaded(let folders) where folders.isEmpty:
+                        Text(trail.isEmpty ? tr("empty_library_folders") : tr("empty_sub_folders"))
+                            .foregroundColor(.secondary)
+                            .stashyGroupedSettingsRow()
+                    case .loaded(let folders):
+                        ForEach(Array(folders.enumerated()), id: \.element) { index, folder in
+                            row(folder)
+                                .stashyGroupedBlockRow(index: index, count: folders.count)
+                        }
+                    }
+                    stashyScrollingSectionFooter(
+                        selection.isEmpty ? tr("hint_task_folders") : tr("hint_scope_folders_selected_arg", selection.joined(separator: "\n"))
+                    )
+                }
+            }
+            .stashySettingsList()
+            .applyAppBackground()
+            .stashyModalSheetChrome(tr("action_choose_folders"), onBack: { dismiss() }) {
+                StashyChromeTrailingTextButton(title: tr("action_done")) {
+                    onDone(selection)
+                    dismiss()
+                }
+            }
+        }
+        .task(id: LoadKey(folder: trail.last, attempt: attempt)) { await load() }
+    }
+
+    private func row(_ folder: String) -> some View {
+        let isCovered = ServerTaskScope.isCovered(folder, by: selection)
+        let isSelected = isCovered || selection.contains(folder)
+        // Library folders with their whole path: two of them may share a name.
+        let title = trail.isEmpty ? folder : ServerPath(folder).name
+        return HStack(spacing: DesignTokens.Spacing.sm) {
+            Button {
+                HapticManager.light()
+                selection = ServerTaskScope.toggled(selection, folder: folder)
+            } label: {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundColor(isSelected ? appearance.tintColor : .secondary)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            // Runs along with the folder above it.
+            .disabled(isCovered)
+            .opacity(isCovered ? 0.5 : 1)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+
+            Button {
+                trail.append(folder)
+            } label: {
+                HStack {
+                    Text(title)
+                        .foregroundColor(.primary)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: DesignTokens.Spacing.xs)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundColor(.secondary)
+                }
+                .frame(minHeight: 32)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(tr("action_open_arg", title))
+        }
+    }
+
+    private func load() async {
+        state = .loading
+        do {
+            let folders: [String]
+            if let current = trail.last {
+                folders = try await ServerFolders.subFolders(of: current)
+            } else {
+                folders = try await ServerFolders.libraryFolders()
+            }
+            guard !Task.isCancelled else { return }
+            state = .loaded(folders)
+        } catch {
+            guard !Task.isCancelled else { return }
+            state = .failed(ServerFolders.message(for: error))
         }
     }
 }

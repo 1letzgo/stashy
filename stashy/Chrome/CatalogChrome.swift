@@ -19,6 +19,8 @@ struct CatalogChromeSlot {
     var accessibilityHint: String? = nil
     /// Glyph color instead of the default (the favorite heart is red).
     var tint: Color? = nil
+    /// Opens a menu instead of running `action` (detail top bars only).
+    var menuContent: AnyView? = nil
     var action: () -> Void
 }
 

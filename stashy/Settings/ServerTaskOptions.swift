@@ -113,6 +113,18 @@ enum ServerTaskKind: String, CaseIterable, Identifiable {
 
     var options: [ServerTaskOption] { groups.flatMap(\.options) }
 
+    /// The options that do something in `scope`: a scene has no images of its own.
+    func groups(in scope: ServerTaskScope) -> [ServerTaskOptionGroup] {
+        guard case .scene = scope else { return groups }
+        return groups.filter { $0.id != "images" }
+    }
+
+    /// `selection` without what `scope` has no use for.
+    func selection(_ selection: [String: Bool], in scope: ServerTaskScope) -> [String: Bool] {
+        let keys = Set(groups(in: scope).flatMap(\.options).map(\.key))
+        return selection.filter { keys.contains($0.key) }
+    }
+
     /// Used when the server has nothing saved for the task: the web UI's own first choice
     /// (`getDefaultScanOptions`, `getDefaultGenerateOptions` and the Auto Tag state in Stash's
     /// `LibraryTasks.tsx`).
@@ -183,6 +195,231 @@ struct ServerTaskOption: Identifiable {
 
     var id: String { key }
     var isAvailable: Bool { !needsStash031 || StashServerCapabilities.supports031 }
+}
+
+// MARK: - Scope
+
+/// A folder or file path as the server reports it, compared part by part: `/data/movies2` is not
+/// inside `/data/movies`. Swift compares Unicode canonically, like Stash's NFC / NFD check.
+struct ServerPath: Equatable {
+    let raw: String
+    private let isAbsolute: Bool
+    private let isWindows: Bool
+    private let parts: [String]
+
+    init(_ raw: String) {
+        self.raw = raw
+        let scalars = Array(raw.unicodeScalars.prefix(2))
+        // `C:\…` or `\\server\…`. On Linux and macOS a backslash is a legal part of a name.
+        isWindows = raw.hasPrefix("\\\\")
+            || (scalars.count == 2 && scalars[1] == ":" && scalars[0].properties.isAlphabetic && scalars[0].isASCII)
+        let windows = isWindows
+        isAbsolute = windows || raw.hasPrefix("/")
+        parts = raw
+            .split(whereSeparator: { $0 == "/" || (windows && $0 == "\\") })
+            .map(String.init)
+            .filter { $0 != "." }
+    }
+
+    /// Last part, the whole path for a root.
+    var name: String { parts.last ?? raw }
+
+    /// `self` is `folder` or lies inside it.
+    func isInside(_ folder: ServerPath) -> Bool {
+        guard isUsable, folder.isUsable, isWindows == folder.isWindows,
+              parts.count >= folder.parts.count else { return false }
+        return zip(folder.parts, parts).allSatisfy { a, b in
+            // Windows ignores the case of a path.
+            isWindows ? a.lowercased() == b.lowercased() : a == b
+        }
+    }
+
+    private var isUsable: Bool { isAbsolute && !parts.contains("..") }
+}
+
+/// What Scan and Generate run on. A chosen scope never turns into the whole library: Stash reads
+/// empty `paths` / `sceneIDs` as "everything", and Generate drops folders outside the library and
+/// then runs on everything too. So `input(adding:)` checks first and throws instead of sending.
+enum ServerTaskScope: Equatable {
+    case library
+    case folders([String])
+    /// One scene: Generate goes by its id, Scan by the paths of its files.
+    case scene(id: String, title: String)
+    case files([String])
+
+    enum Failure: Error, Equatable {
+        case emptySelection
+        case sceneHasNoFile
+        case needsStash031
+        case outsideLibrary([String])
+        /// The scope does not fit the task (nothing in the app asks for that).
+        case unsupported
+    }
+
+    /// Whether the library folders have to be known before the start.
+    var needsLibraryFolders: Bool {
+        switch self {
+        case .library, .scene: return false
+        case .folders, .files: return true
+        }
+    }
+
+    /// `base` with this scope. `libraryFolders` are the server's, read right before the start.
+    func input(
+        adding base: [String: Any], to kind: ServerTaskKind, libraryFolders: [String], supports031: Bool
+    ) throws -> [String: Any] {
+        var input = base
+        switch self {
+        case .library:
+            break
+        case .scene(let id, _):
+            guard kind == .generate else { throw Failure.unsupported }
+            guard !id.trimmingCharacters(in: .whitespaces).isEmpty else { throw Failure.emptySelection }
+            input["sceneIDs"] = [id]
+        case .folders(let folders):
+            guard kind != .autoTag else { throw Failure.unsupported }
+            // `GenerateMetadataInput.paths` came with 0.31; `ScanMetadataInput.paths` is older
+            // than every supported server.
+            guard kind == .scan || supports031 else { throw Failure.needsStash031 }
+            guard !folders.isEmpty else { throw Failure.emptySelection }
+            input["paths"] = try Self.checked(folders, libraryFolders: libraryFolders)
+        case .files(let files):
+            // Generate would take a file path for a folder and find nothing.
+            guard kind == .scan else { throw Failure.unsupported }
+            guard !files.isEmpty else { throw Failure.sceneHasNoFile }
+            input["paths"] = try Self.checked(files, libraryFolders: libraryFolders)
+        }
+        return input
+    }
+
+    private static func checked(_ paths: [String], libraryFolders: [String]) throws -> [String] {
+        let roots = libraryFolders.map(ServerPath.init)
+        let outside = paths.filter { path in
+            let path = ServerPath(path)
+            return !roots.contains { path.isInside($0) }
+        }
+        guard outside.isEmpty else { throw Failure.outsideLibrary(outside) }
+        return paths
+    }
+
+    /// The selection after a tap on `folder`: a folder replaces the chosen ones inside it.
+    static func toggled(_ folders: [String], folder: String) -> [String] {
+        if folders.contains(folder) { return folders.filter { $0 != folder } }
+        let added = ServerPath(folder)
+        return folders.filter { !ServerPath($0).isInside(added) } + [folder]
+    }
+
+    /// `folder` runs along because a folder above it is chosen.
+    static func isCovered(_ folder: String, by folders: [String]) -> Bool {
+        let path = ServerPath(folder)
+        return folders.contains { $0 != folder && path.isInside(ServerPath($0)) }
+    }
+}
+
+// MARK: - Scope: server
+
+/// The server's folders, read through queries every supported server knows.
+enum ServerFolders {
+    struct Failure: Error { let message: String }
+
+    static func libraryFolders() async throws -> [String] {
+        let data = try await object("libraryFolders", variables: [:])
+        guard let general = (data["configuration"] as? [String: Any])?["general"] as? [String: Any],
+              let stashes = general["stashes"] as? [[String: Any]]
+        else { throw Failure(message: tr("unreadable_server_response")) }
+        return stashes.compactMap { $0["path"] as? String }.filter { !$0.isEmpty }
+    }
+
+    static func subFolders(of folder: String) async throws -> [String] {
+        let data = try await object("directory", variables: ["path": folder])
+        guard let directory = data["directory"] as? [String: Any] else {
+            throw Failure(message: tr("unreadable_server_response"))
+        }
+        let parent = ServerPath(folder)
+        // An unreadable folder is answered with its parent's folders.
+        return (directory["directories"] as? [String] ?? []).filter {
+            let path = ServerPath($0)
+            return path.isInside(parent) && !parent.isInside(path)
+        }
+    }
+
+    /// The paths of a scene's files, as the server has them now.
+    static func filePaths(sceneID: String) async throws -> [String] {
+        let data = try await object("findSceneFilePaths", variables: ["id": sceneID])
+        let files = (data["findScene"] as? [String: Any])?["files"] as? [[String: Any]] ?? []
+        return files.compactMap { $0["path"] as? String }.filter { !$0.isEmpty }
+    }
+
+    private static func object(_ queryName: String, variables: [String: Any]) async throws -> [String: Any] {
+        let query = GraphQLQueries.loadQuery(named: queryName)
+        let raw = try await GraphQLClient.shared.executeRaw(query: query, variables: variables)
+        guard let json = try? JSONSerialization.jsonObject(with: raw) as? [String: Any] else {
+            throw Failure(message: tr("unreadable_server_response"))
+        }
+        if let errors = json["errors"] as? [[String: Any]], !errors.isEmpty {
+            let message = errors.compactMap { $0["message"] as? String }.joined(separator: "\n")
+            throw Failure(message: message.isEmpty ? tr("unreadable_server_response") : message)
+        }
+        guard let data = json["data"] as? [String: Any] else {
+            throw Failure(message: tr("unreadable_server_response"))
+        }
+        return data
+    }
+
+    static func message(for error: Error) -> String {
+        (error as? Failure)?.message ?? error.localizedDescription
+    }
+}
+
+extension StashDBViewModel {
+    /// Starts Scan, Generate or Auto Tag on `scope`. Everything that keeps the scope from being
+    /// sent as chosen ends here with a message, and nothing is started.
+    @MainActor
+    func startServerTask(_ kind: ServerTaskKind, input base: [String: Any], scope: ServerTaskScope) async -> ServerTaskResult {
+        let serverID = ServerConfigManager.shared.activeConfig?.id
+        let input: [String: Any]
+        do {
+            let folders = scope.needsLibraryFolders ? try await ServerFolders.libraryFolders() : []
+            // The choice belongs to the server it was made on.
+            guard ServerConfigManager.shared.activeConfig?.id == serverID else {
+                return ServerTaskResult(ok: false, value: nil, error: tr("hint_server_did_not_start_task"))
+            }
+            input = try scope.input(
+                adding: base, to: kind, libraryFolders: folders, supports031: StashServerCapabilities.supports031
+            )
+        } catch let failure as ServerTaskScope.Failure {
+            return ServerTaskResult(ok: false, value: nil, error: failure.message)
+        } catch {
+            return ServerTaskResult(
+                ok: false, value: nil, error: tr("error_check_library_folders_arg", ServerFolders.message(for: error))
+            )
+        }
+        return await runServerTask(kind.mutation, field: kind.mutation, input: input)
+    }
+
+    /// Reads a scene's files again, also when they have not changed (Stash's own scene Rescan).
+    @MainActor
+    func rescanScene(id: String) async -> ServerTaskResult {
+        let files: [String]
+        do {
+            files = try await ServerFolders.filePaths(sceneID: id)
+        } catch {
+            return ServerTaskResult(ok: false, value: nil, error: ServerFolders.message(for: error))
+        }
+        return await startServerTask(.scan, input: ["rescan": true], scope: .files(files))
+    }
+}
+
+extension ServerTaskScope.Failure {
+    var message: String {
+        switch self {
+        case .emptySelection: return tr("error_no_folder_selected")
+        case .sceneHasNoFile: return tr("error_scene_has_no_file")
+        case .needsStash031: return tr("hint_generate_folders_needs_031")
+        case .outsideLibrary(let paths): return tr("error_folders_outside_library_arg", paths.joined(separator: "\n"))
+        case .unsupported: return tr("hint_server_did_not_start_task")
+        }
+    }
 }
 
 // MARK: - Server defaults and the remembered selection

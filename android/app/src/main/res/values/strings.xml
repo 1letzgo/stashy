@@ -2319,4 +2319,20 @@
     <string name="playback_source_direct">Always Direct Stream</string>
     <string name="playback_source_hls">Always HLS</string>
     <string name="hint_playback_source">Automatic plays the original file, but starts fragmented MP4 files on the HLS transcode of the server. If a video cannot be played, HLS is tried first, then the MP4 transcode.</string>
+    <string name="action_choose_folders">Choose Folders</string>
+    <string name="empty_library_folders">This server has no library folders</string>
+    <string name="empty_sub_folders">No sub-folders</string>
+    <string name="error_check_library_folders_arg">Couldn\'t check the server\'s library folders, so nothing was started: %1$s</string>
+    <string name="error_folders_outside_library_arg">Not in the server\'s library, so nothing was started:\n%1$s</string>
+    <string name="error_load_folders">Couldn\'t load folders</string>
+    <string name="error_no_folder_selected">Nothing is selected, so nothing was started.</string>
+    <string name="error_scene_has_no_file">The server has no file for this scene, so nothing was started.</string>
+    <string name="hint_generate_folders_needs_031">Generating for chosen folders needs Stash 0.31 or newer.</string>
+    <string name="hint_scope_arg_folders">Runs only on the %1$s chosen folders</string>
+    <string name="hint_scope_folder_arg">Runs only on %1$s</string>
+    <string name="hint_scope_folders_selected_arg">Runs only on:\n%1$s</string>
+    <string name="hint_scope_this_scene">Runs only on this scene</string>
+    <string name="hint_scope_whole_library">Runs on the whole library</string>
+    <string name="hint_task_folders">Without a chosen folder the task runs on the whole library. A folder includes its sub-folders.</string>
+    <string name="whole_library">Whole library</string>
 </resources>
