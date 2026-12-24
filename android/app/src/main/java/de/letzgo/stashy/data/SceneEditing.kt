@@ -235,10 +235,13 @@ object SceneEditing {
         if (fileIds.isNotEmpty()) GraphQL.data(SceneQueries.deleteFiles, vars("ids" to fileIds))
     }
 
-    /** iOS: `triggerGenerateReturningJobId` — only the enabled flags plus the scope. */
+    /** iOS: `triggerGenerateReturningJobId` — only the enabled flags plus the scope.
+     *  Stash reads an empty `sceneIDs` as the whole library, so no scene starts nothing. */
     suspend fun generate(flags: Map<String, Boolean>, sceneIds: List<String>): String? {
+        val ids = sceneIds.filter { it.isNotBlank() }
+        if (ids.isEmpty()) throw ServerTaskScope.Failure.EmptySelection()
         val input = flags.filterValues { it }.toMutableMap<String, Any?>()
-        if (sceneIds.isNotEmpty()) input["sceneIDs"] = sceneIds
+        input["sceneIDs"] = ids
         return GraphQL.named("metadataGenerate", vars("input" to input))["metadataGenerate"].stringOrNull
     }
 

@@ -97,4 +97,7 @@ object SFS {
     val creditcard = Icons.Outlined.CreditCard
     val photoOnRectangleAngled = Icons.Outlined.PhotoLibrary
     val label = Icons.AutoMirrored.Outlined.Label
+    val folderFill = Icons.Filled.Folder
+    val folderBadgePlus = Icons.Outlined.CreateNewFolder
+    val externaldrive = Icons.Outlined.Storage
 }

@@ -76,7 +76,7 @@ The debug build then starts connected (`ServerConfigManager.seedDebugServer`).
 | `data/Prefs.kt` (`Secrets`, `SecretStorePolicy`, `LockMarkers`) | Keychain. API keys, passcode, TV PIN and licence key; if the Keystore cannot be read nothing is written as plain text, and a set PIN keeps the app locked ("Reset stashy" deletes the local data). Device backup carries only app settings (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`) |
 | `data/DashboardRepository.kt` | dashboard/search/server-task fetches of `StashDBViewModel`, `SavedFiltersCache` |
 | `ui/settings/`, `ui/setup/`, `ui/search/` | `Settings/`, `ToolsServerView`, `PasscodeEntryView`, setup wizard, `UniversalSearchView` |
-| `ui/settings/ServerTasks.kt`, `ui/settings/ServerTaskPages.kt`, `data/ServerTaskOptions.kt` | `ToolsServerView` (Settings › Server overview), `Settings/ServerTaskPages.swift`, `Settings/ServerTaskOptions.swift` |
+| `ui/settings/ServerTasks.kt`, `ui/settings/ServerTaskPages.kt`, `data/ServerTaskOptions.kt` | `ToolsServerView` (Settings › Server overview), `Settings/ServerTaskPages.swift` (folder page: `ServerFolderPickerSheet`), `Settings/ServerTaskOptions.swift` (`ServerTaskScope`: whole library, folders, one scene) |
 | `tv/` | `stashyTV` |
 
 ## Android TV (`tv/`)

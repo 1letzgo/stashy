@@ -204,9 +204,41 @@ object ServerTasksRepository {
         TaskResult(false, e.message)
     }
 
-    /** One job with the chosen options (Scan / Generate / Auto Tag pages, the server row's Scan). */
-    suspend fun start(kind: ServerTaskKind, selection: Map<String, Boolean>): TaskResult =
-        runTask(kind.mutation, kind.input(selection))
+    /**
+     * iOS `startServerTask`: one job with the chosen options on [scope] (Scan / Generate / Auto
+     * Tag pages). [serverId] is the server the choice was made on. Everything that keeps the
+     * scope from being sent as chosen ends here with a message, and nothing is started.
+     */
+    suspend fun start(kind: ServerTaskKind, selection: Map<String, Boolean>, scope: ServerTaskScope, serverId: String?): TaskResult =
+        startWith(kind, kind.input(kind.selection(selection, scope)), scope, serverId)
+
+    private suspend fun startWith(kind: ServerTaskKind, base: Map<String, Any>, scope: ServerTaskScope, serverId: String?): TaskResult {
+        val input = try {
+            val folders = if (scope.needsLibraryFolders) ServerFolders.libraryFolders() else emptyList()
+            if (ServerConfigManager.activeConfig?.id != serverId) return TaskResult(false, tr(R.string.hint_server_did_not_start_task))
+            scope.addTo(base, kind, folders, ServerCapabilities.supports031)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: ServerTaskScope.Failure) {
+            return TaskResult(false, e.text)
+        } catch (e: Exception) {
+            return TaskResult(false, tr(R.string.error_check_library_folders_arg, ServerFolders.message(e)))
+        }
+        return runTask(kind.mutation, input)
+    }
+
+    /** iOS `rescanScene`: reads a scene's files again, also when they have not changed (Stash's own scene Rescan). */
+    suspend fun rescanScene(sceneId: String): TaskResult {
+        val serverId = ServerConfigManager.activeConfig?.id
+        val files = try {
+            ServerFolders.filePaths(sceneId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return TaskResult(false, ServerFolders.message(e))
+        }
+        return startWith(ServerTaskKind.Scan, mapOf("rescan" to true), ServerTaskScope.Files(files), serverId)
+    }
 
     /** Removes database entries whose files are gone. [dryRun] only logs what it would remove. */
     suspend fun clean(dryRun: Boolean) = runTask("metadataClean", mapOf("dryRun" to dryRun))

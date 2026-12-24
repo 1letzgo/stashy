@@ -23,6 +23,7 @@ import de.letzgo.stashy.data.SceneStamps
 import de.letzgo.stashy.data.SceneStart
 import de.letzgo.stashy.data.ScenesRepository
 import de.letzgo.stashy.data.ServerConfigManager
+import de.letzgo.stashy.data.ServerTasksRepository
 import de.letzgo.stashy.data.VideoCaption
 import de.letzgo.stashy.ui.player.MiniPlayerRules
 import de.letzgo.stashy.ui.player.MiniPlayerStore
@@ -160,6 +161,8 @@ class SceneDetailModel(
 
     var isDeleting by mutableStateOf(false); private set
     var isIdentifying by mutableStateOf(false); private set
+    var isStartingRescan by mutableStateOf(false); private set
+    var rescanError by mutableStateOf<String?>(null)
 
     /** Count-as-played: real watch time of this page, not the playhead (a resume is not watching). */
     private val playCredit = PlayCountCredit(0.0)
@@ -651,6 +654,18 @@ class SceneDetailModel(
                 scene.hasStashID -> SceneToast.show(tr(R.string.scene_identified), PlayerIcons.checkCircle, SceneToast.Style.Success)
                 else -> SceneToast.show(tr(R.string.action_identify_finished_no_match), null, SceneToast.Style.Info)
             }
+        }
+    }
+
+    /** iOS: `startRescan` — reads this scene's files again on the server. */
+    fun rescan() {
+        if (isStartingRescan) return
+        isStartingRescan = true
+        scope.launch {
+            val result = ServerTasksRepository.rescanScene(scene.id)
+            isStartingRescan = false
+            if (result.ok) SceneToast.show(tr(R.string.hint_added_to_servers_job_queue), PlayerIcons.checkCircle, SceneToast.Style.Success)
+            else rescanError = result.error ?: tr(R.string.hint_server_did_not_start_task)
         }
     }
 

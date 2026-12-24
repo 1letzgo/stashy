@@ -55,7 +55,11 @@ import de.letzgo.stashy.data.SceneDetailLayout
 import de.letzgo.stashy.data.SceneDetailLayoutLogic
 import de.letzgo.stashy.ui.Appearance
 import de.letzgo.stashy.ui.NativeTopBar
+import de.letzgo.stashy.data.ServerTaskKind
+import de.letzgo.stashy.data.ServerTaskScope
 import de.letzgo.stashy.ui.OverflowItem
+import de.letzgo.stashy.ui.settings.ServerTaskOptionsScreen
+import de.letzgo.stashy.ui.settings.SimpleAlert
 import de.letzgo.stashy.ui.NativeConfirmDialog
 import de.letzgo.stashy.ui.TopBarAction
 import de.letzgo.stashy.ui.TopBarOverflowMenu
@@ -365,13 +369,15 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
         tr(R.string.confirm_really_delete_scene_and_files), tr(R.string.hint_scene_arg_and_all_associated, scene.displayTitle),
         onDismiss = { model.showDeleteConfirmation = false }, confirmLabel = tr(R.string.action_delete), destructive = true,
     ) { model.showDeleteConfirmation = false; model.deleteSceneWithFiles { Nav.pop() } }
+    model.rescanError?.let { SimpleAlert(tr(R.string.rescan), it) { model.rescanError = null } }
 }
 
 /**
  * iOS: `sceneDetailNavBar` (`StashyDetailTopBar(trailingSlots: sceneActionSlots)`: Back ·
  * Identify · download state · Delete) as a native Material top app bar: back arrow · scene title ·
  * Identify (no StashID yet; spinner while running) · download state · "⋮" overflow with
- * Edit title & details (only in edit mode) and Delete (confirmation).
+ * Edit title & details (only in edit mode), Rescan, Generate (options page for this scene) and
+ * Delete (confirmation).
  */
 @Composable
 private fun SceneDetailNavBar(model: SceneDetailModel, openedFromMiniPlayer: Boolean, onEditTitle: () -> Unit) {
@@ -402,8 +408,12 @@ private fun SceneDetailNavBar(model: SceneDetailModel, openedFromMiniPlayer: Boo
         // Delete sits in the overflow like everywhere else (opens the confirmation), unless
         // Settings › Design › Editing hides it.
         val showsDelete = de.letzgo.stashy.data.DeleteActions.isShown
-        if (Appearance.isEditModeEnabled || showsDelete) TopBarOverflowMenu { dismiss ->
+        TopBarOverflowMenu { dismiss ->
             if (Appearance.isEditModeEnabled) OverflowItem(tr(R.string.action_edit_title_and_details), de.letzgo.stashy.ui.SF.pencil, dismiss, onClick = onEditTitle)
+            OverflowItem(tr(R.string.rescan), de.letzgo.stashy.ui.SF.arrowClockwise, dismiss, enabled = !model.isStartingRescan) { model.rescan() }
+            OverflowItem(tr(R.string.action_generate), de.letzgo.stashy.ui.SF.wand, dismiss) {
+                Nav.push(ServerTaskOptionsScreen(ServerTaskKind.Generate, ServerTaskScope.OneScene(model.scene.id, model.scene.displayTitle)))
+            }
             if (showsDelete) OverflowItem(tr(R.string.action_delete_scene), PlayerIcons.trash, dismiss, color = StashyColors.systemRed) { model.showDeleteConfirmation = true }
         }
     }

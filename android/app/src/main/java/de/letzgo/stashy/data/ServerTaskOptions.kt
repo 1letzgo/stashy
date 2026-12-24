@@ -15,7 +15,8 @@ import kotlinx.serialization.json.jsonObject
 
 /**
  * iOS: `ServerTaskOptions.swift` — which options Scan, Generate and Auto Tag offer, the server's
- * task defaults, the selection remembered per server, and the one input each Start sends.
+ * task defaults, the selection remembered per server, the one input each Start sends, and what
+ * Scan and Generate run on ([ServerTaskScope]).
  * Identify runs the server's saved setup and has no options of its own.
  */
 enum class ServerTaskKind(val raw: String, val mutation: String, @StringRes private val titleRes: Int) {
@@ -90,6 +91,16 @@ enum class ServerTaskKind(val raw: String, val mutation: String, @StringRes priv
 
     val options: List<ServerTaskOption> get() = groups.flatMap { it.options }
 
+    /** The options that do something in [scope]: a scene has no images of its own. */
+    fun groups(scope: ServerTaskScope): List<ServerTaskOptionGroup> =
+        if (scope is ServerTaskScope.OneScene) groups.filter { it.id != "images" } else groups
+
+    /** [selection] without what [scope] has no use for. */
+    fun selection(selection: Map<String, Boolean>, scope: ServerTaskScope): Map<String, Boolean> {
+        val keys = groups(scope).flatMap { it.options }.map { it.key }.toSet()
+        return selection.filterKeys { it in keys }
+    }
+
     /** Used when the server has nothing saved for the task: the web UI's own first choice
      *  (`getDefaultScanOptions`, `getDefaultGenerateOptions` and the Auto Tag state in Stash's
      *  `LibraryTasks.tsx`). */
@@ -140,6 +151,146 @@ data class ServerTaskOption(
 ) {
     val isAvailable: Boolean get() = !needsStash031 || ServerCapabilities.supports031
 }
+
+// region Scope
+
+/**
+ * iOS `ServerPath`: a folder or file path as the server reports it, compared part by part:
+ * `/data/movies2` is not inside `/data/movies`. Unicode is compared canonically (NFC), like
+ * Stash's own NFC / NFD check; [raw] is what gets sent.
+ */
+class ServerPath(val raw: String) {
+    /** `C:\…` or `\\server\…`. On Linux and macOS a backslash is a legal part of a name. */
+    private val isWindows = raw.startsWith("\\\\") || (raw.length >= 2 && raw[1] == ':' && (raw[0] in 'a'..'z' || raw[0] in 'A'..'Z'))
+    private val isAbsolute = isWindows || raw.startsWith("/")
+    private val parts: List<String> = raw.split(*if (isWindows) charArrayOf('/', '\\') else charArrayOf('/')).filter { it.isNotEmpty() && it != "." }
+    private val compared = parts.map { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFC) }
+    private val isUsable = isAbsolute && ".." !in parts
+
+    /** Last part, the whole path for a root. */
+    val name: String get() = parts.lastOrNull() ?: raw
+
+    /** This path is [folder] or lies inside it. */
+    fun isInside(folder: ServerPath): Boolean {
+        if (!isUsable || !folder.isUsable || isWindows != folder.isWindows || compared.size < folder.compared.size) return false
+        // Windows ignores the case of a path.
+        return folder.compared.indices.all { compared[it].equals(folder.compared[it], ignoreCase = isWindows) }
+    }
+}
+
+/**
+ * iOS `ServerTaskScope`: what Scan and Generate run on. A chosen scope never turns into the whole
+ * library: Stash reads empty `paths` / `sceneIDs` as "everything", and Generate drops folders
+ * outside the library and then runs on everything too. So [addTo] checks first and throws
+ * instead of sending.
+ */
+sealed interface ServerTaskScope {
+    data object Library : ServerTaskScope
+    data class Folders(val folders: List<String>) : ServerTaskScope
+    /** One scene for Generate, which goes by its id. */
+    data class OneScene(val id: String, val title: String) : ServerTaskScope
+    /** One scene for Scan, which goes by the paths of its files. */
+    data class Files(val files: List<String>) : ServerTaskScope
+
+    sealed class Failure : Exception() {
+        class EmptySelection : Failure()
+        class SceneHasNoFile : Failure()
+        class NeedsStash031 : Failure()
+        class OutsideLibrary(val paths: List<String>) : Failure()
+        /** The scope does not fit the task (nothing in the app asks for that). */
+        class Unsupported : Failure()
+
+        val text: String
+            get() = when (this) {
+                is EmptySelection -> tr(R.string.error_no_folder_selected)
+                is SceneHasNoFile -> tr(R.string.error_scene_has_no_file)
+                is NeedsStash031 -> tr(R.string.hint_generate_folders_needs_031)
+                is OutsideLibrary -> tr(R.string.error_folders_outside_library_arg, paths.joinToString("\n"))
+                is Unsupported -> tr(R.string.hint_server_did_not_start_task)
+            }
+    }
+
+    /** Whether the library folders have to be known before the start. */
+    val needsLibraryFolders: Boolean get() = this is Folders || this is Files
+
+    /** [base] with this scope. [libraryFolders] are the server's, read right before the start. */
+    fun addTo(base: Map<String, Any>, kind: ServerTaskKind, libraryFolders: List<String>, supports031: Boolean): Map<String, Any> = when (this) {
+        Library -> base
+        is OneScene -> {
+            if (kind != ServerTaskKind.Generate) throw Failure.Unsupported()
+            if (id.isBlank()) throw Failure.EmptySelection()
+            base + ("sceneIDs" to listOf(id))
+        }
+        is Folders -> {
+            if (kind == ServerTaskKind.AutoTag) throw Failure.Unsupported()
+            // `GenerateMetadataInput.paths` came with 0.31; `ScanMetadataInput.paths` is older than
+            // every supported server.
+            if (kind == ServerTaskKind.Generate && !supports031) throw Failure.NeedsStash031()
+            if (folders.isEmpty()) throw Failure.EmptySelection()
+            base + ("paths" to checked(folders, libraryFolders))
+        }
+        is Files -> {
+            // Generate would take a file path for a folder and find nothing.
+            if (kind != ServerTaskKind.Scan) throw Failure.Unsupported()
+            if (files.isEmpty()) throw Failure.SceneHasNoFile()
+            base + ("paths" to checked(files, libraryFolders))
+        }
+    }
+
+    companion object {
+        private fun checked(paths: List<String>, libraryFolders: List<String>): List<String> {
+            val roots = libraryFolders.map(::ServerPath)
+            val outside = paths.filter { raw -> ServerPath(raw).let { path -> roots.none { path.isInside(it) } } }
+            if (outside.isNotEmpty()) throw Failure.OutsideLibrary(outside)
+            return paths
+        }
+
+        /** The selection after a tap on [folder]: a folder replaces the chosen ones inside it. */
+        fun toggled(folders: List<String>, folder: String): List<String> {
+            if (folder in folders) return folders - folder
+            val added = ServerPath(folder)
+            return folders.filterNot { ServerPath(it).isInside(added) } + folder
+        }
+
+        /** [folder] runs along because a folder above it is chosen. */
+        fun isCovered(folder: String, folders: List<String>): Boolean {
+            val path = ServerPath(folder)
+            return folders.any { it != folder && path.isInside(ServerPath(it)) }
+        }
+    }
+}
+
+/** iOS `ServerFolders`: the server's folders, read through queries every supported server knows. */
+object ServerFolders {
+    private fun unreadable() = GraphQLError.Query(tr(R.string.unreadable_server_response))
+
+    suspend fun libraryFolders(): List<String> {
+        val stashes = GraphQL.named("libraryFolders")["configuration"].obj?.get("general").obj?.get("stashes").arr ?: throw unreadable()
+        return stashes.mapNotNull { it.obj?.get("path").stringOrNull }.filter { it.isNotEmpty() }
+    }
+
+    suspend fun subFolders(folder: String): List<String> {
+        val directory = GraphQL.named("directory", vars("path" to folder))["directory"].obj ?: throw unreadable()
+        return inside(folder, directory["directories"].arr.orEmpty().mapNotNull { it.stringOrNull })
+    }
+
+    /** An unreadable folder is answered with its parent's folders: keep only what lies inside. */
+    fun inside(folder: String, answer: List<String>): List<String> {
+        val parent = ServerPath(folder)
+        return answer.filter { raw -> ServerPath(raw).let { it.isInside(parent) && !parent.isInside(it) } }
+    }
+
+    /** The paths of a scene's files, as the server has them now. */
+    suspend fun filePaths(sceneId: String): List<String> =
+        GraphQL.named("findSceneFilePaths", vars("id" to sceneId))["findScene"].obj?.get("files").arr.orEmpty()
+            .mapNotNull { it.obj?.get("path").stringOrNull }.filter { it.isNotEmpty() }
+
+    /** The server's own text when it sent one. */
+    fun message(e: Exception): String =
+        (e as? GraphQLError.Query)?.serverMessages?.joinToString("\n")?.ifEmpty { null } ?: e.message ?: tr(R.string.unreadable_server_response)
+}
+
+// endregion
 
 /** iOS `ServerTaskOptionsStore`. */
 object ServerTaskOptionsStore {
