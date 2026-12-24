@@ -814,8 +814,9 @@ final class TVFeedSession: ObservableObject {
         // Rows with a start position (markers, scenes with a Feeds start) loop back to it
         // themselves; the engine's own loop would restart at 0.
         engine.loopsAtEnd = item.segment == nil && start <= 0 && !TabManager.shared.reelsContinuousPlay
-        // Keep the outgoing picture (and the route) until the new item replaces it.
-        if engine.hasPresentedFrame { engine.prepareForItemReplacement() }
+        // No `prepareForItemReplacement()` here: it keeps the outgoing item on the shared layer, and
+        // with another aspect ratio its picture can stay visible beside the new one. The load takes
+        // the old item off first; the poster covers the gap.
 
         Task { @MainActor [weak self] in
             await engine.load(url: url, startAt: start > 0.05 ? start : nil, autoplay: true) { options in
