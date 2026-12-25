@@ -632,6 +632,100 @@ class ImageCache {
     }
 }
 
+// MARK: - Thumbnail download order
+
+/// How urgent a picture is for the person looking at the screen.
+enum ImageLoadPriority: Int {
+    /// A small extra next to the main picture (the thumb strip under a set).
+    case companion = 1
+    /// The picture itself.
+    case main = 2
+}
+
+/// Decides which image thumbnail is requested next. Stash makes them on request (up to a second
+/// each on a large library), so with plain first-come-first-served the card on screen waited
+/// behind the thumb strips of other sets and everything already scrolled past.
+/// - What is on screen goes first, prefetches and scrolled-past cards only use spare slots.
+/// - Of those, the newest are loaded first and only `backgroundLimit` are kept; the rest is
+///   dropped (`CancellationError`) and asked for again when its card comes back.
+@MainActor
+final class ThumbnailDownloadQueue {
+    static let shared = ThumbnailDownloadQueue()
+
+    /// Requests at the same time, by rank (off screen, companion, main): the less urgent ones
+    /// leave slots free, so a card that scrolls in never finds all of them busy.
+    private static let maxRunning = [4, 5, 6]
+    private static let backgroundLimit = 12
+
+    private struct Waiter {
+        let url: URL
+        let continuation: CheckedContinuation<Void, Error>
+    }
+
+    private var waiting: [Waiter] = []
+    private var running = 0
+    private var startScheduled = false
+    /// Who has the picture on screen right now, by URL.
+    private var viewers: [URL: [ObjectIdentifier: ImageLoadPriority]] = [:]
+
+    /// Only `/image/<id>/thumbnail`: covers and portraits are stored files and answer at once.
+    static func handles(_ url: URL) -> Bool {
+        let parts = url.path.split(separator: "/")
+        return parts.count >= 3 && parts.last == "thumbnail" && parts[parts.count - 3] == "image"
+    }
+
+    /// Returns when the request may start; every return needs one `release()`.
+    func acquire(_ url: URL) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            waiting.append(Waiter(url: url, continuation: continuation))
+            scheduleStart()
+        }
+    }
+
+    /// A moment later: a new card asks for its thumb strip and its picture in any order and
+    /// reports being on screen last, so starting at once would let the strip go first.
+    private func scheduleStart() {
+        guard !startScheduled else { return }
+        startScheduled = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(30))
+            startScheduled = false
+            startNext()
+        }
+    }
+
+    func release() {
+        running -= 1
+        startNext()
+    }
+
+    func setViewer(_ viewer: ObjectIdentifier, of url: URL, priority: ImageLoadPriority?) {
+        viewers[url, default: [:]][viewer] = priority
+        if viewers[url]?.isEmpty == true { viewers[url] = nil }
+        if !waiting.isEmpty { scheduleStart() }
+    }
+
+    private func rank(_ url: URL) -> Int {
+        viewers[url]?.values.map(\.rawValue).max() ?? 0
+    }
+
+    private func startNext() {
+        while !waiting.isEmpty {
+            let ranks = waiting.map { rank($0.url) }
+            let best = ranks.max() ?? 0
+            guard running < Self.maxRunning[best] else { break }
+            // On screen: top to bottom as asked. Off screen: the newest is the nearest.
+            guard let index = best == 0 ? ranks.indices.last : ranks.firstIndex(of: best) else { break }
+            running += 1
+            waiting.remove(at: index).continuation.resume()
+        }
+        let background = waiting.indices.filter { rank(waiting[$0].url) == 0 }
+        for index in background.dropLast(Self.backgroundLimit).reversed() {
+            waiting.remove(at: index).continuation.resume(throwing: CancellationError())
+        }
+    }
+}
+
 // MARK: - Image Loader
 
 @MainActor
@@ -644,6 +738,11 @@ class ImageLoader: ObservableObject {
     private var url: URL?
     private var fetchTask: Task<Void, Never>?
     private var imageRefreshObservers: [NSObjectProtocol] = []
+    private let priority: ImageLoadPriority
+    /// Counted: SwiftUI may report the new branch's appear before the old one's disappear.
+    private var appearances = 0
+    /// The queue dropped the request while the card was off screen; load again when it is back.
+    private var wasDropped = false
 
     /// One session for every loader. Each loader used to build its own, so every card opened
     /// a new connection (TLS handshake included) instead of reusing the server's.
@@ -666,9 +765,9 @@ class ImageLoader: ObservableObject {
         fetchTask?.cancel()
     }
 
-    init(url: URL?) {
+    init(url: URL?, priority: ImageLoadPriority = .main) {
         self.url = url
-
+        self.priority = priority
 
         imageRefreshObservers = [
             NotificationCenter.default.addObserver(
@@ -781,13 +880,33 @@ class ImageLoader: ObservableObject {
         return currentURL.absoluteString.contains(sceneId) && path.lowercased().contains("screenshot")
     }
 
+    func viewAppeared() {
+        appearances += 1
+        guard appearances == 1 else { return }
+        reportViewer(onScreen: true)
+        if wasDropped { loadImage() }
+    }
+
+    func viewDisappeared() {
+        appearances = max(0, appearances - 1)
+        if appearances == 0 { reportViewer(onScreen: false) }
+    }
+
+    /// Tells the download queue whether this loader's picture is being looked at.
+    private func reportViewer(onScreen: Bool) {
+        guard let url, ThumbnailDownloadQueue.handles(url) else { return }
+        ThumbnailDownloadQueue.shared.setViewer(ObjectIdentifier(self), of: url, priority: onScreen ? priority : nil)
+    }
+
     func updateURL(_ newURL: URL?, force: Bool = false, bypassCache: Bool = false) {
         if !force {
             guard newURL != self.url else { return }
         }
         
         fetchTask?.cancel()
+        reportViewer(onScreen: false)
         self.url = newURL
+        if appearances > 0 { reportViewer(onScreen: true) }
         self.image = nil
         self.error = nil
         self.isLoading = true
@@ -801,6 +920,7 @@ class ImageLoader: ObservableObject {
             return
         }
 
+        wasDropped = false
         fetchTask?.cancel()
         fetchTask = Task {
             // Check cancellation
@@ -830,22 +950,36 @@ class ImageLoader: ObservableObject {
                 self.isLoading = false
             } catch {
                 if Task.isCancelled { return }
+                if error is CancellationError {
+                    // Dropped from the queue, not failed: stays "loading" until it is asked again.
+                    self.wasDropped = true
+                    if self.appearances > 0 { self.loadImage() }
+                    return
+                }
                 self.error = error
                 self.isLoading = false
             }
         }
     }
 
-    /// Loads images that are about to scroll in into the cache, so the server's time for a
-    /// thumbnail is spent before the card shows. Skips what is cached or already loading.
     /// The image for `url` from the cache, else downloaded (shared with any card loading it).
     static func uiImage(for url: URL) async -> UIImage? {
         if let cached = await ImageCache.shared.loadObject(forKey: url as NSURL) { return cached }
+        // The caller waits for it, so the queue must not drop it.
+        let caller = NSObject()
+        let queued = ThumbnailDownloadQueue.handles(url)
+        if queued { ThumbnailDownloadQueue.shared.setViewer(ObjectIdentifier(caller), of: url, priority: .companion) }
+        defer {
+            if queued { ThumbnailDownloadQueue.shared.setViewer(ObjectIdentifier(caller), of: url, priority: nil) }
+        }
         return try? await sharedDownload(url).image
     }
 
+    /// Loads images that are about to scroll in into the cache, so the server's time for a
+    /// thumbnail is spent before the card shows. Skips what is cached or already loading.
+    /// Pass the nearest first; the queue serves the newest request first, hence `reversed`.
     static func prefetch(_ urls: [URL]) {
-        for url in urls where inFlight[PerformerImageRevisions.shared.busted(url)] == nil
+        for url in urls.reversed() where inFlight[PerformerImageRevisions.shared.busted(url)] == nil
             && ImageCache.shared.memoryObject(forKey: url as NSURL) == nil {
             Task {
                 if await ImageCache.shared.loadObject(forKey: url as NSURL) != nil { return }
@@ -867,7 +1001,12 @@ class ImageLoader: ObservableObject {
         if let running = Self.inFlight[requestURL] {
             return try await running.value
         }
-        let raw = Task { () throws -> Data in try await Self.loadImage(from: requestURL) }
+        let raw = Task { () throws -> Data in
+            guard ThumbnailDownloadQueue.handles(url) else { return try await Self.loadImage(from: requestURL) }
+            try await ThumbnailDownloadQueue.shared.acquire(url)
+            defer { ThumbnailDownloadQueue.shared.release() }
+            return try await Self.loadImage(from: requestURL)
+        }
         let task = Task { () throws -> (data: Data, image: UIImage?) in
             let data = try await raw.value
             let prepared = await Task.detached(priority: .userInitiated) { () -> (data: Data, image: UIImage?) in
@@ -889,7 +1028,9 @@ class ImageLoader: ObservableObject {
     private static func loadImage(from url: URL) async throws -> Data {
         let authenticatedURL = signedURL(url) ?? url
         var request = URLRequest(url: authenticatedURL)
-        request.timeoutInterval = 10.0 // Reduced timeout for faster failure
+        // Short for a fast failure; a thumbnail Stash still has to make may take longer, and
+        // giving up makes it start over.
+        request.timeoutInterval = ThumbnailDownloadQueue.handles(url) ? 25 : 10
         request.cachePolicy = .reloadIgnoringLocalCacheData // Force check with server if not in own cache
 
         // ApiKey plus the server's custom headers (SSO / reverse proxy).
@@ -943,14 +1084,16 @@ struct CustomAsyncImage<Content: View>: View {
     @StateObject private var loader: ImageLoader
     @ObservedObject private var configManager = ServerConfigManager.shared
 
-    init(url: URL?, @ViewBuilder content: @escaping (ImageLoader) -> Content) {
+    init(url: URL?, priority: ImageLoadPriority = .main, @ViewBuilder content: @escaping (ImageLoader) -> Content) {
         self.url = url
         self.content = content
-        self._loader = StateObject(wrappedValue: ImageLoader(url: url))
+        self._loader = StateObject(wrappedValue: ImageLoader(url: url, priority: priority))
     }
 
     var body: some View {
         content(loader)
+            .onAppear { loader.viewAppeared() }
+            .onDisappear { loader.viewDisappeared() }
             .onChange(of: url) { _, newValue in
                 loader.updateURL(newValue)
             }

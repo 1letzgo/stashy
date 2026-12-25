@@ -1038,10 +1038,9 @@ private struct ImagesViewBody: View {
                 ForEach(posts, id: \.id) { post in
                     imageGroupCell(post.images)
                         .onAppear {
-                            if post.id == posts.last?.id {
-                                loadMoreImagesIfNeeded()
-                            }
                             if let index = posts.firstIndex(where: { $0.id == post.id }) {
+                                // Before the end, so the next page is there when it is reached.
+                                if index >= posts.count - 3 { loadMoreImagesIfNeeded() }
                                 prefetchThumbnails(posts.dropFirst(index + 1).prefix(4).compactMap(\.images.first))
                             }
                         }
@@ -1416,7 +1415,8 @@ struct ImageGroupCatalogCell: View {
             if images.count > 1 {
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
+                        // Lazy: a set has up to 100 images, and every thumb is work for the server.
+                        LazyHStack(spacing: 8) {
                             ForEach(images) { img in
                                 Button {
                                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -1436,6 +1436,7 @@ struct ImageGroupCatalogCell: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                     }
+                    .frame(height: 72)
                     .onChange(of: visibleImageId) { _, newId in
                         withAnimation(.easeInOut(duration: 0.2)) {
                             proxy.scrollTo(newId, anchor: .center)
@@ -1927,7 +1928,7 @@ struct ImageGroupThumbView: View {
         ZStack {
             Color.studioHeaderGray
             if let url = image.thumbnailURL {
-                CustomAsyncImage(url: url) { loader in
+                CustomAsyncImage(url: url, priority: .companion) { loader in
                     if loader.isLoading {
                         InlineSpinner(scale: .compact)
                     } else if let loaded = loader.image {

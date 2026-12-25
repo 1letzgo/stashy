@@ -721,7 +721,10 @@ extension ReelsViewBody {
 
         if newValue == .pics {
             bootstrapReelsPicsFiltersIfNeeded()
-            reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
+            // Same criteria as before the switch: keep the list, like the video feeds do.
+            if !reelsPicsFilters.hasCatalogImagesLoaded(viewModel: reelsPicsViewModel) {
+                reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
+            }
             return
         }
 

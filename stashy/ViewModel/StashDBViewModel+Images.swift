@@ -7,15 +7,26 @@ import SwiftUI
 import Combine
 
 extension StashDBViewModel {
+    private func imagesCriteriaKey(sortBy: ImageSortOption, filter: SavedFilter?, staticPathFilter: Bool, performerId: String?, liveFilter: [String: Any]?) -> String {
+        feedCriteriaKey([
+            "images", sortBy.sortField, sortBy.direction, filter?.id,
+            staticPathFilter ? "static" : nil, performerId,
+            currentImageSearchQuery, liveFilterKey(liveFilter)
+        ])
+    }
+
+    /// The loaded list already answers these criteria (switching back to Feeds › Pics).
+    func hasImagesLoaded(sortBy: ImageSortOption, filter: SavedFilter?, staticPathFilter: Bool, performerId: String?, liveFilter: [String: Any]?) -> Bool {
+        !allImages.isEmpty && imagesLoadedKey == imagesCriteriaKey(
+            sortBy: sortBy, filter: filter, staticPathFilter: staticPathFilter, performerId: performerId, liveFilter: liveFilter
+        )
+    }
+
     func fetchImages(sortBy: ImageSortOption = .dateDesc, isInitialLoad: Bool = true, filter: SavedFilter? = nil, staticPathFilter: Bool = false, performerId: String? = nil, liveFilter: [String: Any]? = nil) {
         AppLog.debug("🖼️ fetchImages called, sortBy: \(sortBy.rawValue), isInitialLoad: \(isInitialLoad)")
 
         if isInitialLoad {
-            let key = feedCriteriaKey([
-                "images", sortBy.sortField, sortBy.direction, filter?.id,
-                staticPathFilter ? "static" : nil, performerId,
-                currentImageSearchQuery, liveFilterKey(liveFilter)
-            ])
+            let key = imagesCriteriaKey(sortBy: sortBy, filter: filter, staticPathFilter: staticPathFilter, performerId: performerId, liveFilter: liveFilter)
             if imagesInitialInflightKey == key, isLoadingImages {
                 AppLog.debug("📥 fetchImages: identical initial fetch already in flight — skipping")
                 return
@@ -84,6 +95,7 @@ extension StashDBViewModel {
                 DispatchQueue.main.async {
                     guard requestGeneration == self.imagesFetchGeneration else { return }
                     if isInitialLoad {
+                        self.imagesLoadedKey = self.imagesInitialInflightKey
                         self.imagesInitialInflightKey = nil
                         self.allImages = result.images
                         self.totalImages = result.count

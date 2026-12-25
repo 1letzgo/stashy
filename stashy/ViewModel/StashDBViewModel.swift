@@ -444,6 +444,8 @@ class StashDBViewModel: ObservableObject {
     var clipsInitialInflightKey: String?
     /// Same single-flight for the Images list (Feeds › Pics asked for page 1 twice on open).
     var imagesInitialInflightKey: String?
+    /// Criteria of the list in `allImages`.
+    var imagesLoadedKey: String?
 
     var activeReelsFeed: ReelsFeedKind?
     var reelsFeedSignatures: [ReelsFeedKind: ReelsFeedSignature] = [:]
