@@ -176,6 +176,13 @@ extension ReelsViewBody {
         currentVisibleSceneId = items[nextIndex].id
     }
 
+    private func preloadAfter(_ item: ReelItemData) -> FeedPreloadItem? {
+        let items = currentReelItems
+        guard let index = items.firstIndex(where: { $0.id == item.id }),
+              items.indices.contains(index + 1) else { return nil }
+        return items[index + 1].preload
+    }
+
     @ViewBuilder
     private func reelItemRow(index: Int, item: ReelItemData, itemCount: Int) -> some View {
         ReelItemView(
@@ -216,6 +223,7 @@ extension ReelsViewBody {
             onPlaybackUnavailable: {
                 self.handleUnplayableItem(item)
             },
+            nextPreload: { self.preloadAfter(item) },
             viewModel: viewModel,
             playTrigger: playTrigger,
             isMenuOpen: $isMenuOpen,

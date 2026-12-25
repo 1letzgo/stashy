@@ -160,6 +160,33 @@ extension ReelsViewBody {
             }
         }
         
+        /// File time the row starts at and loops back to: a marker's segment start, a scene's
+        /// Feeds start position (Settings › Playback), 0 for everything else.
+        @MainActor var startTime: Double {
+            if let segment = playbackSegment { return segment.start }
+            if case .scene(let scene) = self { return ReelsSceneStartPositions.start(for: scene) }
+            return 0
+        }
+
+        /// The scene whose server transcodes can stand in for the original. Markers play their
+        /// scene's original; clips and previews are their own file.
+        var transcodeScene: Scene? {
+            switch self {
+            case .scene(let scene): return scene
+            case .marker(let marker): return marker.scene?.toScene()
+            case .clip, .preview: return nil
+            }
+        }
+
+        /// What Feeds loads ahead for this item; nil when there is nothing to play.
+        @MainActor var preload: FeedPreloadItem? {
+            guard !isAnimated, let url = videoURL else { return nil }
+            let start = startTime
+            return FeedPreloadItem(url: url,
+                                   startAt: start > 0.05 ? start : nil,
+                                   fallbackSources: transcodeScene?.transcodeFallbackURLs ?? [])
+        }
+
         var duration: Double? {
             switch self {
             case .scene(let s): return s.duration

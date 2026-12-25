@@ -193,6 +193,9 @@ extension ReelItemView {
             self.syncPlaybackPresentationSize(aether)
             self.syncPlaybackActivityPosition()
             self.noteReelsWatchProgress(playhead: time)
+            if self.isPlaybackActive {
+                FeedPreloader.shared.currentItemAdvanced(id: self.item.id, engine: aether, next: self.nextPreload)
+            }
             if self.isPlaying && self.isPlaybackActive && !self.isRotating {
                 self.startPlaybackActivityTrackingIfNeeded()
             }

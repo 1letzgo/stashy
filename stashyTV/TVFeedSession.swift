@@ -492,6 +492,18 @@ final class TVFeedSession: ObservableObject {
         }
         engine = nil
         isSwitching = false
+        FeedPreloader.shared.discard()
+    }
+
+    /// What to load ahead while the current item plays; nil when nothing follows yet.
+    private func nextPreload() -> FeedPreloadItem? {
+        guard canGoNext else { return nil }
+        let item = items[index + 1]
+        guard !unplayableIds.contains(item.id), let url = item.videoURL else { return nil }
+        let start = item.startTime
+        return FeedPreloadItem(url: url,
+                               startAt: start > 0.05 ? start : nil,
+                               fallbackSources: item.fallbackSources)
     }
 
     private func resetForServerChange() {
@@ -818,6 +830,7 @@ final class TVFeedSession: ObservableObject {
         // with another aspect ratio its picture can stay visible beside the new one. The load takes
         // the old item off first; the poster covers the gap.
 
+        FeedPreloader.shared.willLoad(url)
         Task { @MainActor [weak self] in
             await engine.load(url: url, startAt: start > 0.05 ? start : nil, autoplay: true) { options in
                 // Paging through a feed must not renegotiate the HDMI display mode per item.
@@ -875,6 +888,7 @@ final class TVFeedSession: ObservableObject {
 
     private func handleTime(_ time: Double, duration: Double) {
         guard let engine, let item = currentItem, !isSwitching else { return }
+        FeedPreloader.shared.currentItemAdvanced(id: item.id, engine: engine, next: nextPreload)
 
         // Count as played — Feeds: real watching time only, like iOS.
         if let sceneId = item.playCreditSceneId, creditedItemId != item.id {

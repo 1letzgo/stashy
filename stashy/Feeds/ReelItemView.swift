@@ -67,6 +67,8 @@ struct ReelItemView: View {
     var onVideoEnded: () -> Void = {}
     /// The row gave up on this item: its file is not on the server. The feed drops it.
     var onPlaybackUnavailable: () -> Void = {}
+    /// What to load ahead while this row plays; nil when no row follows yet.
+    var nextPreload: () -> FeedPreloadItem? = { nil }
     @ObservedObject var viewModel: StashDBViewModel
     var playTrigger: Int
     @Environment(\.verticalSizeClass) var verticalSizeClass
@@ -134,11 +136,7 @@ struct ReelItemView: View {
 
     /// File time the row starts at and loops back to: a marker's segment start, a scene's
     /// Feeds start position (Settings › Playback), 0 for everything else.
-    var rowStartTime: Double {
-        if let segment = item.playbackSegment { return segment.start }
-        if case .scene(let scene) = item { return ReelsSceneStartPositions.start(for: scene) }
-        return 0
-    }
+    var rowStartTime: Double { item.startTime }
 
     /// Settings › Playback › Feeds "Count as played" (Scenes / Verticals each their own rule).
     private var reelsMinWatchSecondsBeforePlayCredit: Double {
@@ -1102,17 +1100,9 @@ extension ReelItemView {
         // Full scenes — and markers, which play their scene's original — have server
         // transcodes to fall back to; clips and previews are their own file and keep the
         // ladder empty.
-        switch item {
-        case .scene(let scene):
+        if let scene = item.transcodeScene {
             aether.fallbackSources = scene.transcodeFallbackURLs
             aether.fallbackDeclaredDuration = scene.sceneDuration
-        case .marker(let marker):
-            if let scene = marker.scene?.toScene() {
-                aether.fallbackSources = scene.transcodeFallbackURLs
-                aether.fallbackDeclaredDuration = scene.sceneDuration
-            }
-        case .clip, .preview:
-            break
         }
         aether.loopsAtEnd = engineLoopsAtEnd
         segmentEndHandled = false
@@ -1128,6 +1118,7 @@ extension ReelItemView {
         // position — part of the load itself, so no seek races the first frame / autoplay.
         let start = rowStartTime
         let startAt: Double? = start > 0.05 ? start : nil
+        FeedPreloader.shared.willLoad(url)
         Task { await aether.load(url: url, startAt: startAt, autoplay: autoplay) }
 
         // Initial duration guess from model.
