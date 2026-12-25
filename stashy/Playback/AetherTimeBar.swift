@@ -23,6 +23,8 @@ struct AetherTimeBar: View {
     /// Anzuzeigende Zeit. Während des Scrubbens reicht der Aufrufer die Scrub-Zeit herein.
     var currentTime: Double
     var duration: Double
+    /// End of the loaded stretch, drawn between track and progress. 0 draws nothing.
+    var bufferedTime: Double = 0
     var isScrubbing: Bool
     /// Scrub-Still. `nil` zeigt den dunklen Platzhalter, damit die Vorschau nicht springt.
     var previewImage: UIImage?
@@ -78,6 +80,9 @@ struct AetherTimeBar: View {
                 ZStack(alignment: .leading) {
                     Capsule()
                         .fill(Color.white.opacity(0.28))
+                    Capsule()
+                        .fill(Color.white.opacity(0.35))
+                        .frame(width: width * PlaybackFraction.cgFloat(bufferedTime, in: duration))
                     Capsule()
                         .fill(Color.white)
                         .frame(width: width * CGFloat(progress))

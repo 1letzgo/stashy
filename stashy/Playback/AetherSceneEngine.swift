@@ -67,6 +67,10 @@ final class AetherSceneEngine: ObservableObject {
 
     @Published private(set) var currentTime: Double = 0
     @Published private(set) var duration: Double = 0
+    /// End of the loaded stretch ahead of the playhead, for the time bars' buffer fill. 0 while
+    /// nothing is known, and for local files (all of it is there). Moves in coarse steps, so it
+    /// does not re-render the player surfaces on every engine update.
+    @Published private(set) var bufferedTime: Double = 0
     /// True only while playback really moves (engine phase `.playing`).
     @Published private(set) var isPlaying: Bool = false
     @Published private(set) var isBuffering: Bool = false
@@ -105,6 +109,8 @@ final class AetherSceneEngine: ObservableObject {
     // MARK: - Callbacks
 
     var onTime: ((Double, Double) -> Void)?
+    /// `bufferedTime` moved; also while paused, when `onTime` is silent.
+    var onBufferedTime: ((Double) -> Void)?
     var onPlayingChanged: ((Bool) -> Void)?
     var onReachedEnd: (() -> Void)?
     var onFirstFrame: (() -> Void)?
@@ -491,9 +497,18 @@ final class AetherSceneEngine: ObservableObject {
             }
             .store(in: &cancellables)
 
+        engine.clock.$bufferedPosition
+            .receive(on: RunLoop.main)
+            .sink { [weak self] position in self?.updateBufferedTime(enginePosition: position) }
+            .store(in: &cancellables)
+
         engine.$duration
             .receive(on: RunLoop.main)
-            .sink { [weak self] value in self?.duration = value.isFinite ? max(0, value) : 0 }
+            .sink { [weak self] value in
+                guard let self else { return }
+                self.duration = value.isFinite ? max(0, value) : 0
+                self.updateBufferedTime(enginePosition: self.engine.clock.bufferedPosition)
+            }
             .store(in: &cancellables)
 
         engine.$playbackPhase
@@ -872,6 +887,31 @@ final class AetherSceneEngine: ObservableObject {
                           preservesPresentedFrame: false)
     }
 
+    private func updateBufferedTime(enginePosition: Double) {
+        let total = duration
+        var value = 0.0
+        if enginePosition.isFinite, enginePosition > 0, total > 0, currentURL?.isFileURL == false {
+            let end = enginePosition + sourceTimeOffset
+            let step = max(0.25, total / 200)
+            value = end >= total - step ? total : (end / step).rounded(.down) * step
+        }
+        guard value != bufferedTime else { return }
+        bufferedTime = value
+        onBufferedTime?(value)
+    }
+
+    /// Lets a remote original start and seek on less data. Server transcodes keep the engine's
+    /// defaults: their segments and pace are the server's.
+    private static func applyFastStart(to options: inout LoadOptions) {
+        // Play once enough is loaded instead of waiting for AVPlayer's cautious estimate.
+        options.vodStartsPromptly = true
+        // The first segment is complete sooner; the engine keeps its ~40 s read-ahead.
+        options.vodSegmentDuration = 1
+        // Fewer bytes before the first picture on a resumed start.
+        options.boundsResumedHeadFetch = true
+        options.sourceTailPrefetchBytes = 512 * 1024
+    }
+
     /// The single load path. `kind` decides the `LoadOptions` the rung needs; the host's
     /// `customizeOptions` still runs last, so it can override anything set here.
     /// Returns how the load ended, which a rung switch needs to decide between reporting its rung
@@ -937,6 +977,7 @@ final class AetherSceneEngine: ObservableObject {
         currentSubtitleImage = nil
         queuedSeekTarget = nil
         loopSeekInFlight = false
+        updateBufferedTime(enginePosition: 0)
         isLoading = true
 
         var options = LoadOptions()
@@ -951,7 +992,7 @@ final class AetherSceneEngine: ObservableObject {
         }
         switch kind {
         case .original:
-            break
+            if !requestURL.isFileURL { Self.applyFastStart(to: &options) }
         case .hlsTranscode:
             // Hand the playlist to AVPlayer directly (route `.remoteBypass`): VOD honours the
             // resume anchor there, and PiP / AirPlay / seeking keep working.
@@ -963,6 +1004,8 @@ final class AetherSceneEngine: ObservableObject {
             options.declaredDurationSeconds = fallbackDeclaredDuration
         }
         hostCustomizeOptions?(&options)
+        // A host that caps the read-ahead by segment count (previews) counts default segments.
+        if options.forwardBufferSegments != nil { options.vodSegmentDuration = nil }
 
         if let absorption = engineCategoryAbsorption {
             await absorption.value
@@ -1641,6 +1684,7 @@ final class AetherSceneEngine: ObservableObject {
         engine.removeAudioTap()
         engine.stop()
         currentURL = nil
+        updateBufferedTime(enginePosition: 0)
         analysisPlayerItem = nil
         isPlaying = false
         hasFirstFrame = false

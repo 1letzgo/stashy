@@ -1431,6 +1431,7 @@ struct AetherSceneSurface: View {
         AetherTimeBar(
             currentTime: displayedTime,
             duration: max(engine.duration, 0),
+            bufferedTime: engine.bufferedTime,
             isScrubbing: isScrubbing,
             previewImage: scrubPreviewImage,
             previewPlaceholderURL: posterURL,

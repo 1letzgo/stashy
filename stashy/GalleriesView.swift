@@ -1306,6 +1306,7 @@ struct GalleryItemView: View {
         } else {
             scrubberState.time = 0
             scrubberState.duration = 1
+            scrubberState.setBuffered(0)
             scrubberState.seeking = false
             scrubberState.seekTarget = nil
             if continuousPlay {
@@ -1409,8 +1410,13 @@ struct GalleryItemView: View {
         // Loop in the engine unless continuous play wants the end event.
         engine.loopsAtEnd = !continuousPlay
         let scrubber = scrubberState
-        engine.onTime = { time, duration in
+        engine.onBufferedTime = { buffered in
             guard itemId == (self.currentVisibleId ?? self.fallbackActiveId) else { return }
+            scrubber.setBuffered(buffered)
+        }
+        engine.onTime = { [weak engine] time, duration in
+            guard itemId == (self.currentVisibleId ?? self.fallbackActiveId) else { return }
+            if let engine { scrubber.setBuffered(engine.bufferedTime) }
             if !scrubber.seeking {
                 scrubber.time = time
             }
@@ -1433,6 +1439,7 @@ struct GalleryItemView: View {
     private func teardownPlayer() {
         guard let engine else { return }
         engine.onTime = nil
+        engine.onBufferedTime = nil
         engine.onReachedEnd = nil
         engine.stop()
         self.engine = nil
@@ -1638,6 +1645,7 @@ struct FullScreenImageView: View {
                 if !continuousPlay { currentItemIsPlaying = true }
                 scrubberState.time = 0
                 scrubberState.duration = 1
+                scrubberState.setBuffered(0)
                 scrubberState.seeking = false
                 scrubberState.seekTarget = nil
             }

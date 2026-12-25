@@ -152,7 +152,11 @@ extension ReelItemView {
             self.onVideoEnded()
         }
 
-        aether.onTime = { time, duration in
+        aether.onBufferedTime = { self.publishBufferedTime($0) }
+        aether.onTime = { [weak aether] time, duration in
+            guard let aether else { return }
+            // A row that becomes active may have loaded its buffer long before.
+            self.publishBufferedTime(aether.bufferedTime)
             if let segment = self.item.playbackSegment?.clamped(toFileDuration: duration > 0 && !duration.isNaN ? duration : nil) {
                 // Marker rows: the bar shows the segment (0…length), the engine runs in file time.
                 if self.isActive && !self.scrubberState.seeking {
@@ -192,6 +196,16 @@ extension ReelItemView {
             if self.isPlaying && self.isPlaybackActive && !self.isRotating {
                 self.startPlaybackActivityTrackingIfNeeded()
             }
+        }
+    }
+
+    /// The loaded stretch for the bar; marker rows show it on their own 0…length axis.
+    private func publishBufferedTime(_ buffered: Double) {
+        guard isActive else { return }
+        if let segment = item.playbackSegment {
+            scrubberState.setBuffered(buffered > 0 ? segment.relativeTime(forFile: buffered) : 0)
+        } else {
+            scrubberState.setBuffered(buffered)
         }
     }
 

@@ -133,6 +133,7 @@ extension ReelsViewBody {
         currentItemShowRatingOverlay = false
         scrubberState.time = 0.0
         scrubberState.duration = 1.0
+        scrubberState.setBuffered(0)
         scrubberState.seeking = false
         scrubberState.seekTarget = nil
         // Don't overwrite the saved session position while we are still paging
