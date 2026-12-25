@@ -33,7 +33,30 @@ struct FindImagesResult: Codable {
     let images: [StashImage]
 }
 
+/// `findImagesList`: asks for no total, which Stash would have to count over the whole library.
+struct ImagesListResponse: Codable {
+    let data: ListData?
+
+    struct ListData: Codable {
+        let findImages: Page
+    }
+
+    struct Page: Codable {
+        let images: [StashImage]
+    }
+}
+
 extension StashImage {
+    /// File types of Feeds › Pics.
+    static func stillExtensions(includeGifs: Bool) -> [String] {
+        ["jpg", "jpeg", "png", "webp"] + (includeGifs ? ["gif"] : [])
+    }
+
+    /// One of the files has such an extension (same rule as the server's path filter).
+    func hasFile(withExtensions extensions: [String]) -> Bool {
+        (visual_files ?? []).contains { extensions.contains(($0.path as NSString).pathExtension.lowercased()) }
+    }
+
     /// Posted after the performer editor saved an image; every `StashDBViewModel` patches
     /// its image lists (`patchImagePerformersInLists`).
     static let performersUpdatedNotification = Notification.Name("ImagePerformersUpdated")

@@ -133,7 +133,6 @@ extension StashDBViewModel {
     /// Removes an image from all lists without reloading
     func removeImage(id: String) {
         allImages.removeAll { $0.id == id }
-        totalImages = max(0, totalImages - 1)
 
         // Remove from gallery images
         galleryImages.removeAll { $0.id == id }

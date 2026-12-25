@@ -1,0 +1,7 @@
+query FindImages($filter: FindFilterType, $image_filter: ImageFilterType) {
+  findImages(filter: $filter, image_filter: $image_filter) {
+    images {
+      ...ImageFields
+    }
+  }
+}

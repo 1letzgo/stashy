@@ -187,7 +187,7 @@ class GraphQLQueries {
         case "findTags", "findTag":
             fragments = loadQuery(named: "fragment_TagFields")
             
-        case "findImages":
+        case "findImages", "findImagesList":
             fragments = loadQuery(named: "fragment_ImageFields")
             
         case "findSceneMarkers":

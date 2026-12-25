@@ -645,16 +645,20 @@ enum ImageLoadPriority: Int {
 /// Decides which image thumbnail is requested next. Stash makes them on request (up to a second
 /// each on a large library), so with plain first-come-first-served the card on screen waited
 /// behind the thumb strips of other sets and everything already scrolled past.
-/// - What is on screen goes first, prefetches and scrolled-past cards only use spare slots.
+/// - What is on screen goes first, then the next pictures (`prefetch`), then the thumb strip,
+///   then everything scrolled past. Stash only makes a few thumbnails at a time (cores / 4 + 1),
+///   so a request already sent for a small thumb holds up a picture; hence the low limits.
 /// - Of those, the newest are loaded first and only `backgroundLimit` are kept; the rest is
 ///   dropped (`CancellationError`) and asked for again when its card comes back.
 @MainActor
 final class ThumbnailDownloadQueue {
     static let shared = ThumbnailDownloadQueue()
 
-    /// Requests at the same time, by rank (off screen, companion, main): the less urgent ones
-    /// leave slots free, so a card that scrolls in never finds all of them busy.
-    private static let maxRunning = [4, 5, 6]
+    /// Requests at the same time, by rank (off screen, companion, upcoming, main): the less
+    /// urgent ones leave slots free, so a card that scrolls in never finds all of them busy.
+    private static let maxRunning = [1, 2, 3, 6]
+    private static let upcomingRank = 2
+    private static let mainRank = 3
     private static let backgroundLimit = 12
 
     private struct Waiter {
@@ -667,6 +671,8 @@ final class ThumbnailDownloadQueue {
     private var startScheduled = false
     /// Who has the picture on screen right now, by URL.
     private var viewers: [URL: [ObjectIdentifier: ImageLoadPriority]] = [:]
+    /// The pictures that scroll in next, nearest first.
+    private var upcoming: [URL] = []
 
     /// Only `/image/<id>/thumbnail`: covers and portraits are stored files and answer at once.
     static func handles(_ url: URL) -> Bool {
@@ -705,8 +711,29 @@ final class ThumbnailDownloadQueue {
         if !waiting.isEmpty { scheduleStart() }
     }
 
+    func setUpcoming(_ urls: [URL]) {
+        upcoming = urls
+        if !waiting.isEmpty { scheduleStart() }
+    }
+
     private func rank(_ url: URL) -> Int {
-        viewers[url]?.values.map(\.rawValue).max() ?? 0
+        let viewer = viewers[url]?.values.max { $0.rawValue < $1.rawValue }
+        if viewer == .main { return Self.mainRank }
+        if upcoming.contains(url) { return Self.upcomingRank }
+        return viewer?.rawValue ?? 0
+    }
+
+    /// On screen: top to bottom as asked. Upcoming: the nearest. Off screen: the newest.
+    private func nextIndex(of best: Int, in ranks: [Int]) -> Int? {
+        switch best {
+        case 0: return ranks.indices.last
+        case Self.upcomingRank:
+            for url in upcoming {
+                if let index = ranks.indices.first(where: { ranks[$0] == best && waiting[$0].url == url }) { return index }
+            }
+            return ranks.firstIndex(of: best)
+        default: return ranks.firstIndex(of: best)
+        }
     }
 
     private func startNext() {
@@ -714,8 +741,7 @@ final class ThumbnailDownloadQueue {
             let ranks = waiting.map { rank($0.url) }
             let best = ranks.max() ?? 0
             guard running < Self.maxRunning[best] else { break }
-            // On screen: top to bottom as asked. Off screen: the newest is the nearest.
-            guard let index = best == 0 ? ranks.indices.last : ranks.firstIndex(of: best) else { break }
+            guard let index = nextIndex(of: best, in: ranks) else { break }
             running += 1
             waiting.remove(at: index).continuation.resume()
         }
@@ -977,8 +1003,9 @@ class ImageLoader: ObservableObject {
 
     /// Loads images that are about to scroll in into the cache, so the server's time for a
     /// thumbnail is spent before the card shows. Skips what is cached or already loading.
-    /// Pass the nearest first; the queue serves the newest request first, hence `reversed`.
+    /// Pass the nearest first; each call replaces what counts as upcoming.
     static func prefetch(_ urls: [URL]) {
+        ThumbnailDownloadQueue.shared.setUpcoming(urls.filter(ThumbnailDownloadQueue.handles))
         for url in urls.reversed() where inFlight[PerformerImageRevisions.shared.busted(url)] == nil
             && ImageCache.shared.memoryObject(forKey: url as NSURL) == nil {
             Task {
