@@ -73,8 +73,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
+import coil3.request.Disposable
+import coil3.request.ImageRequest
 import de.letzgo.stashy.data.FeedsRepository
 import de.letzgo.stashy.data.IdName
 import de.letzgo.stashy.data.ImageFeedPost
@@ -97,6 +101,7 @@ import de.letzgo.stashy.ui.detail.AddImagePerformersSheet
 import de.letzgo.stashy.ui.detail.GalleryDetailScreen
 import de.letzgo.stashy.ui.detail.ImagePerformerAdd
 import de.letzgo.stashy.ui.feeds.AddPerformerButton
+import de.letzgo.stashy.ui.feeds.PreloadWindow
 import de.letzgo.stashy.ui.detail.ImageViewerScreen
 import de.letzgo.stashy.ui.detail.PerformerDetailScreen
 import de.letzgo.stashy.ui.noRippleClickable
@@ -110,6 +115,7 @@ import de.letzgo.stashy.ui.components.TagChipStyle
 import de.letzgo.stashy.ui.components.TagChips
 import de.letzgo.stashy.ui.components.showsTagRow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -190,6 +196,8 @@ fun ImageFeedList(
 
     fun open(image: StashImage) = openFeedImage(images, flattened, image, onLoadMore)
 
+    PrefetchFeedImages(posts, visibleIds, state, headerCount = if (header != null) 1 else 0)
+
     LazyColumn(
         modifier.fillMaxSize(),
         state = state,
@@ -198,7 +206,8 @@ fun ImageFeedList(
     ) {
         if (header != null) item(key = "header") { header() }
         itemsIndexed(posts, key = { _, p -> p.id }) { index, post ->
-            LaunchedEffect(index, posts.size) { if (index >= posts.size - 3) onLoadMore() }
+            // Keyed by the images too: a page that only extends the last set adds no post.
+            LaunchedEffect(index, posts.size, images.size) { if (index >= posts.size - LOAD_MORE_DISTANCE) onLoadMore() }
             ImageFeedPostCard(
                 post = post,
                 visibleId = visibleIds[post.id],
@@ -212,6 +221,40 @@ fun ImageFeedList(
         }
         if (isLoading && posts.isNotEmpty()) item(key = "loading") {
             Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator(color = Theme.palette.secondaryText) }
+        }
+    }
+}
+
+/** Posts left below when the next page is asked for: early enough to arrive before they are read. */
+private const val LOAD_MORE_DISTANCE = 6
+
+/**
+ * Loads the pictures of the next posts while the reader is still on the current one, so a post
+ * scrolled into view shows its picture instead of a spinner. A post left behind or jumped over
+ * gives its request up.
+ */
+@Composable
+private fun PrefetchFeedImages(posts: List<ImageFeedPost>, visibleIds: Map<String, String>, state: LazyListState, headerCount: Int) {
+    val context = LocalPlatformContext.current
+    LaunchedEffect(posts, state) {
+        val running = HashMap<String, Disposable>()
+        try {
+            snapshotFlow { state.layoutInfo.let { info -> info.visibleItemsInfo.lastOrNull()?.index to info.viewportSize.width } }
+                .distinctUntilChanged()
+                .collect { (last, width) ->
+                    if (last == null || width <= 0) return@collect
+                    val urls = PreloadWindow.imagesAhead(last - headerCount, posts.size).mapNotNull { i ->
+                        val post = posts[i]
+                        (post.images.firstOrNull { it.id == visibleIds[post.id] } ?: post.images.first()).thumbnailURL
+                    }
+                    (running.keys - urls.toSet()).forEach { running.remove(it)?.dispose() }
+                    for (url in urls) if (url !in running) {
+                        // At the screen's width, so the card finds it decoded in memory.
+                        running[url] = SingletonImageLoader.get(context).enqueue(ImageRequest.Builder(context).data(url).size(width).build())
+                    }
+                }
+        } finally {
+            running.values.forEach { it.dispose() }
         }
     }
 }

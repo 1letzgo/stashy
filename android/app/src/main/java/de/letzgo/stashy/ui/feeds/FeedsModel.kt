@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import de.letzgo.stashy.data.FeedCriteria
 import de.letzgo.stashy.data.FeedQueryKind
 import de.letzgo.stashy.data.FeedSort
@@ -28,6 +29,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -79,6 +81,9 @@ class FeedList {
  * like iOS. Per server: a server switch resets everything.
  */
 object FeedsModel {
+    /** First and following pages of Feeds › Pics. */
+    private const val PICS_PAGE_SIZE = 40
+
     private val scope = MainScope()
     private var serverId: String? = null
 
@@ -119,6 +124,9 @@ object FeedsModel {
         initialSort = SortCatalog.option(FilterMode.Images, defaultSort(ReelsModeType.Pics).raw),
         extraLive = { picsLive() },
         persistSort = {},
+        // The first page carries performers, tags and galleries of every image: 100 (the Images
+        // tab's page) kept the feed on its spinner for posts far below the screen.
+        perPage = PICS_PAGE_SIZE,
     )
 
     private fun picsLive(): JsonObject {
@@ -148,8 +156,14 @@ object FeedsModel {
         picsBootstrapped = true
         val controller = pics
         scope.launch {
-            SavedFiltersStore.load()
+            // Only a default filter has to wait for the saved filters; the sheet's list may come later.
             val defId = FeedsConfig.defaultFilterId(ReelsModeType.Pics)
+            if (defId == null || !criteria.isEmpty) launch { SavedFiltersStore.load() }
+            else {
+                SavedFiltersStore.load()
+                // `load` returns at once while another caller's load runs.
+                snapshotFlow { SavedFiltersStore.isLoading }.first { !it }
+            }
             val def = defId?.let { SavedFiltersStore.byId[it] }
             if (def != null && criteria.isEmpty && controller.presetRow.isEmpty()) controller.selectPresetRow(ListLivePresetTag.serverRow(def.id))
             else controller.refresh()
