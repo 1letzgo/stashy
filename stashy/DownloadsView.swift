@@ -994,9 +994,12 @@ struct DownloadDetailView: View {
                     onToggleFullscreen: { isFullScreen = false },
                     isFullscreen: true
                 )
-                .ignoresSafeArea()
+                // As on the scene page: only the backdrop and the picture run edge to edge
+                // (the surface does that itself), the controls stay inside the safe area.
             }
         }
+        .ignoresSafeArea(.keyboard)
+        .statusBarHidden(true)
     }
 
     /// Position stored for this file, kept live so it shows right after playback ends.

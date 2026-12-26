@@ -589,21 +589,30 @@ extension ReelItemView {
         // A paused row: the whole page is the play button (`playButtonOverlay` only draws it
         // and takes no touches, so a hold and a double tap reach this scroll view too).
         if showsCenterPlayButton {
+            _ = revealScrollHiddenChrome()
             startPlaybackFromCenterButton()
             return
         }
-        let screenHeight = mediaSizeBox.size.height
-        // Ignore taps in the top chrome and bottom info/scrubber area
-        if location.y > 0 && location.y < 120 { return }
-        if location.y > 0 && location.y > screenHeight - 160 { return }
-        
         guard !isMenuOpen else { return }
+        // Anything hidden, by a tap or by paging: one tap anywhere brings all of it back. The
+        // two states are separate, and undoing them one per tap took two taps.
+        if !isUIVisible {
+            _ = revealScrollHiddenChrome()
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { isUIVisible = true }
+            onInteraction()
+            return
+        }
+        let screenHeight = mediaSizeBox.size.height
+        // The bottom info / scrubber area is on screen here and keeps its own taps.
+        if location.y > 0 && location.y > screenHeight - 160 { return }
         if revealScrollHiddenChrome() {
             onInteraction()
             return
         }
+        // Same for the top chrome.
+        if location.y > 0 && location.y < 120 { return }
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-            isUIVisible.toggle()
+            isUIVisible = false
         }
         onInteraction()
     }
