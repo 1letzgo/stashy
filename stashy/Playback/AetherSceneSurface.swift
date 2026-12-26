@@ -299,6 +299,8 @@ struct AetherSceneSurface: View {
             ProgressView()
                 .progressViewStyle(.circular)
                 .tint(.white)
+                // Below a centred play button instead of behind it.
+                .offset(y: tabManager.playerCenterControls ? playButtonSize / 2 + 20 : 0)
         }
         .allowsHitTesting(false)
         .transition(.opacity)
@@ -502,9 +504,16 @@ struct AetherSceneSurface: View {
             // Opacity instead of structural insertion: a conditional `if` plus a transition
             // proved unreliable over the UIKit-hosted player view (the re-inserted controls
             // never became visible), while a plain opacity change always renders.
-            // No transport over the picture: play/pause and the marker jumps sit in their own
-            // pill right of the time bar (`timeBarTransport`), inline and fullscreen alike.
+            // By default no transport over the picture: play/pause and the marker jumps sit in
+            // their own pill right of the time bar (`timeBarTransport`), inline and fullscreen
+            // alike. Settings › Playback › "Play button in the center" puts them here instead.
             // ±10 s stays on the double-tap regions, hold rewinds / fast-forwards.
+            if tabManager.playerCenterControls {
+                centerTransport
+                    .transaction { $0.animation = nil }
+                    // Out of the way of the scrub preview, which is as tall as the inline card.
+                    .autoHiding(areControlsVisible && !isScrubbing)
+            }
 
             // Top row: dismiss / expand plus the output-route capsule on the left, the volume
             // capsule on the right.
@@ -747,7 +756,7 @@ struct AetherSceneSurface: View {
     }
 
     @ViewBuilder
-    private func markerJumpButton(forward: Bool, large: Bool = false) -> some View {
+    private func markerJumpButton(forward: Bool) -> some View {
         let target = forward ? nextMarkerSeconds : previousMarkerSeconds
         Button {
             guard let target else { return }
@@ -756,8 +765,8 @@ struct AetherSceneSurface: View {
             revealControls()
         } label: {
             glassCircle(systemName: forward ? "forward.end.fill" : "backward.end.fill",
-                        diameter: large ? skipButtonSize : chromeButtonSize,
-                        glyphSize: large ? (isCompact ? 18 : 24) : nil)
+                        diameter: skipButtonSize,
+                        glyphSize: isCompact ? 18 : 24)
                 .opacity(target == nil ? 0.4 : 1)
                 .animation(nil, value: target == nil)
         }
@@ -1379,7 +1388,26 @@ struct AetherSceneSurface: View {
         isFastForwarding || engine.isPlaying
     }
 
-    @ViewBuilder
+    /// Marker jumps outside, skips inside, play/pause in the middle. A surface too narrow for
+    /// all of it drops the skips, which the double tap covers.
+    private var centerTransport: some View {
+        ViewThatFits(in: .horizontal) {
+            centerTransportRow(showsSkips: tabManager.showsPlayerSkipButtons)
+            centerTransportRow(showsSkips: false)
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private func centerTransportRow(showsSkips: Bool) -> some View {
+        HStack(spacing: showsMarkerJumps ? centerSpacing * 0.6 : centerSpacing) {
+            if showsMarkerJumps { markerJumpButton(forward: false) }
+            if showsSkips { skipButton(forward: false) }
+            playPauseGlyph
+            if showsSkips { skipButton(forward: true) }
+            if showsMarkerJumps { markerJumpButton(forward: true) }
+        }
+    }
+
     private var playPauseGlyph: some View {
         Button {
             HapticManager.light()
@@ -1437,7 +1465,8 @@ struct AetherSceneSurface: View {
             previewPlaceholderURL: posterURL,
             markers: markers,
             isCompact: isCompact,
-            transport: timeBarTransport,
+            transport: tabManager.playerCenterControls ? nil : timeBarTransport,
+            stacksWhenNarrow: true,
             onScrubChanged: { seconds in
                 // Fetches sheet + index once per scene, on the first scrub rather than on load.
                 scrubSprites?.prepare()

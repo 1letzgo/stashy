@@ -47,6 +47,8 @@ struct AetherTimeBar: View {
     /// (the fullscreen player);
     /// nil leaves it out.
     var transport: AetherTimeBarTransport? = nil
+    /// Without a transport: move the times below the track where one row leaves it too short.
+    var stacksWhenNarrow: Bool = false
     var onScrubChanged: (Double) -> Void
     var onScrubEnded: (Double) -> Void
 
@@ -58,14 +60,20 @@ struct AetherTimeBar: View {
             // Beside that pill a phone in portrait leaves the times and the track too little room
             // for one row, so there the times move below a track that spans the whole bar.
             HStack(spacing: 10) {
-                ViewThatFits(in: .horizontal) {
-                    scrubBar(minTrackWidth: Self.minSingleRowTrackWidth)
-                    stackedScrubBar
-                }
+                fittingScrubBar
                 transportPill(transport)
             }
+        } else if stacksWhenNarrow {
+            fittingScrubBar
         } else {
             scrubBar(minTrackWidth: nil)
+        }
+    }
+
+    private var fittingScrubBar: some View {
+        ViewThatFits(in: .horizontal) {
+            scrubBar(minTrackWidth: Self.minSingleRowTrackWidth)
+            stackedScrubBar
         }
     }
 

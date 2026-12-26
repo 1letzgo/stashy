@@ -38,7 +38,7 @@ struct PlaybackSettingsSection: View {
                 Label(tr("picture_in_picture"), systemImage: "pip")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 0, count: 10)
+            .stashyGroupedBlockRow(index: 0, count: 11)
 
             Picker(selection: $tabManager.playerSkipSeconds) {
                 ForEach(TabManager.playerSkipOptions, id: \.self) { seconds in
@@ -47,39 +47,48 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("action_skip_interval"), systemImage: "goforward")
             }
-            .stashyGroupedBlockRow(index: 1, count: 10)
+            .stashyGroupedBlockRow(index: 1, count: 11)
 
+            // Play/pause over the picture instead of beside the time bar.
+            Toggle(isOn: $tabManager.playerCenterControls) {
+                Label(tr("play_button_in_center"), systemImage: "play.circle.fill")
+            }
+            .tint(appearanceManager.tintColor)
+            .stashyGroupedBlockRow(index: 2, count: 11)
+
+            // The skip buttons flank the centred play button; without it there are none.
             Toggle(isOn: $tabManager.showsPlayerSkipButtons) {
                 Label(tr("action_skip_buttons"), systemImage: "goforward.10")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 2, count: 10)
+            .disabled(!tabManager.playerCenterControls)
+            .stashyGroupedBlockRow(index: 3, count: 11)
 
             Toggle(isOn: $tabManager.hidesPlayerAirPlayButton) {
                 Label(tr("action_hide_airplay_button"), systemImage: "airplayvideo")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 3, count: 10)
+            .stashyGroupedBlockRow(index: 4, count: 11)
 
             // Fullscreen turns to landscape for landscape videos.
             Toggle(isOn: $tabManager.playerAutoRotateFullscreen) {
                 Label(tr("auto_rotate_fullscreen"), systemImage: "rotate.right")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 4, count: 10)
+            .stashyGroupedBlockRow(index: 5, count: 11)
 
             // Landscape fullscreen fills by itself when little of the picture is lost.
             Toggle(isOn: $tabManager.playerAutoZoom) {
                 Label(tr("autozoom"), systemImage: "arrow.up.left.and.arrow.down.right")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 5, count: 10)
+            .stashyGroupedBlockRow(index: 6, count: 11)
 
             Toggle(isOn: $tabManager.playerDolbyVisionEnabled) {
                 Label(tr("dolby_vision"), systemImage: "sparkles.tv")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 6, count: 10)
+            .stashyGroupedBlockRow(index: 7, count: 11)
 
             Picker(selection: $tabManager.holdSpeedPlayer) {
                 ForEach(TabManager.holdSpeedOptions, id: \.self) { rate in
@@ -88,7 +97,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("hold_to_speed_up"), systemImage: "forward.fill")
             }
-            .stashyGroupedBlockRow(index: 7, count: 10)
+            .stashyGroupedBlockRow(index: 8, count: 11)
 
             Picker(selection: $tabManager.playCountPlayerSeconds) {
                 ForEach(TabManager.playCountThresholdOptions, id: \.self) { seconds in
@@ -97,14 +106,14 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("count_as_played"), systemImage: "play.circle")
             }
-            .stashyGroupedBlockRow(index: 8, count: 10)
+            .stashyGroupedBlockRow(index: 9, count: 11)
 
             // Applies to the player, Feeds and image-viewer videos; card previews stay muted.
             Toggle(isOn: $tabManager.playbackStartMuted) {
                 Label(tr("action_start_mute"), systemImage: "speaker.slash")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 9, count: 10)
+            .stashyGroupedBlockRow(index: 10, count: 11)
 
             // Original or Stash's HLS transcode (#22); every surface with a transcode ladder.
             Picker(selection: $tabManager.playerSourceMode) {
