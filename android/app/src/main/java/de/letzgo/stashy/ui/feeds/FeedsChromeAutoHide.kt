@@ -15,6 +15,10 @@ object FeedsChromeAutoHide {
     fun hidesOnDrag(mode: ReelsModeType, overlayOpen: Boolean, zoomed: Boolean): Boolean =
         mode != ReelsModeType.Pics && !overlayOpen && !zoomed
 
-    /** A tap on the media first brings swipe-hidden chrome back instead of toggling it off. */
-    fun tapReveals(scrollHidden: Boolean): Boolean = scrollHidden
+    /**
+     * A tap on the media brings everything back when any of it is hidden, by a tap or by a swipe;
+     * only a tap with all of it showing hides it. Both can be hidden at once (tap, then swipe on),
+     * and clearing only one of them took a second tap (1letzgo/stashy#23).
+     */
+    fun tapReveals(uiVisible: Boolean, scrollHidden: Boolean): Boolean = !uiVisible || scrollHidden
 }
