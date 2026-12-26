@@ -1801,6 +1801,7 @@
   <string name="placeholder_search_studios">Zoek studio\'s…</string>
   <string name="placeholder_search_tags">Zoek labels…</string>
   <string name="places">Plaatsen</string>
+  <string name="play_button_in_center">Afspeelknop in het midden</string>
   <string name="playback">Afspelen</string>
   <string name="playback_activity">Afspeelactiviteit</string>
   <string name="playback_engine_unavailable">Afspeelengine niet beschikbaar</string>

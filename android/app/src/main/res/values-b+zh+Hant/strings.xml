@@ -1801,6 +1801,7 @@
   <string name="placeholder_search_studios">搜尋工作室…</string>
   <string name="placeholder_search_tags">搜尋標籤…</string>
   <string name="places">地點</string>
+  <string name="play_button_in_center">播放按鈕置中</string>
   <string name="playback">播放</string>
   <string name="playback_activity">播放活動</string>
   <string name="playback_engine_unavailable">無法使用播放引擎</string>

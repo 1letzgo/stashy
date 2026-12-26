@@ -1801,6 +1801,7 @@
   <string name="placeholder_search_studios">Søk i studioer…</string>
   <string name="placeholder_search_tags">Søk i tagger…</string>
   <string name="places">Steder</string>
+  <string name="play_button_in_center">Spill av-knapp i midten</string>
   <string name="playback">Avspilling</string>
   <string name="playback_activity">Avspillingsaktivitet</string>
   <string name="playback_engine_unavailable">Avspillingsmotoren er utilgjengelig</string>

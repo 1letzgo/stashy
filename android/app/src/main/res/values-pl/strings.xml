@@ -1801,6 +1801,7 @@
   <string name="placeholder_search_studios">Szukaj studiów…</string>
   <string name="placeholder_search_tags">Szukaj tagów…</string>
   <string name="places">Miejsca</string>
+  <string name="play_button_in_center">Przycisk odtwarzania na środku</string>
   <string name="playback">Odtwarzanie</string>
   <string name="playback_activity">Aktywność odtwarzania</string>
   <string name="playback_engine_unavailable">Silnik odtwarzania niedostępny</string>

@@ -1801,6 +1801,7 @@
   <string name="placeholder_search_studios">스튜디오 검색…</string>
   <string name="placeholder_search_tags">태그 검색…</string>
   <string name="places">장소</string>
+  <string name="play_button_in_center">재생 버튼을 가운데에 표시</string>
   <string name="playback">재생</string>
   <string name="playback_activity">재생 활동</string>
   <string name="playback_engine_unavailable">재생 엔진을 사용할 수 없음</string>

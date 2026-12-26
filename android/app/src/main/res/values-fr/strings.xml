@@ -1801,6 +1801,7 @@
   <string name="placeholder_search_studios">Rechercher des studios…</string>
   <string name="placeholder_search_tags">Rechercher des étiquettes…</string>
   <string name="places">Lieux</string>
+  <string name="play_button_in_center">Bouton de lecture au centre</string>
   <string name="playback">Lecture</string>
   <string name="playback_activity">Activité de lecture</string>
   <string name="playback_engine_unavailable">Moteur de lecture indisponible</string>

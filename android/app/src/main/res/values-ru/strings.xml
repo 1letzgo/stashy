@@ -1801,6 +1801,7 @@
   <string name="placeholder_search_studios">Поиск студий…</string>
   <string name="placeholder_search_tags">Поиск тегов…</string>
   <string name="places">Места</string>
+  <string name="play_button_in_center">Кнопка воспроизведения в центре</string>
   <string name="playback">Воспроизведение</string>
   <string name="playback_activity">Активность воспроизведения</string>
   <string name="playback_engine_unavailable">Движок воспроизведения недоступен</string>

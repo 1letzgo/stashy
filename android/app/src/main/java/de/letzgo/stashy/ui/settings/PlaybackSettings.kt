@@ -51,7 +51,10 @@ fun LazyListScope.playbackSections() {
         SettingsDivider()
         SettingsPickerRow(tr(R.string.action_skip_interval), TabManager.playerSkipOptions, TabManager.playerSkipSeconds, { TabManager.playerSkipLabel(it) }, SFS.goforward) { TabManager.playerSkipSeconds = it }
         SettingsDivider()
-        SettingsToggleRow(tr(R.string.action_skip_buttons), TabManager.showsPlayerSkipButtons, SFS.goforward10) { TabManager.showsPlayerSkipButtons = it }
+        SettingsToggleRow(tr(R.string.play_button_in_center), TabManager.playerCenterControls, SFS.playCircle) { TabManager.playerCenterControls = it }
+        SettingsDivider()
+        // The skip buttons flank the centred play button; without it there are none.
+        SettingsToggleRow(tr(R.string.action_skip_buttons), TabManager.showsPlayerSkipButtons, SFS.goforward10, enabled = TabManager.playerCenterControls) { TabManager.showsPlayerSkipButtons = it }
         SettingsDivider()
         SettingsToggleRow(tr(R.string.auto_rotate_fullscreen), TabManager.playerAutoRotateFullscreen, Icons.Outlined.ScreenRotation) { TabManager.playerAutoRotateFullscreen = it }
         SettingsDivider()

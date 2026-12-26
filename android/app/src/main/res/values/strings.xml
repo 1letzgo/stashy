@@ -1644,6 +1644,7 @@
     <string name="placeholder_search_studios">Search studios…</string>
     <string name="placeholder_search_tags">Search tags…</string>
     <string name="places">Places</string>
+    <string name="play_button_in_center">Play button in the center</string>
     <string name="play_count">Play Count</string>
     <string name="play_duration">Play Duration</string>
     <string name="playback">Playback</string>
