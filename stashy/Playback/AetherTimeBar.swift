@@ -23,6 +23,8 @@ struct AetherTimeBar: View {
     /// Anzuzeigende Zeit. Während des Scrubbens reicht der Aufrufer die Scrub-Zeit herein.
     var currentTime: Double
     var duration: Double
+    /// End of the loaded stretch, drawn between track and progress. 0 draws nothing.
+    var bufferedTime: Double = 0
     var isScrubbing: Bool
     /// Scrub-Still. `nil` zeigt den dunklen Platzhalter, damit die Vorschau nicht springt.
     var previewImage: UIImage?
@@ -53,16 +55,94 @@ struct AetherTimeBar: View {
     var body: some View {
         if let transport {
             // Fullscreen: the transport sits apart as its own pill to the right of the bar.
+            // Beside that pill a phone in portrait leaves the times and the track too little room
+            // for one row, so there the times move below a track that spans the whole bar.
             HStack(spacing: 10) {
-                scrubBar
+                ViewThatFits(in: .horizontal) {
+                    scrubBar(minTrackWidth: Self.minSingleRowTrackWidth)
+                    stackedScrubBar
+                }
                 transportPill(transport)
             }
         } else {
-            scrubBar
+            scrubBar(minTrackWidth: nil)
         }
     }
 
-    private var scrubBar: some View {
+    /// Below this the track is too short to aim at, and the stacked layout takes over.
+    private static let minSingleRowTrackWidth: CGFloat = 220
+
+    /// Track on top across the bar, elapsed and remaining time underneath. The whole pill takes
+    /// the drag, times and rounded ends included.
+    private var stackedScrubBar: some View {
+        let duration = max(self.duration, 0)
+        let displayedTime = max(0, currentTime)
+        let inset: CGFloat = isCompact ? 14 : 16
+        return track(displayedTime: displayedTime, duration: duration, inset: inset,
+                     thickness: 6, centerY: isCompact ? 12 : 15)
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 0) {
+                    timeText(AetherTimeBar.formatTime(displayedTime))
+                    Spacer(minLength: 4)
+                    timeText("-\(AetherTimeBar.formatTime(max(0, duration - displayedTime)))")
+                }
+                .padding(.horizontal, inset)
+                .padding(.bottom, isCompact ? 4 : 5)
+                .allowsHitTesting(false)
+            }
+            .frame(height: barHeight)
+            .modifier(OptionalGlass(isOn: showsGlass))
+    }
+
+    /// The draggable track. It fills the space it gets and draws the line `inset` from both
+    /// sides, at `centerY` (nil: vertically centred).
+    private func track(displayedTime: Double, duration: Double, inset: CGFloat = 0,
+                       thickness: CGFloat = 4, centerY: CGFloat? = nil) -> some View {
+        GeometryReader { geo in
+            let width = max(geo.size.width - inset * 2, 1)
+            let progress = PlaybackFraction.of(displayedTime, in: duration)
+            let seconds = { (x: CGFloat) in
+                Double(min(max(0, x - inset), width) / width) * duration
+            }
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.white.opacity(0.28))
+                Capsule()
+                    .fill(Color.white.opacity(0.35))
+                    .frame(width: width * PlaybackFraction.cgFloat(bufferedTime, in: duration))
+                Capsule()
+                    .fill(Color.white)
+                    .frame(width: width * CGFloat(progress))
+                if duration > 0 {
+                    markerDots(barWidth: width, duration: duration)
+                }
+            }
+            .frame(width: width, height: thickness)
+            .position(x: geo.size.width / 2, y: centerY ?? geo.size.height / 2)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard duration > 0 else { return }
+                        onScrubChanged(seconds(value.location.x))
+                    }
+                    .onEnded { value in
+                        guard duration > 0 else { return }
+                        onScrubEnded(seconds(value.location.x))
+                    }
+            )
+            .overlay(alignment: .topLeading) {
+                if isScrubbing, duration > 0 {
+                    scrubPreviewOverlay(barWidth: width,
+                                        progress: CGFloat(progress),
+                                        time: displayedTime)
+                        .offset(x: inset)
+                }
+            }
+        }
+    }
+
+    private func scrubBar(minTrackWidth: CGFloat?) -> some View {
         let duration = max(self.duration, 0)
         let displayedTime = max(0, currentTime)
         let remaining = max(0, duration - displayedTime)
@@ -72,44 +152,8 @@ struct AetherTimeBar: View {
         return HStack(spacing: 12) {
             timeLabel(AetherTimeBar.formatTime(displayedTime), template: template)
 
-            GeometryReader { geo in
-                let width = max(geo.size.width, 1)
-                let progress = PlaybackFraction.of(displayedTime, in: duration)
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Color.white.opacity(0.28))
-                    Capsule()
-                        .fill(Color.white)
-                        .frame(width: width * CGFloat(progress))
-                    if duration > 0 {
-                        markerDots(barWidth: width, duration: duration)
-                    }
-                }
-                .frame(height: 4)
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { value in
-                            guard duration > 0 else { return }
-                            let seconds = Double(min(max(0, value.location.x), width) / width) * duration
-                            onScrubChanged(seconds)
-                        }
-                        .onEnded { value in
-                            guard duration > 0 else { return }
-                            let seconds = Double(min(max(0, value.location.x), width) / width) * duration
-                            onScrubEnded(seconds)
-                        }
-                )
-                .overlay(alignment: .topLeading) {
-                    if isScrubbing, duration > 0 {
-                        scrubPreviewOverlay(barWidth: width,
-                                            progress: CGFloat(progress),
-                                            time: displayedTime)
-                    }
-                }
-            }
-            .frame(maxHeight: .infinity)
+            track(displayedTime: displayedTime, duration: duration)
+                .frame(minWidth: minTrackWidth, maxHeight: .infinity)
 
             timeLabel("-\(AetherTimeBar.formatTime(remaining))", template: "-" + template)
             if let mute {
@@ -278,12 +322,16 @@ struct AetherTimeBar: View {
             .font(.system(size: isCompact ? 10 : 12, weight: .semibold).monospacedDigit())
             .hidden()
             .overlay(
-                Text(text)
-                    .font(.system(size: isCompact ? 10 : 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.7))
-                    .lineLimit(1)
-                    .fixedSize()
+                timeText(text)
             )
+    }
+
+    private func timeText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: isCompact ? 10 : 12, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.7))
+            .lineLimit(1)
+            .fixedSize()
     }
 
     /// `0:00` / `00:00` / `0:00:00` … — the widest string `formatTime` can produce for this duration.

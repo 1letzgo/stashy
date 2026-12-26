@@ -528,11 +528,15 @@ private struct TVAetherPlayerContent<Panel: View>: View {
                 GeometryReader { geo in
                     // NaN-safe: `max(.nan, 0.001)` is NaN, and a NaN width crashes Core Animation.
                     let progress = PlaybackFraction.cgFloat(displayedTime, in: engine.duration)
+                    let buffered = PlaybackFraction.cgFloat(engine.bufferedTime, in: engine.duration)
                     ZStack(alignment: .leading) {
                         // Über hellem Bild verschwand ein Weiß-25%-Track fast ganz:
                         // dunkle Unterlage plus helleres Weiß hebt sich auf jedem Bild ab.
                         Capsule().fill(Color.black.opacity(0.35))
                         Capsule().fill(Color.white.opacity(0.4))
+                        // Geladener Bereich, zwischen Spur und Fortschritt.
+                        Capsule().fill(Color.white.opacity(0.45))
+                            .frame(width: geo.size.width * buffered)
                         Capsule()
                             .fill(isScrubbing ? Color.white : AppearanceManager.shared.tintColor)
                             .frame(width: geo.size.width * progress)

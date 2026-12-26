@@ -199,6 +199,11 @@ enum ReelsPlayerRegistry {
         for player in registered() {
             player.reelsPause()
         }
+        Task { @MainActor in
+            // Back in Feeds already: keep it.
+            guard isPlaybackSuspended else { return }
+            FeedPreloader.shared.discard()
+        }
     }
 
     static func resumePlayback() {

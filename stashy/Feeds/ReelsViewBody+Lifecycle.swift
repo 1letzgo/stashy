@@ -133,6 +133,7 @@ extension ReelsViewBody {
         currentItemShowRatingOverlay = false
         scrubberState.time = 0.0
         scrubberState.duration = 1.0
+        scrubberState.setBuffered(0)
         scrubberState.seeking = false
         scrubberState.seekTarget = nil
         // Don't overwrite the saved session position while we are still paging
@@ -721,7 +722,10 @@ extension ReelsViewBody {
 
         if newValue == .pics {
             bootstrapReelsPicsFiltersIfNeeded()
-            reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
+            // Same criteria as before the switch: keep the list, like the video feeds do.
+            if !reelsPicsFilters.hasCatalogImagesLoaded(viewModel: reelsPicsViewModel) {
+                reelsPicsFilters.refetchImages(viewModel: reelsPicsViewModel, initial: true)
+            }
             return
         }
 

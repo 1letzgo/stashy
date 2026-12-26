@@ -14,6 +14,7 @@ import Foundation
 import Combine
 import AVFoundation
 import CoreGraphics
+import Network
 #if canImport(UIKit)
 import UIKit
 #else
@@ -67,6 +68,10 @@ final class AetherSceneEngine: ObservableObject {
 
     @Published private(set) var currentTime: Double = 0
     @Published private(set) var duration: Double = 0
+    /// End of the loaded stretch ahead of the playhead, for the time bars' buffer fill. 0 while
+    /// nothing is known, and for local files (all of it is there). Moves in coarse steps, so it
+    /// does not re-render the player surfaces on every engine update.
+    @Published private(set) var bufferedTime: Double = 0
     /// True only while playback really moves (engine phase `.playing`).
     @Published private(set) var isPlaying: Bool = false
     @Published private(set) var isBuffering: Bool = false
@@ -105,6 +110,8 @@ final class AetherSceneEngine: ObservableObject {
     // MARK: - Callbacks
 
     var onTime: ((Double, Double) -> Void)?
+    /// `bufferedTime` moved; also while paused, when `onTime` is silent.
+    var onBufferedTime: ((Double) -> Void)?
     var onPlayingChanged: ((Bool) -> Void)?
     var onReachedEnd: (() -> Void)?
     var onFirstFrame: (() -> Void)?
@@ -491,9 +498,18 @@ final class AetherSceneEngine: ObservableObject {
             }
             .store(in: &cancellables)
 
+        engine.clock.$bufferedPosition
+            .receive(on: RunLoop.main)
+            .sink { [weak self] position in self?.updateBufferedTime(enginePosition: position) }
+            .store(in: &cancellables)
+
         engine.$duration
             .receive(on: RunLoop.main)
-            .sink { [weak self] value in self?.duration = value.isFinite ? max(0, value) : 0 }
+            .sink { [weak self] value in
+                guard let self else { return }
+                self.duration = value.isFinite ? max(0, value) : 0
+                self.updateBufferedTime(enginePosition: self.engine.clock.bufferedPosition)
+            }
             .store(in: &cancellables)
 
         engine.$playbackPhase
@@ -872,6 +888,68 @@ final class AetherSceneEngine: ObservableObject {
                           preservesPresentedFrame: false)
     }
 
+    private func updateBufferedTime(enginePosition: Double) {
+        let total = duration
+        var value = 0.0
+        if enginePosition.isFinite, enginePosition > 0, total > 0, currentURL?.isFileURL == false {
+            let end = enginePosition + sourceTimeOffset
+            let step = max(0.25, total / 200)
+            value = end >= total - step ? total : (end / step).rounded(.down) * step
+        }
+        guard value != bufferedTime else { return }
+        bufferedTime = value
+        onBufferedTime?(value)
+    }
+
+    private static let fastStartSegmentDuration: Double = 1
+
+    /// Fetches the opening of a remote original into memory, so that the next `load` of the same
+    /// URL and start starts from it. Opens no player. Does nothing for a source that would start
+    /// on the server's transcode. URL, headers and segment length must match `performLoad`,
+    /// otherwise the engine does not use the bytes.
+    static func prewarm(url: URL, startAt: Double?, fallbackSources: [URL]) async {
+        guard !url.isFileURL else { return }
+        if !fallbackSources.isEmpty {
+            let mode = PlaybackSourceMode.stored()
+            let quality = PlaybackStreamQuality.stored()
+            var layout: MP4ContainerLayout?
+            if PlaybackSourcePlan.needsContainerSniff(mode: mode, quality: quality) {
+                // Cached, so the load does not wait for it again.
+                layout = await SourceContainerSniffer.layout(of: url)
+            }
+            guard PlaybackSourcePlan.startRung(mode: mode, quality: quality, layout: layout,
+                                               fallbackSources: fallbackSources) < 0 else { return }
+        }
+        let loadURL = signedURL(url) ?? url
+        guard !Task.isCancelled, !AetherEngine.isPrewarmed(url: loadURL) else { return }
+        let report = await AetherEngine.prewarm(
+            url: loadURL,
+            httpHeaders: ServerConfigManager.shared.activeConfig?.requestHeaders(for: url) ?? [:],
+            startPosition: startAt,
+            vodSegmentDuration: fastStartSegmentDuration
+        )
+        AppLog.debug("Feeds preload: \(report.retainedBytes / 1024) KB, \(report.startPositionBytes / 1024) KB at the start position\(report.declined.map { ", declined: \($0)" } ?? "")")
+    }
+
+    /// Seconds loaded ahead of the playhead; infinite when the rest of the file is there.
+    var secondsBufferedAhead: Double {
+        if currentURL?.isFileURL == true { return .infinity }
+        if duration > 0, bufferedTime >= duration { return .infinity }
+        return max(0, bufferedTime - currentTime)
+    }
+
+    /// Lets a remote original start and seek on less data. Server transcodes keep the engine's
+    /// defaults: their segments and pace are the server's.
+    private static func applyFastStart(to options: inout LoadOptions) {
+        // Play once enough is loaded instead of waiting for AVPlayer's cautious estimate.
+        options.vodStartsPromptly = true
+        // The first segment is complete sooner; the engine keeps its ~40 s read-ahead.
+        options.vodSegmentDuration = fastStartSegmentDuration
+        // Fewer bytes before the first picture on a resumed start.
+        options.boundsResumedHeadFetch = true
+        options.sourceTailPrefetchBytes = 512 * 1024
+    }
+
     /// The single load path. `kind` decides the `LoadOptions` the rung needs; the host's
     /// `customizeOptions` still runs last, so it can override anything set here.
     /// Returns how the load ended, which a rung switch needs to decide between reporting its rung
@@ -937,6 +1015,7 @@ final class AetherSceneEngine: ObservableObject {
         currentSubtitleImage = nil
         queuedSeekTarget = nil
         loopSeekInFlight = false
+        updateBufferedTime(enginePosition: 0)
         isLoading = true
 
         var options = LoadOptions()
@@ -951,7 +1030,7 @@ final class AetherSceneEngine: ObservableObject {
         }
         switch kind {
         case .original:
-            break
+            if !requestURL.isFileURL { Self.applyFastStart(to: &options) }
         case .hlsTranscode:
             // Hand the playlist to AVPlayer directly (route `.remoteBypass`): VOD honours the
             // resume anchor there, and PiP / AirPlay / seeking keep working.
@@ -963,6 +1042,8 @@ final class AetherSceneEngine: ObservableObject {
             options.declaredDurationSeconds = fallbackDeclaredDuration
         }
         hostCustomizeOptions?(&options)
+        // A host that caps the read-ahead by segment count (previews) counts default segments.
+        if options.forwardBufferSegments != nil { options.vodSegmentDuration = nil }
 
         if let absorption = engineCategoryAbsorption {
             await absorption.value
@@ -1641,6 +1722,7 @@ final class AetherSceneEngine: ObservableObject {
         engine.removeAudioTap()
         engine.stop()
         currentURL = nil
+        updateBufferedTime(enginePosition: 0)
         analysisPlayerItem = nil
         isPlaying = false
         hasFirstFrame = false
@@ -1648,6 +1730,93 @@ final class AetherSceneEngine: ObservableObject {
         currentSubtitleText = nil
         currentSubtitleImage = nil
         updateAudioSessionClaim(grace: AudioSessionCoordinator.stopGrace)
+    }
+}
+
+// MARK: - Feeds preload
+
+/// What a Feeds row hands over about the item after it.
+struct FeedPreloadItem {
+    let url: URL
+    let startAt: Double?
+    let fallbackSources: [URL]
+}
+
+/// Loads the opening of the one next Feeds item while the current one plays. It waits until the
+/// current item has a comfortable buffer and gives way when that buffer runs low, so the running
+/// video and fast swiping never compete with it.
+@MainActor
+final class FeedPreloader {
+    static let shared = FeedPreloader()
+
+    private static let startsAbove: Double = 10
+    private static let yieldsBelow: Double = 5
+    /// The next item may still be missing (end of the loaded page): asked again after this.
+    private static let retryInterval: TimeInterval = 3
+
+    private let pathMonitor = NWPathMonitor()
+    /// The playing item whose successor has been handled.
+    private var handledItemID: String?
+    private var task: Task<Void, Never>?
+    private var isLoading = false
+    private var loadingURL: URL?
+    private var generation = 0
+    private var nextAttempt = Date.distantPast
+
+    private init() {
+        pathMonitor.start(queue: DispatchQueue(label: "stashy.feedpreload.path"))
+    }
+
+    /// Called with every time update of the current item. `next` is asked only when a preload
+    /// may start.
+    func currentItemAdvanced(id: String, engine: AetherSceneEngine, next: () -> FeedPreloadItem?) {
+        let ahead = engine.secondsBufferedAhead
+        if handledItemID == id {
+            // One try per item: starting over would only cost data on a slow connection.
+            if isLoading, ahead < Self.yieldsBelow { cancelLoading() }
+            return
+        }
+        guard engine.isPlaying, engine.hasFirstFrame, ahead >= Self.startsAbove else { return }
+        // Low Data Mode.
+        guard !pathMonitor.currentPath.isConstrained else { return }
+        let now = Date()
+        guard now >= nextAttempt else { return }
+        guard let item = next() else {
+            nextAttempt = now.addingTimeInterval(Self.retryInterval)
+            return
+        }
+        // Only ever one item: what was loaded for a skipped one goes.
+        discard()
+        handledItemID = id
+        generation &+= 1
+        let current = generation
+        isLoading = true
+        loadingURL = item.url
+        task = Task { [weak self] in
+            await AetherSceneEngine.prewarm(url: item.url, startAt: item.startAt, fallbackSources: item.fallbackSources)
+            guard let self, self.generation == current else { return }
+            self.isLoading = false
+        }
+    }
+
+    /// An item is about to load. Bytes still arriving for this one go to its load; a preload for
+    /// any other item stops, so it takes nothing from this load.
+    func willLoad(_ url: URL) {
+        if isLoading, loadingURL != url { cancelLoading() }
+    }
+
+    /// Feeds left the screen: stop loading and free the memory.
+    func discard() {
+        cancelLoading()
+        handledItemID = nil
+        nextAttempt = .distantPast
+        AetherEngine.discardPrewarmedSources()
+    }
+
+    private func cancelLoading() {
+        task?.cancel()
+        task = nil
+        isLoading = false
     }
 }
 

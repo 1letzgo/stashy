@@ -7,15 +7,26 @@ import SwiftUI
 import Combine
 
 extension StashDBViewModel {
+    private func imagesCriteriaKey(sortBy: ImageSortOption, filter: SavedFilter?, staticPathFilter: Bool, performerId: String?, liveFilter: [String: Any]?) -> String {
+        feedCriteriaKey([
+            "images", sortBy.sortField, sortBy.direction, filter?.id,
+            staticPathFilter ? "static" : nil, performerId,
+            currentImageSearchQuery, liveFilterKey(liveFilter)
+        ])
+    }
+
+    /// The loaded list already answers these criteria (switching back to Feeds › Pics).
+    func hasImagesLoaded(sortBy: ImageSortOption, filter: SavedFilter?, staticPathFilter: Bool, performerId: String?, liveFilter: [String: Any]?) -> Bool {
+        !allImages.isEmpty && imagesLoadedKey == imagesCriteriaKey(
+            sortBy: sortBy, filter: filter, staticPathFilter: staticPathFilter, performerId: performerId, liveFilter: liveFilter
+        )
+    }
+
     func fetchImages(sortBy: ImageSortOption = .dateDesc, isInitialLoad: Bool = true, filter: SavedFilter? = nil, staticPathFilter: Bool = false, performerId: String? = nil, liveFilter: [String: Any]? = nil) {
         AppLog.debug("🖼️ fetchImages called, sortBy: \(sortBy.rawValue), isInitialLoad: \(isInitialLoad)")
 
         if isInitialLoad {
-            let key = feedCriteriaKey([
-                "images", sortBy.sortField, sortBy.direction, filter?.id,
-                staticPathFilter ? "static" : nil, performerId,
-                currentImageSearchQuery, liveFilterKey(liveFilter)
-            ])
+            let key = imagesCriteriaKey(sortBy: sortBy, filter: filter, staticPathFilter: staticPathFilter, performerId: performerId, liveFilter: liveFilter)
             if imagesInitialInflightKey == key, isLoadingImages {
                 AppLog.debug("📥 fetchImages: identical initial fetch already in flight — skipping")
                 return
@@ -24,7 +35,7 @@ extension StashDBViewModel {
             imagesFetchGeneration += 1
             currentImagePage = 1
             allImages = []
-            totalImages = 0
+            imagesStillsFilteredByServer = false
             isLoadingImages = true
             currentImageFilter = filter
             imageStaticPathFilter = staticPathFilter
@@ -41,31 +52,34 @@ extension StashDBViewModel {
         let page = isInitialLoad ? 1 : currentImagePage + 1
         let requestGeneration = imagesFetchGeneration
 
-        let query = GraphQLQueries.queryWithFragments("findImages")
+        let query = GraphQLQueries.queryWithFragments("findImagesList")
 
         let perPage = 100
         var variables: [String: Any] = [
             "filter": findFilter(page: page, perPage: perPage, sort: sortBy, randomSeed: .images, search: currentImageSearchQuery)
         ]
 
-        // Static path filter: exclude animated/video types (for StashLine mode)
+        // Stills only (Feeds › Pics). Stash checks a file name filter against every picture, seconds
+        // on a large library, so the app drops the others itself unless they are the majority.
         let includeGifs = UserDefaults.standard.object(forKey: "stashline_include_gifs") as? Bool ?? false
-        let staticExtensions = includeGifs ? "jpg|jpeg|png|webp|gif" : "jpg|jpeg|png|webp"
-        let staticFilter: [String: Any] = [
-            "path": [
-                "value": "(?i)\\.(\(staticExtensions))$",
-                "modifier": "MATCHES_REGEX"
-            ]
-        ]
+        let stillExtensions = imageStaticPathFilter ? StashImage.stillExtensions(includeGifs: includeGifs) : nil
+        let minimumNewStills = 20
 
         var imageFilter = savedCriteria(currentImageFilter)
-        if imageStaticPathFilter { imageFilter.merge(staticFilter) { _, new in new } }
         // StashLine: a tapped performer.
         if let performerId = imagePerformerIdFilter {
             imageFilter["performers"] = ["value": [performerId], "modifier": "INCLUDES"]
         }
         if !currentImageLiveFilter.isEmpty {
             imageFilter = sanitizeFilter(imageFilter.merging(currentImageLiveFilter) { _, live in live })
+        }
+        if let stillExtensions, imagesStillsFilteredByServer {
+            let isStill: [String: Any] = [
+                "value": "(?i)\\.(\(stillExtensions.joined(separator: "|")))$",
+                "modifier": "MATCHES_REGEX"
+            ]
+            // Next to the other criteria: they may have a path of their own.
+            imageFilter = imageFilter.isEmpty ? ["path": isStill] : ["path": isStill, "AND": imageFilter]
         }
         if !imageFilter.isEmpty { variables["image_filter"] = imageFilter }
 
@@ -79,17 +93,22 @@ extension StashDBViewModel {
             return
         }
         
-        performGraphQLQuery(query: bodyString, clearsGlobalErrorMessageOnStart: false) { (response: GalleryImagesResponse?) in
+        performGraphQLQuery(query: bodyString, clearsGlobalErrorMessageOnStart: false) { (response: ImagesListResponse?) in
             if let result = response?.data?.findImages {
                 DispatchQueue.main.async {
                     guard requestGeneration == self.imagesFetchGeneration else { return }
+                    let shown = stillExtensions.map { extensions in
+                        result.images.filter { $0.hasFile(withExtensions: extensions) }
+                    } ?? result.images
+                    let newImages: [StashImage]
                     if isInitialLoad {
+                        self.imagesLoadedKey = self.imagesInitialInflightKey
                         self.imagesInitialInflightKey = nil
-                        self.allImages = result.images
-                        self.totalImages = result.count
+                        newImages = shown
+                        self.allImages = shown
                     } else {
                         let existingIds = Set(self.allImages.map(\.id))
-                        let newImages = result.images.filter { !existingIds.contains($0.id) }
+                        newImages = shown.filter { !existingIds.contains($0.id) }
                         self.allImages.append(contentsOf: newImages)
                     }
                     
@@ -98,6 +117,16 @@ extension StashDBViewModel {
                     self.isLoadingImages = false
                     self.errorMessage = nil
                     self.imageFindListError = nil
+
+                    // Mostly videos in this page: go on right away, from now on filtered by the server.
+                    if stillExtensions != nil, self.hasMoreImages, newImages.count < minimumNewStills {
+                        if !self.imagesStillsFilteredByServer {
+                            self.imagesStillsFilteredByServer = true
+                            // Same order without the videos: the shown stills fill its first pages.
+                            self.currentImagePage = self.allImages.count / perPage
+                        }
+                        self.loadMoreImages()
+                    }
                 }
             } else {
                 DispatchQueue.main.async {

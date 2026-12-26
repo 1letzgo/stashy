@@ -1676,6 +1676,17 @@ final class DetailLinkedImagesFilterModel: ObservableObject {
         effectiveLiveFilter
     }
 
+    /// `.catalogRoot` only: the view model already holds the list `refetchImages` would load.
+    func hasCatalogImagesLoaded(viewModel: StashDBViewModel) -> Bool {
+        viewModel.hasImagesLoaded(
+            sortBy: selectedSortOption,
+            filter: fetchBaseFilter,
+            staticPathFilter: viewModel.imageStaticPathFilter,
+            performerId: viewModel.imagePerformerIdFilter,
+            liveFilter: effectiveLiveFilter
+        )
+    }
+
     func refetchImages(viewModel: StashDBViewModel, initial: Bool) {
         let live = effectiveLiveFilter
         switch scope {

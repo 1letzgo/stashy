@@ -12,11 +12,11 @@ extension StashDBViewModel {
     struct StashLineFrozenImagesState {
         let allImages: [StashImage]
         let currentImagePage: Int
-        let totalImages: Int
         let hasMoreImages: Bool
         let currentImageSortOption: ImageSortOption
         let currentImageFilter: SavedFilter?
         let imageStaticPathFilter: Bool
+        let imagesStillsFilteredByServer: Bool
         let imagePerformerIdFilter: String?
         let visiblePostId: String?
     }
@@ -29,11 +29,11 @@ extension StashDBViewModel {
         stashLineFrozenImages = StashLineFrozenImagesState(
             allImages: allImages,
             currentImagePage: currentImagePage,
-            totalImages: totalImages,
             hasMoreImages: hasMoreImages,
             currentImageSortOption: currentImageSortOption,
             currentImageFilter: currentImageFilter,
             imageStaticPathFilter: imageStaticPathFilter,
+            imagesStillsFilteredByServer: imagesStillsFilteredByServer,
             imagePerformerIdFilter: imagePerformerIdFilter,
             visiblePostId: visiblePostId
         )
@@ -44,11 +44,11 @@ extension StashDBViewModel {
         guard let s = stashLineFrozenImages else { return nil }
         allImages = s.allImages
         currentImagePage = s.currentImagePage
-        totalImages = s.totalImages
         hasMoreImages = s.hasMoreImages
         currentImageSortOption = s.currentImageSortOption
         currentImageFilter = s.currentImageFilter
         imageStaticPathFilter = s.imageStaticPathFilter
+        imagesStillsFilteredByServer = s.imagesStillsFilteredByServer
         imagePerformerIdFilter = s.imagePerformerIdFilter
         isLoadingImages = false
         isLoading = false

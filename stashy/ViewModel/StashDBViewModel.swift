@@ -444,6 +444,8 @@ class StashDBViewModel: ObservableObject {
     var clipsInitialInflightKey: String?
     /// Same single-flight for the Images list (Feeds › Pics asked for page 1 twice on open).
     var imagesInitialInflightKey: String?
+    /// Criteria of the list in `allImages`.
+    var imagesLoadedKey: String?
 
     var activeReelsFeed: ReelsFeedKind?
     var reelsFeedSignatures: [ReelsFeedKind: ReelsFeedSignature] = [:]
@@ -538,13 +540,14 @@ class StashDBViewModel: ObservableObject {
 
     // Global Images
     @Published var allImages: [StashImage] = []
-    @Published var totalImages: Int = 0
     @Published var isLoadingImages: Bool = false
     @Published var hasMoreImages: Bool = false
     @Published var currentImagePage: Int = 1
     @Published var currentImageFilter: SavedFilter? = nil
     var currentImageSortOption: ImageSortOption = .dateDesc
     var imageStaticPathFilter: Bool = false
+    /// Too few stills among the loaded pictures: the server filters by file type (slow on large libraries).
+    var imagesStillsFilteredByServer = false
     var imagePerformerIdFilter: String? = nil
     var currentImageLiveFilter: [String: Any] = [:]
     /// Free-text find filter (`q`) for catalog Images deep-link / search.
@@ -700,7 +703,6 @@ class StashDBViewModel: ObservableObject {
         totalStudios = 0
         totalTags = 0
         totalGalleries = 0
-        totalImages = 0
         totalTagScenes = 0
         totalGroupScenes = 0
         totalGroupGalleries = 0

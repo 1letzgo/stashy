@@ -56,6 +56,8 @@ struct FeedsMarkerDraft: Identifiable {
 class ScrubberState: ObservableObject {
     @Published var time: Double = 0.0
     @Published var duration: Double = 1.0
+    /// End of the loaded stretch, on the same axis as `time`.
+    @Published private(set) var buffered: Double = 0.0
     @Published var seeking: Bool = false
     @Published var seekTarget: Double? = nil
     /// Marker times of the active item, drawn as dots on the bar (Feeds › Scenes).
@@ -67,6 +69,11 @@ class ScrubberState: ObservableObject {
     /// Shown in the preview box while no still is there (marker rows: the marker's screenshot,
     /// for scenes without scrubber sprites).
     @Published var previewPlaceholderURL: URL? = nil
+
+    /// Written along with every time tick, so an unchanged value must not publish.
+    func setBuffered(_ value: Double) {
+        if buffered != value { buffered = value }
+    }
 }
 
 /// Scrub preview stills for the Feeds scrubber.
@@ -185,6 +192,7 @@ struct IsolatedScrubberBar: View {
         AetherTimeBar(
             currentTime: state.time,
             duration: state.duration,
+            bufferedTime: state.buffered,
             isScrubbing: state.seeking,
             previewImage: state.previewImage,
             previewPlaceholderURL: state.previewPlaceholderURL,

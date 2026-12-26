@@ -1494,6 +1494,7 @@ private struct FeedsTimeBar: View {
         AetherTimeBar(
             currentTime: state.time,
             duration: state.duration,
+            bufferedTime: state.buffered,
             isScrubbing: state.seeking,
             previewImage: state.previewImage,
             previewPlaceholderURL: state.previewPlaceholderURL,
