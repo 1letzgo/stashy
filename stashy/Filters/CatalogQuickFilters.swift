@@ -621,6 +621,8 @@ struct CatalogFilterCriteriaBody: View {
     @ObservedObject var document: FilterCriteriaDocument
     var onChange: () -> Void
 
+    /// `nil` until the advanced editor opened, by itself or by the user. From then on only the
+    /// user's tap changes it.
     @State private var showsAdvanced: Bool?
     @Environment(\.showsSubStudioContentOption) private var showsSubStudioContentOption
     @Environment(\.showsSubTagContentOption) private var showsSubTagContentOption
@@ -661,6 +663,11 @@ struct CatalogFilterCriteriaBody: View {
         // Space after the sort card, and room below the last card instead of ending flush.
         .padding(.top, 8)
         .padding(.bottom, 32)
+        // An emptied or half-typed field drops out of the count: without this the editor closed
+        // under the keyboard.
+        .onChange(of: advancedOnlyCount > 0, initial: true) { _, hasAdvanced in
+            if hasAdvanced, showsAdvanced == nil { showsAdvanced = true }
+        }
     }
 
     private var advancedHeader: some View {
