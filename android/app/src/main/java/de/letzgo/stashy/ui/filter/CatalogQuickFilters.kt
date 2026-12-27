@@ -235,6 +235,11 @@ fun CatalogFilterCriteriaBody(document: CriteriaDocument, onChange: () -> Unit) 
     val advancedOnly = QuickFilterCatalog.advancedOnlyCount(document.sanitizedObjectFilter, document.mode)
     var showsAdvanced by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val expanded = showsAdvanced ?: (advancedOnly > 0)
+    // Opened by itself, it stays open: a criterion being typed is incomplete and leaves the count,
+    // which closed the editor under the text field.
+    LaunchedEffect(advancedOnly > 0) {
+        if (advancedOnly > 0 && showsAdvanced == null) showsAdvanced = true
+    }
     // iOS metrics: 20 between the quick sections and the "Advanced criteria" header.
     Column {
         // A studio's page: "Include sub-studio content" tops the criteria area of every sheet.
