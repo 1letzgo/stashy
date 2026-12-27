@@ -132,13 +132,16 @@ struct SceneVideoPlayerCard: View {
     private func coverInfoPill(_ text: String, systemImage: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: systemImage)
-                .font(.system(size: 10, weight: .bold))
-            Text(text)
                 .font(.system(size: 11, weight: .bold))
+            Text(text)
+                .font(.system(size: 12, weight: .bold))
+                .lineLimit(1)
         }
+        // Always as wide as its text: "1080p" must never be cut to an ellipsis.
+        .fixedSize()
         .foregroundStyle(.white)
-        .padding(.horizontal, 9)
-        .frame(height: 24)
+        .padding(.horizontal, 11)
+        .frame(height: 26)
         .stashyGlass(shape: Capsule())
     }
 
