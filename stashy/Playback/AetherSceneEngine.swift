@@ -20,7 +20,8 @@ import UIKit
 #else
 import AppKit
 #endif
-import AetherEngine
+// Diagnostics: `usesHardwareAV1OnTVOS`, see `AetherPlaybackBootstrap`.
+@_spi(Diagnostics) import AetherEngine
 
 /// Whether a playback surface may claim the shared audio session. `.playback` claims it through
 /// `AudioSessionCoordinator` only while it actually plays with sound; muted card previews ask
@@ -413,6 +414,10 @@ final class AetherSceneEngine: ObservableObject {
     /// Its deadline comes from `LoadHangWatchdogPolicy`: 25 s, 60 s for an original the head
     /// sniff found to be a regular MP4.
     private var loadHangWatchdog: Task<Void, Never>?
+    #if os(tvOS)
+    /// Watches an original for AV1 that plays its sound without a picture on the hardware decoder.
+    private var hardwareAV1Watch: Task<Void, Never>?
+    #endif
     /// The task running the engine's `load` of the current rung. Cancelling it is AetherEngine's
     /// own way to end a load that is still in flight (Sodalite#173: the generation ends, a
     /// blocking open is aborted, the native host is kept), used before the watchdog moves on.
@@ -1076,6 +1081,9 @@ final class AetherSceneEngine: ObservableObject {
             applyRateState()
             applyVolumeState()
             armFirstFrameWatchdog(generation: generation, url: requestURL)
+            #if os(tvOS)
+            if kind == .original { watchHardwareAV1(generation: generation) }
+            #endif
             // The engine may have reported the failure while `load` was still running; its
             // trigger then met the gate of the switch that started this load (#22, N3).
             // `errorInfo` is cleared whenever the engine leaves its error state, so it is this
@@ -1243,6 +1251,46 @@ final class AetherSceneEngine: ObservableObject {
             }
         }
     }
+
+    #if os(tvOS)
+    /// The Apple TV 4K (4th generation) was reported to play hardware AV1 as sound over a black
+    /// picture, without any error (AE#1144). When that happens, AV1 goes back to the software
+    /// decoder until the next app start and the same source is loaded again where it began. This
+    /// comes well before the first-frame watchdog, which would ask the server to convert.
+    private func watchHardwareAV1(generation: Int) {
+        // First the switch: the reload below runs inside the old watch and must not cancel itself.
+        guard AetherEngine.usesHardwareAV1OnTVOS else { return }
+        hardwareAV1Watch?.cancel()
+        hardwareAV1Watch = Task { [weak self] in
+            var last: Double?
+            var played = 0.0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                guard !Task.isCancelled, let self,
+                      generation == self.loadGeneration, !self.hasFirstFrame, !self.isAwaitingHostLoad,
+                      HardwareAV1Policy.isHardwareAV1(decoder: self.engine.activeVideoDecoder)
+                else { return }
+                let now = self.currentTime
+                played = HardwareAV1Policy.played(played, from: last, to: now)
+                last = now
+                guard HardwareAV1Policy.givesUp(played: played) else { continue }
+                guard !self.fallbackSwitchGate.isInFlight, let url = self.activeSourceBaseURL else { return }
+
+                AppLog.error("Hardware AV1 plays without a picture, back to the software decoder")
+                AetherEngine.usesHardwareAV1OnTVOS = false
+                let start = max(0, now - played)
+                _ = await self.performLoad(url: url,
+                                           startAt: start > 0.25 ? start : nil,
+                                           // A preloaded item was loaded paused and plays by now.
+                                           autoplay: self.isPlaying,
+                                           kind: .original,
+                                           rung: self.fallbackRung,
+                                           preservesPresentedFrame: false)
+                return
+            }
+        }
+    }
+    #endif
 
     private func cancelFirstFrameWatchdog() {
         firstFrameWatchdog?.cancel()
@@ -1833,6 +1881,13 @@ enum AetherPlaybackBootstrap {
         EngineTLS.serverTrustEvaluator = { space in
             StashTrustDelegate.acceptsSelfSigned(host: space.host)
         }
+
+        #if os(tvOS)
+        // The engine keeps AV1 on the processor on every Apple TV (AE#1144), probably too slow for
+        // very large videos. Use the decoder of the Apple TV 4K (4th generation); older models have
+        // none and stay on the processor. `watchHardwareAV1` turns it off again when no picture comes.
+        AetherEngine.usesHardwareAV1OnTVOS = true
+        #endif
 
         #if DEBUG
         // The engine mirrors only its `.info` lines to this handler.

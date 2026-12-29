@@ -668,6 +668,29 @@ nonisolated enum LadderWatchdogPolicy {
     }
 }
 
+// MARK: - Hardware AV1 without a picture (Apple TV)
+
+/// When AV1 on the Apple TV's hardware decoder counts as "sound without a picture" (AE#1144).
+nonisolated enum HardwareAV1Policy {
+    /// Seconds of the video that may play without a picture. Playback time, not waiting time: a
+    /// slow server or a paused player does not count.
+    static let secondsWithoutPicture = 4.0
+
+    /// `decoder` is the engine's label: "VideoToolbox AV1 (HW)" against "dav1d AV1 (SW)".
+    static func isHardwareAV1(decoder: String?) -> Bool {
+        guard let decoder else { return false }
+        return decoder.contains("AV1") && decoder.contains("(HW)")
+    }
+
+    /// Adds the step between two looks at the clock. A seek (a jump, or backwards) adds nothing.
+    static func played(_ total: Double, from last: Double?, to now: Double) -> Double {
+        guard let last, now > last, now - last < 2 else { return total }
+        return total + (now - last)
+    }
+
+    static func givesUp(played: Double) -> Bool { played >= secondsWithoutPicture }
+}
+
 // MARK: - Seeks while a load is running
 
 /// A seek that comes in before the engine can take it: a marker tapped while the scene is still

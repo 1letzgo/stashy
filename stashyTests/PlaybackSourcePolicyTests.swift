@@ -846,3 +846,34 @@ struct LadderWatchdogPolicyTests {
         #expect(!LadderWatchdogPolicy.failureGivesUp(isFileURL: true, rung: 1, rungCount: 2, hasFirstFrame: false))
     }
 }
+
+// MARK: - Hardware AV1 without a picture (Apple TV, AE#1144)
+
+@Suite("Hardware AV1 without a picture")
+struct HardwareAV1PolicyTests {
+    @Test func onlyTheHardwareAV1DecoderIsWatched() {
+        #expect(HardwareAV1Policy.isHardwareAV1(decoder: "VideoToolbox AV1 (HW)"))
+        #expect(!HardwareAV1Policy.isHardwareAV1(decoder: "dav1d AV1 (SW)"))
+        #expect(!HardwareAV1Policy.isHardwareAV1(decoder: "VideoToolbox HEVC (HW)"))
+        #expect(!HardwareAV1Policy.isHardwareAV1(decoder: nil))
+    }
+
+    @Test func playedSecondsAddUpUntilItGivesUp() {
+        var total = 0.0
+        var last: Double?
+        for step in 0...7 {
+            let now = 100 + Double(step) * 0.5
+            total = HardwareAV1Policy.played(total, from: last, to: now)
+            last = now
+        }
+        #expect(!HardwareAV1Policy.givesUp(played: total))
+        total = HardwareAV1Policy.played(total, from: last, to: 104)
+        #expect(HardwareAV1Policy.givesUp(played: total))
+    }
+
+    @Test func waitingAndSeekingDoNotCount() {
+        #expect(HardwareAV1Policy.played(1, from: 50, to: 50) == 1)
+        #expect(HardwareAV1Policy.played(1, from: 50, to: 90) == 1)
+        #expect(HardwareAV1Policy.played(1, from: 50, to: 10) == 1)
+    }
+}
