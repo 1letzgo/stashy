@@ -723,6 +723,47 @@ nonisolated enum DecoderOverloadPolicy {
     }
 }
 
+/// Before the player leaves an original by itself it asks the server for a few segments of the
+/// 1080p stream: a server that cannot convert 8K (no segment at all) or is slower than the video
+/// would turn a stuttering picture into none.
+nonisolated enum TranscodeSpeedCheck {
+    /// The first segment also pays for starting the conversion, so only the ones after it are timed.
+    static let timedSegments = 3
+    /// The whole check, start-up included.
+    static let limitSeconds = 20.0
+
+    struct Segment: Equatable {
+        let url: URL
+        let seconds: Double
+    }
+
+    /// The segments from `position` on, one more than is timed; empty near the end of the video or
+    /// when the text is no segment list.
+    static func segments(playlist: String, base: URL, from position: Double) -> [Segment] {
+        var result: [Segment] = []
+        var start = 0.0
+        var duration: Double?
+        for line in playlist.split(whereSeparator: \.isNewline) {
+            if line.hasPrefix("#EXTINF:") {
+                duration = Double(line.dropFirst(8).prefix { $0 != "," })
+            } else if !line.hasPrefix("#"), let seconds = duration {
+                duration = nil
+                start += seconds
+                guard start > position else { continue }
+                guard let url = URL(string: String(line), relativeTo: base)?.absoluteURL else { return [] }
+                result.append(Segment(url: url, seconds: seconds))
+                if result.count == timedSegments + 1 { return result }
+            }
+        }
+        return []
+    }
+
+    /// Whether `seconds` of video came at least as fast as they play.
+    static func keepsUp(videoSeconds: Double, took: Double) -> Bool {
+        videoSeconds > 0 && took >= 0 && took <= videoSeconds
+    }
+}
+
 // MARK: - Playback info (Apple TV)
 
 /// Values of the "Playback info" overlay. Unknown stays "–", never a guessed number.

@@ -911,6 +911,34 @@ struct DecoderOverloadPolicyTests {
     }
 }
 
+@Suite("1080p speed check")
+struct TranscodeSpeedCheckTests {
+    private let base = URL(string: "https://stash.example/scene/6/stream.m3u8?resolution=FULL_HD")!
+    private func playlist(count: Int) -> String {
+        (0..<count).reduce("#EXTM3U\n#EXT-X-TARGETDURATION:2\n") {
+            $0 + "#EXTINF:2.000000,\n/scene/6/stream.m3u8/\($1).ts?resolution=FULL_HD\n"
+        } + "#EXT-X-ENDLIST\n"
+    }
+
+    @Test func startsAtThePlayingSegment() {
+        let found = TranscodeSpeedCheck.segments(playlist: playlist(count: 20), base: base, from: 11)
+        #expect(found.map(\.url.path) == (5...8).map { "/scene/6/stream.m3u8/\($0).ts" })
+        #expect(found.first?.url.absoluteString == "https://stash.example/scene/6/stream.m3u8/5.ts?resolution=FULL_HD")
+        #expect(found.allSatisfy { $0.seconds == 2 })
+    }
+
+    @Test func nothingToCheckKeepsTheOriginal() {
+        #expect(TranscodeSpeedCheck.segments(playlist: playlist(count: 20), base: base, from: 36).isEmpty)
+        #expect(TranscodeSpeedCheck.segments(playlist: "<html></html>", base: base, from: 0).isEmpty)
+        #expect(!TranscodeSpeedCheck.keepsUp(videoSeconds: 0, took: 0))
+    }
+
+    @Test func slowerThanTheVideoDoesNotCount() {
+        #expect(TranscodeSpeedCheck.keepsUp(videoSeconds: 6, took: 4))
+        #expect(!TranscodeSpeedCheck.keepsUp(videoSeconds: 6, took: 7))
+    }
+}
+
 @Suite("Playback info values")
 struct PlaybackInfoTextTests {
     @Test func knownValues() {

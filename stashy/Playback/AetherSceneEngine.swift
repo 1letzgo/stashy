@@ -1299,8 +1299,8 @@ final class AetherSceneEngine: ObservableObject {
 
     /// 8K at 60 frames is more than Apple lists for any Apple TV: the picture then runs at about
     /// half the frames, without an error the ladder could react to. After `secondsBehind` of that
-    /// the scene goes on as the server's 1080p, as if picked under "Stream Source". Picking the
-    /// original there again keeps it.
+    /// the scene goes on as the server's 1080p, as if picked under "Stream Source", provided the
+    /// server converts fast enough. Picking the original there again keeps it.
     private func watchDecoderOverload(generation: Int) {
         guard canSwitchStream,
               DecoderOverloadPolicy.mayLeaveOriginal(mode: PlaybackSourceMode.stored(),
@@ -1328,11 +1328,59 @@ final class AetherSceneEngine: ObservableObject {
                     shown: shown, file: file, buffer: self.engine.liveTelemetry?.forwardBufferSeconds)
                 behind = isBehind ? behind + 1 : 0
                 guard behind >= DecoderOverloadPolicy.secondsBehind else { continue }
+                let serverKeepsUp = await self.serverConverts1080pInTime(from: self.currentTime)
+                guard !Task.isCancelled, generation == self.loadGeneration else { return }
+                guard serverKeepsUp else {
+                    AppLog.error("The decoder is behind, but the server's 1080p is too slow: staying on the original")
+                    return
+                }
                 AppLog.error("The decoder shows \(shown ?? 0) of \(file ?? 0) fps, on to the server's 1080p")
                 self.switchStream(to: .p1080)
                 return
             }
         }
+    }
+
+    /// Loads a few 1080p segments while the original plays on. Asked once per load, one request
+    /// after the other: a server at its limit must not get more work from this.
+    private func serverConverts1080pInTime(from position: Double) async -> Bool {
+        guard let hls = fallbackSources.first(where: PlaybackSourcePlan.isHLS) else { return false }
+        let playlistURL = PlaybackSourcePlan.applying(quality: .p1080, to: hls)
+        let config = ServerConfigManager.shared.activeConfig
+        func load(_ url: URL) async throws -> Data {
+            let signed = signedURL(url) ?? url
+            var request = URLRequest(url: signed)
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            for (name, value) in config?.requestHeaders(for: signed) ?? [:] {
+                request.setValue(value, forHTTPHeaderField: name)
+            }
+            let (data, response) = try await StashNetworking.session.data(for: request)
+            guard ContainerSniffRequest.accepts(status: (response as? HTTPURLResponse)?.statusCode) else {
+                throw URLError(.badServerResponse)
+            }
+            return data
+        }
+        let check = Task { () -> Bool in
+            do {
+                let playlist = String(decoding: try await load(playlistURL), as: UTF8.self)
+                let segments = TranscodeSpeedCheck.segments(playlist: playlist, base: playlistURL, from: position)
+                guard let first = segments.first else { return false }
+                _ = try await load(first.url)
+                let started = ContinuousClock.now
+                for segment in segments.dropFirst() { _ = try await load(segment.url) }
+                let took = started.duration(to: .now) / .seconds(1)
+                return TranscodeSpeedCheck.keepsUp(
+                    videoSeconds: segments.dropFirst().reduce(0) { $0 + $1.seconds }, took: took)
+            } catch {
+                return false
+            }
+        }
+        let deadline = Task {
+            try? await Task.sleep(nanoseconds: UInt64(TranscodeSpeedCheck.limitSeconds * 1_000_000_000))
+            check.cancel()
+        }
+        defer { deadline.cancel() }
+        return await withTaskCancellationHandler { await check.value } onCancel: { check.cancel() }
     }
 
     private nonisolated static let frameRateQueue = DispatchQueue(label: "stashy.shown-frame-rate", qos: .utility)
