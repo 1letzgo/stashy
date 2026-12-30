@@ -682,8 +682,8 @@ fun AddMarkerSheet(scene: Scene, seconds: Double, frame: android.graphics.Bitmap
             onDismiss()
             onComplete()
             // Not in this sheet's scope: dismissing cancelled it, so the jobs never reached Stash.
-            // The screenshot URL is stable: drop the seed / any cached miss and reload (iOS `invalidateMarkerScreenshot`).
-            SceneEditing.generateForNewMarker(scene.id) {
+            // The screenshot URL is stable: drop the frame / any cached miss and reload (iOS `invalidateMarkerScreenshot`).
+            SceneEditing.generateForNewMarker(marker, scene.id) {
                 de.letzgo.stashy.data.ImageRefresh.markerScreenshotReady(marker, scene.id)
                 onComplete()
             }

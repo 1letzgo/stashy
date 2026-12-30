@@ -252,16 +252,29 @@ object SceneEditing {
      * iOS: the Add Marker completion — video + animated preview for the new marker (no overwrite,
      * so only it is rendered), then the screenshot at its start time (Stash has no marker image
      * upload; scoped by scene so Stash writes `generated/markers/<hash>/`). [onScreenshotReady]
-     * runs on the main thread once the screenshot job finished.
+     * runs on the main thread once Stash really serves the still: a job that is still queued,
+     * timed out or ended without a picture must not swap the captured frame for the "pending"
+     * placeholder. Gives up after [STILL_WAIT_MS]; the frame then stays.
      */
-    fun generateForNewMarker(sceneId: String, onScreenshotReady: () -> Unit) {
+    fun generateForNewMarker(marker: SceneMarker, sceneId: String, onScreenshotReady: () -> Unit) {
+        val serverId = ServerConfigManager.activeConfig?.id
         backgroundScope.launch { runCatching { generateMarkerPreviews(sceneId) } }
         backgroundScope.launch {
             val jobId = runCatching { generateMarkerScreenshots(sceneId) }.getOrNull()
-            val done = if (jobId.isNullOrEmpty()) { kotlinx.coroutines.delay(3_000); true } else waitForJob(jobId, 120).first
-            if (done) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onScreenshotReady() }
+            if (!jobId.isNullOrEmpty()) waitForJob(jobId, 120)
+            val deadline = android.os.SystemClock.elapsedRealtime() + STILL_WAIT_MS
+            var attempt = 0
+            while (true) {
+                // Another server is active: its marker with this id is a different one.
+                if (ServerConfigManager.activeConfig?.id == serverId && MarkerFrames.stillExists(marker)) break
+                if (android.os.SystemClock.elapsedRealtime() > deadline) return@launch
+                kotlinx.coroutines.delay(MarkerFrames.retryDelayMs(attempt++))
+            }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onScreenshotReady() }
         }
     }
+
+    private const val STILL_WAIT_MS = 30 * 60_000L
 
     suspend fun generateMarkerScreenshots(sceneId: String) = generate(mapOf("markerScreenshots" to true, "overwrite" to true), listOf(sceneId))
     suspend fun generateMarkerPreviews(sceneId: String) = generate(mapOf("markers" to true, "markerImagePreviews" to true), listOf(sceneId))
