@@ -82,12 +82,7 @@ class TvLogicTest {
         assertEquals("--:--", TvFormat.time(-1.0))
     }
 
-    @Test fun resolutionAndRating() {
-        assertEquals("4K", TvFormat.resolution(2160))
-        assertEquals("HD", TvFormat.resolution(1080))
-        assertEquals("720p", TvFormat.resolution(720))
-        assertEquals("SD", TvFormat.resolution(480))
-        assertNull(TvFormat.resolution(null))
+    @Test fun rating() {
         assertEquals("Rate", TvFormat.ratingLabel(null))
         assertEquals("Rate", TvFormat.ratingLabel(0))
         assertEquals("3/5", TvFormat.ratingLabel(60))

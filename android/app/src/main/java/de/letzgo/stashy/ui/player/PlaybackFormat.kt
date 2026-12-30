@@ -46,14 +46,21 @@ object PlaybackFormat {
         return if (total > 0) total else null
     }
 
-    /** iOS: cover / player menu quality label from the file height (`4K`, `1080p`, `720p`, `480p`). */
-    fun resolutionLabel(height: Int?): String? {
+    /** iOS: `VideoResolutionLabel.text` — Stash's own steps, decided by the shorter side (cover, player menu, TV scene page). */
+    fun resolutionLabel(width: Int?, height: Int?): String? {
         val h = height?.takeIf { it > 0 } ?: return null
+        val side = width?.takeIf { it > 0 }?.let { minOf(it, h) } ?: h
         return when {
-            h >= 2160 -> "4K"
-            h >= 1080 -> "1080p"
-            h >= 720 -> "720p"
-            else -> "${h}p"
+            side >= 6144 -> "8K+"
+            side >= 3840 -> "8K"
+            side >= 3584 -> "7K"
+            side >= 3000 -> "6K"
+            side >= 2560 -> "5K"
+            side >= 1920 -> "4K"
+            side >= 1440 -> "1440p"
+            side >= 1080 -> "1080p"
+            side >= 720 -> "720p"
+            else -> "${side}p"
         }
     }
 }
