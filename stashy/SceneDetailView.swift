@@ -1613,16 +1613,41 @@ extension SceneStudio {
     }
 }
 
+/// The picture of a marker being created, captured while its sheet is open.
+@MainActor
+final class MarkerStartStill {
+    let task: Task<Data?, Never>
+    private var finished = false
+
+    init(_ capture: @escaping @MainActor () async -> Data?) {
+        task = Task { await capture() }
+        Task {
+            _ = await task.value
+            finished = true
+        }
+    }
+
+    /// The frame, or nil when there is none or it takes longer than `seconds`: a slow server
+    /// must not hold up the marker.
+    func jpeg(within seconds: Double) async -> Data? {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !finished {
+            guard Date() < deadline else { return nil }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return await task.value
+    }
+}
+
 struct AddMarkerSheet: View {
     let sceneId: String
     let sceneTitle: String
     let sceneTagIds: Set<String>
     let seconds: Double
-    /// Source of the marker still. Only used for the log line — the frame itself comes from
-    /// the engine, which already has the file open.
+    /// Source of the marker still when there is no engine.
     let videoURL: URL?
-    /// Captures the still at the marker start (same path as Scene Cover). nil before playback
-    /// has started, in which case the marker is created without a local thumbnail.
+    /// Captures the still at the marker start (same path as Scene Cover) from the file it
+    /// already has open. nil in Feeds and before playback has started.
     let aetherEngine: AetherSceneEngine?
     @ObservedObject var viewModel: StashDBViewModel
     var onComplete: () -> Void
@@ -1633,6 +1658,8 @@ struct AddMarkerSheet: View {
     @State private var tags: [Tag] = []
     @State private var searchText: String = ""
     @State private var isCreating = false
+    /// Taken as soon as the sheet opens, so it is ready by the time the tag is picked.
+    @State private var startStill: MarkerStartStill?
     @State private var isLoadingTags = false
     @State private var endTimeString: String = ""
     /// Quick pick for the end time, in seconds after the start. nil once the field is typed in.
@@ -1757,6 +1784,7 @@ struct AddMarkerSheet: View {
                 .ignoresSafeArea(.keyboard)
             }
             .onAppear {
+                if startStill == nil { startStill = captureStartStill() }
                 isLoadingTags = true
                 // The primary tag names a marker: the tags used on markers most come first.
                 viewModel.fetchAllTags(for: .markers) { fetchedTags in
@@ -1888,114 +1916,111 @@ struct AddMarkerSheet: View {
     private func createMarker() {
         isCreating = true
         let endSeconds = parseTime(endTimeString)
+        let still = startStill ?? captureStartStill()
 
-        Task { @MainActor in
-            // Capture start-frame still like Scene Cover (instant local thumb). The engine
-            // decodes it from the source it is already playing; without one there is no still.
-            let frameDataURL: String? = await {
-                guard let aetherEngine, videoURL != nil else { return nil }
-                guard let image = await aetherEngine.captureFrame(at: max(0, seconds),
-                                                                  maxSize: kCaptureFrameMaxSize)
-                else { return nil }
-                return videoFrameDataURL(from: image)
-            }()
-
-            viewModel.createSceneMarker(
-                sceneId: sceneId,
-                title: title,
-                seconds: seconds,
-                endSeconds: endSeconds,
-                primaryTagId: primaryTagId
-            ) { success, createdMarker in
-                DispatchQueue.main.async {
+        viewModel.createSceneMarker(
+            sceneId: sceneId,
+            title: title,
+            seconds: seconds,
+            endSeconds: endSeconds,
+            primaryTagId: primaryTagId
+        ) { success, createdMarker in
+            Task { @MainActor in
+                guard success, let createdMarker else {
                     self.isCreating = false
-                    guard success, let createdMarker else { return }
+                    return
+                }
 
-                    NotificationCenter.default.post(
-                        name: NSNotification.Name("SceneMarkerCreated"),
-                        object: nil,
-                        userInfo: [
-                            "sceneId": sceneId,
-                            "markerId": createdMarker.id,
-                            "title": createdMarker.title ?? title,
-                            "sceneTitle": sceneTitle,
-                            "thumbnailPath": createdMarker.screenshot as Any
-                        ]
-                    )
+                // In the cache before anything loads the marker's picture: until the server
+                // has generated its own, it only answers with a "Pending" placeholder. The
+                // frame was taken when the sheet opened, so there is hardly ever a wait.
+                let frame = await still.jpeg(within: 4)
+                if let frame {
+                    ImageCache.shared.storeMarkerStill(frame, marker: createdMarker, sceneId: sceneId)
+                }
+                self.isCreating = false
 
-                    if let frameDataURL {
-                        self.seedMarkerThumbnailCache(marker: createdMarker, dataURL: frameDataURL)
-                    }
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("SceneMarkerCreated"),
+                    object: nil,
+                    userInfo: [
+                        "sceneId": sceneId,
+                        "markerId": createdMarker.id,
+                        "title": createdMarker.title ?? title,
+                        "sceneTitle": sceneTitle,
+                        "thumbnailPath": createdMarker.screenshot as Any
+                    ]
+                )
 
-                    // Dismiss first: `onComplete` refetches the scene and rebuilds the host,
-                    // which could leave the sheet standing when the environment dismiss
-                    // came second.
-                    self.dismiss()
-                    self.onComplete()
+                // Dismiss first: `onComplete` refetches the scene and rebuilds the host,
+                // which could leave the sheet standing when the environment dismiss
+                // came second.
+                self.dismiss()
+                self.onComplete()
+                self.generateServerFiles(for: createdMarker)
 
-                    // Video + animated preview for the new marker (Feeds, marker cards).
-                    // Separate job: it must not use the screenshot job's `overwrite`,
-                    // which would re-render every marker of the scene.
-                    self.viewModel.generateMarkerPreviews(sceneId: self.sceneId)
-
-                    // Persist on the server: Stash has no marker image upload field
-                    // (unlike scene `cover_image`), so generate the still at start time.
-                    // Must scope by sceneIDs so Stash creates `generated/markers/<hash>/`.
-                    self.viewModel.generateMarkerScreenshots(sceneId: self.sceneId) { genStarted, jobId in
-                        guard genStarted else {
-                            AppLog.error("⚠️ Marker screenshot generate failed to start for scene \(self.sceneId)")
-                            return
-                        }
-                        let finish: (Bool) -> Void = { success in
-                            DispatchQueue.main.async {
-                                guard success else { return }
-                                ImageCache.shared.invalidateMarkerScreenshot(
-                                    markerId: createdMarker.id,
-                                    sceneId: self.sceneId,
-                                    screenshotPath: createdMarker.screenshot
-                                )
-                                self.onComplete()
-                            }
-                        }
-                        guard let jobId, !jobId.isEmpty else {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                                finish(true)
-                            }
-                            return
-                        }
-                        self.viewModel.waitForJob(id: jobId, timeout: 120) { jobSuccess, message in
-                            if !jobSuccess {
-                                AppLog.error("⚠️ Marker screenshot generate job failed: \(message)")
-                            }
-                            finish(jobSuccess)
-                        }
-                    }
+                if frame == nil, let late = await still.task.value {
+                    ImageCache.shared.storeMarkerStill(late, marker: createdMarker, sceneId: sceneId)
+                    Self.postScreenshotReady(createdMarker)
                 }
             }
         }
     }
 
-    /// Seeds memory/disk cache so the marker strip shows the captured frame immediately.
-    private func seedMarkerThumbnailCache(marker: SceneMarker, dataURL: String) {
-        guard let comma = dataURL.firstIndex(of: ","),
-              let jpeg = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
-              let config = ServerConfigManager.shared.activeConfig ?? ServerConfigManager.shared.loadConfig(),
-              config.hasValidConfig
-        else { return }
-
-        var urls = [
-            "\(config.baseURL)/scenemarker/\(marker.id)/screenshot",
-            "\(config.baseURL)/scene/\(sceneId)/scene_marker/\(marker.id)/screenshot"
-        ]
-        if let screenshot = marker.screenshot, !screenshot.isEmpty {
-            urls.append(screenshot)
-        }
-        for urlString in urls {
-            guard let url = URL(string: urlString) else { continue }
-            ImageCache.shared.setData(jpeg, forKey: url as NSURL)
+    /// The frame at the marker's start: from the engine that has the file open, else (Feeds)
+    /// read from the video itself.
+    private func captureStartStill() -> MarkerStartStill {
+        let engine = aetherEngine, url = videoURL, start = max(0, seconds)
+        return MarkerStartStill {
+            guard let url else { return nil }
+            let image: UIImage?
+            if let engine {
+                image = await engine.captureFrame(at: start, maxSize: kCaptureFrameMaxSize)
+            } else {
+                image = await AetherSceneEngine.captureFrame(from: url, at: start, maxSize: kCaptureFrameMaxSize)
+            }
+            return image?.jpegData(compressionQuality: 0.88)
         }
     }
-    
+
+    /// Persist on the server: Stash has no marker image upload field (unlike scene
+    /// `cover_image`), so generate the still at start time. Must scope by sceneIDs so Stash
+    /// creates `generated/markers/<hash>/`.
+    private func generateServerFiles(for marker: SceneMarker) {
+        let viewModel = viewModel, sceneId = sceneId
+        viewModel.generateMarkerScreenshots(sceneId: sceneId) { started, jobId in
+            // Video + animated preview for the new marker (Feeds, marker cards). Separate job:
+            // it must not use the screenshot job's `overwrite`, which would re-render every
+            // marker of the scene. Queued second, it takes far longer than the still.
+            viewModel.generateMarkerPreviews(sceneId: sceneId)
+
+            guard started else {
+                AppLog.error("⚠️ Marker screenshot generate failed to start for scene \(sceneId)")
+                return
+            }
+            guard let jobId, !jobId.isEmpty else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { Self.postScreenshotReady(marker) }
+                return
+            }
+            viewModel.waitForJob(id: jobId, timeout: 120) { jobSuccess, message in
+                guard jobSuccess else {
+                    AppLog.error("⚠️ Marker screenshot generate job failed: \(message)")
+                    return
+                }
+                DispatchQueue.main.async { Self.postScreenshotReady(marker) }
+            }
+        }
+    }
+
+    /// Cards still showing the server's placeholder load the marker's picture again.
+    private static func postScreenshotReady(_ marker: SceneMarker) {
+        NotificationCenter.default.post(
+            name: NSNotification.Name("MarkerScreenshotReady"),
+            object: nil,
+            userInfo: ["markerId": marker.id]
+        )
+    }
+
     /// End time for a quick pick, written in the same form the field accepts.
     private func quickEndString(_ duration: Int) -> String {
         formatTime(seconds + Double(duration))

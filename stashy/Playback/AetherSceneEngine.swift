@@ -1708,6 +1708,18 @@ final class AetherSceneEngine: ObservableObject {
         return nil
     }
 
+    /// The same still for a video no engine is at hand for (a marker set in Feeds, where the row
+    /// owns its engine): a one-off extractor, closed again right after.
+    static func captureFrame(from url: URL, at seconds: Double, maxSize: CGSize) async -> UIImage? {
+        let headers = url.isFileURL
+            ? [:]
+            : (ServerConfigManager.shared.activeConfig?.requestHeaders(for: url) ?? [:])
+        let extractor = FrameExtractor(url: signedURL(url) ?? url, httpHeaders: headers)
+        let image = await extractor.snapshot(at: max(0, seconds), maxSize: maxSize)
+        await extractor.shutdown()
+        return image.map { UIImage(cgImage: $0) }
+    }
+
     /// Lazily builds (and reuses) the fallback extractor. Same auth as `load`: the signed URL
     /// plus the ApiKey header, so a server that only honours one of the two still works.
     private func scrubExtractorForCurrentURL() -> FrameExtractor? {

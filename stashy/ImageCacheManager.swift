@@ -274,7 +274,7 @@ class ImageCache {
             // it a cover replaced outside the app (web UI, another device, a server task) shows
             // on the next list load instead of after the 7-day cleanup. Old entries age out.
             // Only `/scene/<id>/screenshot`: marker stills (`…/scene_marker/<id>/screenshot`)
-            // are dropped by exact key after generation and must stay timestamp-free.
+            // are stored by the app itself (`storeMarkerStill`) and must stay timestamp-free.
             let parts = urlComponents.path.split(separator: "/")
             if parts.count >= 3, parts.last == "screenshot", parts[parts.count - 3] == "scene" {
                 allowedParams.insert("t")
@@ -330,7 +330,9 @@ class ImageCache {
         // 2. Disk Cache (prefer `loadObject` from async contexts to avoid main-thread I/O)
         let fileURL = cacheFileURL(for: key)
         if fileManager.fileExists(atPath: fileURL.path) {
-            if let data = try? Data(contentsOf: fileURL), let image = UIImage(data: data) {
+            if let data = try? Data(contentsOf: fileURL),
+               !Self.isMarkerPlaceholder(data, url: key as URL),
+               let image = UIImage(data: data) {
                 memoryCache.setObject(image, forKey: stableKey, cost: imageCost(image))
                 return image
             }
@@ -350,6 +352,8 @@ class ImageCache {
         // decode would otherwise happen during the first draw while scrolling.
         let image = await Task.detached(priority: .utility) { () -> UIImage? in
             guard let data = try? Data(contentsOf: fileURL) else { return nil }
+            // Cached by an older version; a miss, so the real still is asked for again.
+            if ImageCache.isMarkerPlaceholder(data, url: key as URL) { return nil }
             // Entries cached before downsampling: shrink once and write the small copy back.
             if let small = ImageCache.downsampledForCache(data, url: key as URL) {
                 try? small.data.write(to: fileURL)
@@ -398,6 +402,16 @@ class ImageCache {
         }()
         guard let encoded = hasAlpha ? image.pngData() : image.jpegData(compressionQuality: 0.85) else { return nil }
         return (encoded, image)
+    }
+
+    /// Until a marker's still is generated, Stash answers its address with a "Pending" picture
+    /// and status 200. That one is a PNG, the real files are JPEG (screenshot) and WebP
+    /// (preview). It must never be cached: it would stay for days after the still is there.
+    nonisolated static func isMarkerPlaceholder(_ data: Data, url: URL) -> Bool {
+        let parts = url.path.split(separator: "/")
+        guard parts.count >= 3, let last = parts.last, last == "screenshot" || last == "preview",
+              ["scene_marker", "scenemarker"].contains(parts[parts.count - 3]) else { return false }
+        return data.starts(with: [0x89, 0x50, 0x4E, 0x47])
     }
 
     /// `UIImage(data:)` plus an eager decode (`preparingForDisplay`), so the
@@ -605,22 +619,28 @@ class ImageCache {
         invalidateURLStrings(toInvalidate)
     }
 
-    /// After marker screenshot generation, drop cached placeholder / stale stills.
-    func invalidateMarkerScreenshot(markerId: String, sceneId: String? = nil, screenshotPath: String? = nil) {
-        let config = ServerConfigManager.shared.activeConfig ?? ServerConfigManager.shared.loadConfig()
-        guard let config, config.hasValidConfig else { return }
-        var toInvalidate = performerImageCacheURLVariants(
-            for: "\(config.baseURL)/scenemarker/\(markerId)/screenshot"
-        )
-        if let sceneId, !sceneId.isEmpty {
-            toInvalidate.append(contentsOf: performerImageCacheURLVariants(
-                for: "\(config.baseURL)/scene/\(sceneId)/scene_marker/\(markerId)/screenshot"
-            ))
+    /// Puts the app's own frame in place of a marker still the server has yet to generate,
+    /// under every address the marker cards ask for. The width is part of the cache key, so
+    /// `marker.thumbnailURL` (what the cards load) has to be among them.
+    func storeMarkerStill(_ jpeg: Data, marker: SceneMarker, sceneId: String) {
+        var urls: [URL] = []
+        if let url = marker.thumbnailURL, !url.isFileURL { urls.append(url) }
+        var paths = [marker.screenshot].compactMap { $0 }.filter { $0.hasPrefix("http") }
+        if let config = ServerConfigManager.shared.activeConfig ?? ServerConfigManager.shared.loadConfig(),
+           config.hasValidConfig {
+            paths.append("\(config.baseURL)/scene/\(sceneId)/scene_marker/\(marker.id)/screenshot")
         }
-        if let screenshotPath, !screenshotPath.isEmpty {
-            toInvalidate.append(contentsOf: performerImageCacheURLVariants(for: screenshotPath))
+        for path in paths {
+            urls.append(contentsOf: [path, imageURLWithWidth(path, 640)].compactMap { URL(string: $0) })
         }
-        invalidateURLStrings(toInvalidate)
+        var stored = Set<NSURL>()
+        for url in urls where stored.insert(stableMemoryCacheKey(for: url as NSURL)).inserted {
+            if let small = Self.downsampledForCache(jpeg, url: url) {
+                setData(small.data, forKey: url as NSURL, decoded: small.image)
+            } else {
+                setData(jpeg, forKey: url as NSURL)
+            }
+        }
     }
 
     private func imageCost(_ image: UIImage) -> Int {
@@ -769,6 +789,8 @@ class ImageLoader: ObservableObject {
     private var appearances = 0
     /// The queue dropped the request while the card was off screen; load again when it is back.
     private var wasDropped = false
+    /// The picture is Stash's "Pending" one; `MarkerScreenshotReady` replaces it.
+    private var showsMarkerPlaceholder = false
 
     /// One session for every loader. Each loader used to build its own, so every card opened
     /// a new connection (TLS handshake included) instead of reusing the server's.
@@ -849,6 +871,21 @@ class ImageLoader: ObservableObject {
                     guard let u = self.url,
                           Self.shouldRefreshForSceneCoverUpdate(currentURL: u, sceneId: sceneId) else { return }
                     self.updateURL(u, force: true, bypassCache: true)
+                }
+            },
+            NotificationCenter.default.addObserver(
+                forName: NSNotification.Name("MarkerScreenshotReady"),
+                object: nil,
+                queue: .main
+            ) { [weak self] note in
+                guard let self,
+                      let markerId = note.userInfo?["markerId"] as? String else { return }
+                Task { @MainActor in
+                    // Keeps the current picture until the still is there, and takes it from
+                    // the cache when the app stored its own frame.
+                    guard self.showsMarkerPlaceholder, let parts = self.url?.path.split(separator: "/"),
+                          parts.count >= 2, parts[parts.count - 2] == markerId else { return }
+                    self.loadImage()
                 }
             }
         ]
@@ -947,6 +984,7 @@ class ImageLoader: ObservableObject {
         }
 
         wasDropped = false
+        showsMarkerPlaceholder = false
         fetchTask?.cancel()
         fetchTask = Task {
             // Check cancellation
@@ -968,6 +1006,7 @@ class ImageLoader: ObservableObject {
                 if Task.isCancelled { return }
 
                 self.imageData = loaded.data
+                self.showsMarkerPlaceholder = ImageCache.isMarkerPlaceholder(loaded.data, url: url)
                 if let uiImage = loaded.image {
                     self.image = Image(uiImage: uiImage)
                 } else {
@@ -1042,7 +1081,8 @@ class ImageLoader: ObservableObject {
                 }
                 return (data, ImageCache.decodedForDisplay(data))
             }.value
-            if let image = prepared.image, revisions.revision(for: url) == revision {
+            if let image = prepared.image, revisions.revision(for: url) == revision,
+               !ImageCache.isMarkerPlaceholder(data, url: url) {
                 ImageCache.shared.setData(prepared.data, forKey: url as NSURL, decoded: image)
             }
             return prepared
