@@ -824,3 +824,27 @@ nonisolated struct PendingStartSeek: Equatable, Sendable {
         return .engineSeek
     }
 }
+
+// MARK: - Resolution label
+
+/// Short quality label of a file ("8K", "4K", "1080p"). Same steps as Stash (its web UI and its
+/// resolution filter): the shorter side counts, so a portrait video gets the label of its
+/// landscape twin.
+nonisolated enum VideoResolutionLabel {
+    static func text(width: Int?, height: Int?) -> String? {
+        guard let height, height > 0 else { return nil }
+        let side = width.flatMap { $0 > 0 ? min($0, height) : nil } ?? height
+        switch side {
+        case 6144...: return "8K+"
+        case 3840...: return "8K"
+        case 3584...: return "7K"
+        case 3000...: return "6K"
+        case 2560...: return "5K"
+        case 1920...: return "4K"
+        case 1440...: return "1440p"
+        case 1080...: return "1080p"
+        case 720...: return "720p"
+        default: return "\(side)p"
+        }
+    }
+}

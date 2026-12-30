@@ -947,3 +947,29 @@ struct PlaybackInfoTextTests {
         #expect(PlaybackInfoText.measuredRate(.nan) == "–")
     }
 }
+
+@Suite("Resolution label")
+struct VideoResolutionLabelTests {
+    @Test("Follows Stash's steps", arguments: [
+        (7680, 4320, "8K"), (8192, 6144, "8K+"), (7168, 3584, "7K"), (6144, 3160, "6K"), (5120, 2880, "5K"),
+        (3840, 2160, "4K"), (3840, 1920, "4K"), (2560, 1440, "1440p"), (1920, 1080, "1080p"),
+        (1920, 818, "720p"), (854, 480, "480p")
+    ])
+    func steps(width: Int, height: Int, label: String) {
+        #expect(VideoResolutionLabel.text(width: width, height: height) == label)
+    }
+
+    @Test("Portrait counts like landscape")
+    func portrait() {
+        #expect(VideoResolutionLabel.text(width: 1080, height: 1920) == "1080p")
+        #expect(VideoResolutionLabel.text(width: 4320, height: 7680) == "8K")
+    }
+
+    @Test("Missing sizes")
+    func missing() {
+        #expect(VideoResolutionLabel.text(width: nil, height: 4320) == "8K")
+        #expect(VideoResolutionLabel.text(width: 0, height: 2160) == "4K")
+        #expect(VideoResolutionLabel.text(width: 7680, height: nil) == nil)
+        #expect(VideoResolutionLabel.text(width: nil, height: 0) == nil)
+    }
+}

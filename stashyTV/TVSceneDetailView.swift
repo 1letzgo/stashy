@@ -507,11 +507,8 @@ struct TVSceneDetailView: View {
     }
 
     private func resolutionString(for scene: Scene) -> String? {
-        guard let file = scene.files?.first, let h = file.height else { return nil }
-        if h >= 2160 { return "4K" }
-        if h >= 1080 { return "HD" }
-        if h >= 720 { return "720p" }
-        return "SD"
+        let file = scene.files?.first
+        return VideoResolutionLabel.text(width: file?.width, height: file?.height)
     }
 
     // MARK: - Playback

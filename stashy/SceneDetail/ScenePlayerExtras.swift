@@ -333,13 +333,10 @@ final class ScenePlayerExtrasController: ObservableObject {
         )]
     }
 
-    /// Dateihöhe → kurzer Qualitäts-Text (`4K`, `1080p`, …).
+    /// Dateigröße → kurzer Qualitäts-Text (`8K`, `4K`, `1080p`, …).
     var sourceResolutionLabel: String? {
-        guard let height = scene?.files?.first?.height, height > 0 else { return nil }
-        if height >= 2160 { return "4K" }
-        if height >= 1080 { return "1080p" }
-        if height >= 720 { return "720p" }
-        return "\(height)p"
+        let file = scene?.files?.first
+        return VideoResolutionLabel.text(width: file?.width, height: file?.height)
     }
 
     // MARK: Set image

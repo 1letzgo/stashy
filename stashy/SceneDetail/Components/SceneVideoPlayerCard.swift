@@ -110,13 +110,10 @@ struct SceneVideoPlayerCard: View {
     }
 
     @ViewBuilder
-    /// File height → short quality label (`4K`, `1080p`, …), same rule as the player menu.
+    /// File size → short quality label (`8K`, `4K`, `1080p`, …), same rule as the player menu.
     private var coverResolutionLabel: String? {
-        guard let height = activeScene.files?.first?.height, height > 0 else { return nil }
-        if height >= 2160 { return "4K" }
-        if height >= 1080 { return "1080p" }
-        if height >= 720 { return "720p" }
-        return "\(height)p"
+        let file = activeScene.files?.first
+        return VideoResolutionLabel.text(width: file?.width, height: file?.height)
     }
 
     /// The file's frame rate ("30 fps", "29.97 fps"), its own pill after the resolution.
