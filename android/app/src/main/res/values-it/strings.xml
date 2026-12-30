@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">Se non scegli una cartella, l\'attività viene eseguita sull\'intera libreria. Una cartella include le sue sottocartelle.</string>
   <string name="whole_library">Intera libreria</string>
   <string name="dropped_frames">Fotogrammi persi</string>
+  <string name="shown_frame_rate">Frame rate visualizzato</string>
+  <string name="buffer">Buffer</string>
   <string name="playback_info">Info sulla riproduzione</string>
 </resources>

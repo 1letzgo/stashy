@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">フォルダを選択しない場合、タスクはライブラリ全体で実行されます。フォルダにはサブフォルダも含まれます。</string>
   <string name="whole_library">ライブラリ全体</string>
   <string name="dropped_frames">ドロップしたフレーム</string>
+  <string name="shown_frame_rate">実際の表示フレームレート</string>
+  <string name="buffer">バッファ</string>
   <string name="playback_info">再生情報</string>
 </resources>

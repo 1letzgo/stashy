@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">Utan en vald mapp körs uppgiften på hela biblioteket. En mapp omfattar sina undermappar.</string>
   <string name="whole_library">Hela biblioteket</string>
   <string name="dropped_frames">Tappade bildrutor</string>
+  <string name="shown_frame_rate">Visad bildfrekvens</string>
+  <string name="buffer">Buffert</string>
   <string name="playback_info">Uppspelningsinfo</string>
 </resources>

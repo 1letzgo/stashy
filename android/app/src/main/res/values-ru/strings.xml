@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">Если папка не выбрана, задача выполняется для всей библиотеки. Папка включает вложенные папки.</string>
   <string name="whole_library">Вся библиотека</string>
   <string name="dropped_frames">Пропущенные кадры</string>
+  <string name="shown_frame_rate">Показываемая частота кадров</string>
+  <string name="buffer">Буфер</string>
   <string name="playback_info">Сведения о воспроизведении</string>
 </resources>

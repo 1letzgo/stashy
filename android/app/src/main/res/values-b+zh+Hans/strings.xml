@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">未选择文件夹时，任务将对整个资料库运行。文件夹包含其子文件夹。</string>
   <string name="whole_library">整个资料库</string>
   <string name="dropped_frames">丢帧数</string>
+  <string name="shown_frame_rate">实际显示帧率</string>
+  <string name="buffer">缓冲</string>
   <string name="playback_info">播放信息</string>
 </resources>

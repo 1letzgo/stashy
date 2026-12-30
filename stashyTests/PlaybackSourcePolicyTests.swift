@@ -897,4 +897,22 @@ struct PlaybackInfoTextTests {
         #expect(PlaybackInfoText.frameRate(.nan) == "–")
         #expect(PlaybackInfoText.count(nil) == "–")
     }
+
+    @Test func measuredValues() {
+        #expect(PlaybackInfoText.measuredRate(47.926) == "47.9 fps")
+        #expect(PlaybackInfoText.megabits(85.25) == "85.2 Mbps")
+        #expect(PlaybackInfoText.seconds(12.34) == "12.3 s")
+        #expect(PlaybackInfoText.refreshRate(interval: 1.0 / 60) == "60 Hz")
+        #expect(PlaybackInfoText.refreshRate(interval: 1001.0 / 60000) == "59.94 Hz")
+    }
+
+    /// A rate of 0 means "nothing measured yet", an empty buffer is a finding.
+    @Test func zeroIsUnknownOnlyForRates() {
+        #expect(PlaybackInfoText.measuredRate(0) == "–")
+        #expect(PlaybackInfoText.megabits(0) == "–")
+        #expect(PlaybackInfoText.refreshRate(interval: 0) == "–")
+        #expect(PlaybackInfoText.seconds(0) == "0.0 s")
+        #expect(PlaybackInfoText.seconds(nil) == "–")
+        #expect(PlaybackInfoText.measuredRate(.nan) == "–")
+    }
 }

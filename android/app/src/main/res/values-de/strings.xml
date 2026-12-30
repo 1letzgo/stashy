@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">Ohne ausgewählten Ordner läuft die Aufgabe für die ganze Bibliothek. Ein Ordner schließt seine Unterordner ein.</string>
   <string name="whole_library">Ganze Bibliothek</string>
   <string name="dropped_frames">Ausgelassene Bilder</string>
+  <string name="shown_frame_rate">Gezeigte Bildrate</string>
+  <string name="buffer">Puffer</string>
   <string name="playback_info">Wiedergabe-Infos</string>
 </resources>

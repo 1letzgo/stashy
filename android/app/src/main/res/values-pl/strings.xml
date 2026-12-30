@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">Bez wybranego folderu zadanie obejmuje całą bibliotekę. Folder obejmuje też swoje podfoldery.</string>
   <string name="whole_library">Cała biblioteka</string>
   <string name="dropped_frames">Pominięte klatki</string>
+  <string name="shown_frame_rate">Wyświetlane klatki na sekundę</string>
+  <string name="buffer">Bufor</string>
   <string name="playback_info">Informacje o odtwarzaniu</string>
 </resources>

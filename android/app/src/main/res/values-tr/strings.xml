@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">Klasör seçilmezse görev tüm kütüphanede çalışır. Bir klasör, alt klasörlerini de içerir.</string>
   <string name="whole_library">Tüm kütüphane</string>
   <string name="dropped_frames">Atlanan kareler</string>
+  <string name="shown_frame_rate">Gösterilen kare hızı</string>
+  <string name="buffer">Arabellek</string>
   <string name="playback_info">Oynatma bilgileri</string>
 </resources>

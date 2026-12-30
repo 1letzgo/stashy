@@ -2352,5 +2352,7 @@
   <string name="hint_task_folders">未選擇資料夾時，工作會對整個資料庫執行。資料夾包含其子資料夾。</string>
   <string name="whole_library">整個資料庫</string>
   <string name="dropped_frames">掉格數</string>
+  <string name="shown_frame_rate">實際顯示影格速率</string>
+  <string name="buffer">緩衝</string>
   <string name="playback_info">播放資訊</string>
 </resources>

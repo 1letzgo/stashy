@@ -709,6 +709,29 @@ nonisolated enum PlaybackInfoText {
     }
 
     static func count(_ value: Int?) -> String { value.map(String.init) ?? unknown }
+
+    /// A measured rate wobbles, so one decimal is all it is worth: 47.926 → "47.9 fps". 0 is what
+    /// AVPlayer says before it has shown frames, so it counts as unknown.
+    static func measuredRate(_ fps: Double?) -> String { oneDecimal(fps, unit: "fps") }
+
+    static func megabits(_ mbps: Double?) -> String { oneDecimal(mbps, unit: "Mbps") }
+
+    /// Unlike the rates, 0 is a real answer here: an empty buffer.
+    static func seconds(_ value: Double?) -> String {
+        guard let value, value.isFinite, value >= 0 else { return unknown }
+        return String(format: "%.1f s", value)
+    }
+
+    /// 1/60 s between two refreshes → "60 Hz", 1/59.94 s → "59.94 Hz".
+    static func refreshRate(interval: Double?) -> String {
+        guard let interval, interval.isFinite, interval > 0 else { return unknown }
+        return String(format: "%g Hz", (100 / interval).rounded() / 100)
+    }
+
+    private static func oneDecimal(_ value: Double?, unit: String) -> String {
+        guard let value, value.isFinite, value > 0 else { return unknown }
+        return String(format: "%.1f ", value) + unit
+    }
 }
 
 // MARK: - Seeks while a load is running

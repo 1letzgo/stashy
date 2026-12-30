@@ -598,6 +598,8 @@
     <string name="dry_run">Dry Run</string>
     <string name="duels">Duels</string>
     <string name="dropped_frames">Dropped frames</string>
+    <string name="shown_frame_rate">Shown frame rate</string>
+    <string name="buffer">Buffer</string>
     <string name="duplicated">Duplicated</string>
     <string name="duration">Duration</string>
     <string name="duration_h_mm_ss">Duration (h:mm:ss)</string>
