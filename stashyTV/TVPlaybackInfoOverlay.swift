@@ -27,7 +27,6 @@ final class TVPlaybackInfoProbe: ObservableObject {
     @Published private(set) var shownRate: Double?
     @Published private(set) var refreshInterval: Double?
 
-    private nonisolated static let queue = DispatchQueue(label: "stashy.playback-info", qos: .utility)
     private var isReading = false
     private var link: CADisplayLink?
 
@@ -43,17 +42,13 @@ final class TVPlaybackInfoProbe: ObservableObject {
             shownRate = nil
             return
         }
-        // The getter can wait seconds for the system while an item comes up: never on the main
-        // thread, and only one at a time.
+        // The read can wait for the system while an item comes up: only one at a time.
         guard !isReading else { return }
         isReading = true
-        let box = ItemBox(item: item)
-        Self.queue.async { [weak self] in
-            let rate = box.item.tracks.lazy.map(\.currentVideoFrameRate).first { $0 > 0 }
-            Task { @MainActor [weak self] in
-                self?.isReading = false
-                self?.shownRate = rate.map(Double.init)
-            }
+        Task { [weak self] in
+            let rate = await AetherSceneEngine.shownFrameRate(of: item)
+            self?.isReading = false
+            self?.shownRate = rate
         }
     }
 
@@ -70,9 +65,6 @@ final class TVPlaybackInfoProbe: ObservableObject {
         link.invalidate()
         self.link = nil
     }
-
-    /// Reading an item from any thread is documented since tvOS 16; the SDK has not marked it Sendable.
-    private struct ItemBox: @unchecked Sendable { let item: AVPlayerItem }
 }
 
 struct TVPlaybackInfoOverlay: View {

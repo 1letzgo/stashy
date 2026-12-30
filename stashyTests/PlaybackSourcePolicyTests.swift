@@ -880,6 +880,37 @@ struct HardwareAV1PolicyTests {
 
 // MARK: - Playback info (Apple TV)
 
+@Suite("Decoder overload")
+struct DecoderOverloadPolicyTests {
+    @Test func onlyVideoAboveTheListedLimitIsWatched() {
+        #expect(DecoderOverloadPolicy.exceedsListed(width: 7680, height: 4320, fps: 60))
+        #expect(DecoderOverloadPolicy.exceedsListed(width: 7680, height: 4320, fps: 30))
+        #expect(!DecoderOverloadPolicy.exceedsListed(width: 3840, height: 2160, fps: 60))
+        #expect(!DecoderOverloadPolicy.exceedsListed(width: 3840, height: 2160, fps: 60.0001))
+        #expect(!DecoderOverloadPolicy.exceedsListed(width: 7680, height: 4320, fps: nil))
+        #expect(!DecoderOverloadPolicy.exceedsListed(width: 0, height: 0, fps: 60))
+    }
+
+    @Test func fallingBehindNeedsAFullBuffer() {
+        #expect(DecoderOverloadPolicy.isBehind(shown: 31, file: 60, buffer: 12))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 31, file: 60, buffer: 0.5))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 58.7, file: 60, buffer: 12))
+    }
+
+    @Test func unknownValuesKeepTheOriginal() {
+        #expect(!DecoderOverloadPolicy.isBehind(shown: nil, file: 60, buffer: 12))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 0, file: 60, buffer: 12))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 31, file: nil, buffer: 12))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 31, file: 60, buffer: nil))
+    }
+
+    @Test func thePicksOfTheUserStay() {
+        #expect(DecoderOverloadPolicy.mayLeaveOriginal(mode: .automatic, isPicked: false))
+        #expect(!DecoderOverloadPolicy.mayLeaveOriginal(mode: .automatic, isPicked: true))
+        #expect(!DecoderOverloadPolicy.mayLeaveOriginal(mode: .direct, isPicked: false))
+    }
+}
+
 @Suite("Playback info values")
 struct PlaybackInfoTextTests {
     @Test func knownValues() {

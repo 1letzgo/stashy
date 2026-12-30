@@ -691,6 +691,38 @@ nonisolated enum HardwareAV1Policy {
     static func givesUp(played: Double) -> Bool { played >= secondsWithoutPicture }
 }
 
+// MARK: - More video than the Apple TV decodes
+
+/// When an original counts as "stutters because the decoder cannot keep up" (8K at 60 frames, AV1
+/// and HEVC alike). AVPlayer reports no error and no dropped frames then, it just shows fewer.
+nonisolated enum DecoderOverloadPolicy {
+    /// What Apple lists for the Apple TV 4K: up to 3840 × 2160 at 60 frames a second. Only a video
+    /// above it is watched at all.
+    static let listedPixelsPerSecond = 3840.0 * 2160 * 60
+    /// Seconds in a row the picture must fall behind.
+    static let secondsBehind = 8
+    /// Less in the buffer than this and the network may be the reason, not the decoder.
+    static let healthyBufferSeconds = 3.0
+
+    /// Whether the player may leave the original by itself: only in "Automatic", and never when
+    /// the user picked the stream in the player.
+    static func mayLeaveOriginal(mode: PlaybackSourceMode, isPicked: Bool) -> Bool {
+        mode == .automatic && !isPicked
+    }
+
+    /// 1 % of slack: a 4K file at "60.0001" is not above the limit.
+    static func exceedsListed(width: Int, height: Int, fps: Double?) -> Bool {
+        guard let fps, fps.isFinite, fps > 0, width > 0, height > 0 else { return false }
+        return Double(width) * Double(height) * fps > listedPixelsPerSecond * 1.01
+    }
+
+    /// One look a second. An unknown value never counts against the original.
+    static func isBehind(shown: Double?, file: Double?, buffer: Double?) -> Bool {
+        guard let shown, let file, let buffer, shown > 0, file > 0 else { return false }
+        return buffer >= healthyBufferSeconds && shown < file * 0.75
+    }
+}
+
 // MARK: - Playback info (Apple TV)
 
 /// Values of the "Playback info" overlay. Unknown stays "–", never a guessed number.
