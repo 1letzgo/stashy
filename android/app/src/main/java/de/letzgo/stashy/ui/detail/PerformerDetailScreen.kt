@@ -21,7 +21,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import de.letzgo.stashy.data.DetailRepository
 import de.letzgo.stashy.data.Performer
 import de.letzgo.stashy.data.PerformerEdit
+import de.letzgo.stashy.data.ServerConfigManager
+import de.letzgo.stashy.data.ServerTasksRepository
 import de.letzgo.stashy.ui.Nav
+import de.letzgo.stashy.ui.NativeConfirmDialog
 import de.letzgo.stashy.ui.SF
 import de.letzgo.stashy.ui.Screen
 import de.letzgo.stashy.ui.Theme
@@ -56,6 +59,7 @@ import de.letzgo.stashy.ui.NativeListItem
 import de.letzgo.stashy.ui.NativeSectionHeader
 import de.letzgo.stashy.ui.scene.EditTagsSheet
 import de.letzgo.stashy.ui.scene.SceneTagsCard
+import de.letzgo.stashy.ui.settings.SimpleAlert
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -88,6 +92,12 @@ class PerformerDetailScreen(val performerId: String, val preview: Performer? = n
     private var editing by mutableStateOf(false)
     /** iOS `showingSceneDownloadOptions` (`sceneBulkDownloadDialog`). */
     private var showSceneDownloadOptions by mutableStateOf(false)
+    /** The server [performerId] belongs to. */
+    private val serverId = ServerConfigManager.activeConfig?.id
+    /** iOS `showingAutoTagConfirmation` / `isStartingAutoTag` / `autoTagError`. */
+    private var confirmingAutoTag by mutableStateOf(false)
+    private var startingAutoTag by mutableStateOf(false)
+    private var autoTagError by mutableStateOf<String?>(null)
     private var started = false
     private val gridState = LazyGridState()
 
@@ -224,6 +234,18 @@ class PerformerDetailScreen(val performerId: String, val preview: Performer? = n
         }
     }
 
+    /** Runs the server's Auto Tag for this performer only (iOS `startAutoTag`). */
+    private fun startAutoTag() {
+        if (startingAutoTag) return
+        startingAutoTag = true
+        scope.launch {
+            val result = ServerTasksRepository.autoTagPerformer(performerId, serverId)
+            startingAutoTag = false
+            if (result.ok) detailToast(tr(R.string.hint_added_to_servers_job_queue))
+            else autoTagError = result.error ?: tr(R.string.hint_server_did_not_start_task)
+        }
+    }
+
     @Composable
     override fun Content() {
         LaunchedEffect(Unit) { if (!started) { started = true; load() } }
@@ -246,7 +268,7 @@ class PerformerDetailScreen(val performerId: String, val preview: Performer? = n
             val extra = when (tab) {
                 DetailTab.Scenes -> listOf(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
                 else -> emptyList()
-            }
+            } + ChromeSlot(SF.tag, tr(R.string.auto_tag)) { if (!startingAutoTag && p != null) confirmingAutoTag = true }
             DetailTopBar(
                 p?.name ?: "", catalog.available, tab, { tab = it }, extra,
                 settings = if (appearsWith) filterSortSlot(coPerformers) else catalog.settingsSlot(tab),
@@ -256,6 +278,13 @@ class PerformerDetailScreen(val performerId: String, val preview: Performer? = n
                 onEdit = { editing = true }, editLabel = tr(R.string.action_edit_performer),
             )
         }
+
+        if (confirmingAutoTag) NativeConfirmDialog(
+            tr(R.string.confirm_auto_tag_performer_arg, p?.name ?: ""), tr(R.string.hint_auto_tag_performer_confirm),
+            onDismiss = { confirmingAutoTag = false }, confirmLabel = tr(R.string.auto_tag),
+            onConfirm = { confirmingAutoTag = false; startAutoTag() },
+        )
+        autoTagError?.let { SimpleAlert(tr(R.string.auto_tag), it) { autoTagError = null } }
 
         LinkedSettingsSheets(catalog)
         CatalogFilterSortSheet(coPerformers, extraSorts = CoPerformerSort.options)

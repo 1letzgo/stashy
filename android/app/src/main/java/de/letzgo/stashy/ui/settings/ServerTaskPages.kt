@@ -185,6 +185,7 @@ class ServerTaskOptionsScreen(private val kind: ServerTaskKind, private val scen
         get() = if (kind == ServerTaskKind.AutoTag) null else when (val s = taskScope) {
             ServerTaskScope.Library -> tr(R.string.hint_scope_whole_library)
             is ServerTaskScope.OneScene, is ServerTaskScope.Files -> tr(R.string.hint_scope_this_scene)
+            is ServerTaskScope.OnePerformer -> null
             is ServerTaskScope.Folders ->
                 if (s.folders.size == 1) tr(R.string.hint_scope_folder_arg, s.folders[0]) else tr(R.string.hint_scope_arg_folders, s.folders.size)
         }

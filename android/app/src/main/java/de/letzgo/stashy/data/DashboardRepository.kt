@@ -240,6 +240,28 @@ object ServerTasksRepository {
         return startWith(ServerTaskKind.Scan, mapOf("rescan" to true), ServerTaskScope.Files(files), serverId)
     }
 
+    /**
+     * iOS `autoTagPerformer`: Auto Tag for one performer (Stash's own performer page). Stash skips a
+     * performer with "Ignore auto tag" without a word and still reports a job, so that is checked
+     * first. [serverId] is the server the performer page was opened on.
+     */
+    suspend fun autoTagPerformer(performerId: String, serverId: String?): TaskResult {
+        // Before the check too: the id means someone else on another server.
+        if (ServerConfigManager.activeConfig?.id != serverId) return TaskResult(false, tr(R.string.hint_server_did_not_start_task))
+        val ignores = try {
+            ServerFolders.ignoresAutoTag(performerId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return TaskResult(false, ServerFolders.message(e))
+        }
+        return when (ignores) {
+            null -> TaskResult(false, tr(R.string.hint_server_did_not_start_task))
+            true -> TaskResult(false, tr(R.string.error_performer_ignores_auto_tag))
+            false -> startWith(ServerTaskKind.AutoTag, emptyMap(), ServerTaskScope.OnePerformer(performerId), serverId)
+        }
+    }
+
     /** Removes database entries whose files are gone. [dryRun] only logs what it would remove. */
     suspend fun clean(dryRun: Boolean) = runTask("metadataClean", mapOf("dryRun" to dryRun))
 

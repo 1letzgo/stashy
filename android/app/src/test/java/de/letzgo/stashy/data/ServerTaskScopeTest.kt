@@ -95,6 +95,22 @@ class ServerTaskScopeTest {
         }
     }
 
+    @Test fun autoTagForOnePerformerSendsExactlyThisOne() {
+        val wholeLibrary = mapOf<String, Any>("performers" to listOf("*"), "studios" to listOf("*"), "tags" to listOf("*"), "paths" to listOf("/media"))
+        listOf(emptyMap(), wholeLibrary).forEach {
+            assertEquals(mapOf("performers" to listOf("42")), ServerTaskScope.OnePerformer("42").addTo(it, ServerTaskKind.AutoTag, emptyList(), supports031 = true))
+        }
+    }
+
+    @Test fun autoTagForOnePerformerTakesOnlyARealId() {
+        listOf("", " ", "*", " 42", "4 2", "42\n", "-1", "4*", "abc", "\u0664\u0662").forEach {
+            refuses<ServerTaskScope.Failure.Unsupported> { input(ServerTaskScope.OnePerformer(it), ServerTaskKind.AutoTag) }
+        }
+        listOf(ServerTaskKind.Scan, ServerTaskKind.Generate).forEach {
+            refuses<ServerTaskScope.Failure.Unsupported> { input(ServerTaskScope.OnePerformer("42"), it) }
+        }
+    }
+
     @Test fun aFolderReplacesTheChosenOnesInsideIt() {
         assertEquals(listOf("/a/x"), ServerTaskScope.toggled(emptyList(), "/a/x"))
         assertEquals(listOf("/a2", "/a"), ServerTaskScope.toggled(listOf("/a/x", "/a2", "/a/y"), "/a"))
