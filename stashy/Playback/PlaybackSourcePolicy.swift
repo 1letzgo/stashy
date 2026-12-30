@@ -889,3 +889,25 @@ nonisolated enum VideoResolutionLabel {
         }
     }
 }
+
+// MARK: - Feeds: swipe to scrub
+
+/// Swiping sideways on a feed video scrubs it. The feed itself pages up and down, so in doubt a
+/// slanted swipe belongs to the pager.
+nonisolated enum FeedSwipeScrub {
+    /// Most a swipe across the whole width moves, in seconds. The time bar covers long distances.
+    static let longestSpan: Double = 150
+
+    static func isSideways(x: Double, y: Double) -> Bool {
+        abs(x) > abs(y) * 2
+    }
+
+    /// Where a swipe of `distance` points lands. Shorter videos take the whole width end to end.
+    /// Stops just short of the end, so overshooting does not loop the video or move on.
+    static func target(start: Double, distance: Double, width: Double, duration: Double) -> Double {
+        guard width > 0, duration > 0, duration.isFinite else { return max(0, start) }
+        let last = duration - min(0.5, duration * 0.05)
+        let moved = distance / width * min(duration, longestSpan)
+        return min(max(0, start + moved), last)
+    }
+}

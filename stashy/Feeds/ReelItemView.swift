@@ -103,6 +103,8 @@ struct ReelItemView: View {
     /// holds however long a seek or a late timer tick takes.
     @State private var rewindStart: (position: Double, date: Date) = (0, Date())
     @State private var wasPlayingBeforeRewind = false
+    /// Swipe to the side on the video: the bar's time where the swipe began, nil while none runs.
+    @State private var swipeScrubStart: Double?
     /// Brings back chrome that faded out while swiping; true when it was hidden (the tap is then spent on that).
     var revealScrollHiddenChrome: () -> Bool = { false }
     var onInteraction: () -> Void
@@ -218,6 +220,7 @@ struct ReelItemView: View {
                 }
             playbackErrorOverlay
             fastForwardOverlay
+            swipeScrubOverlay
             playButtonOverlay
             bottomBarOverlay
         }
@@ -517,7 +520,7 @@ extension ReelItemView {
     @ViewBuilder
     private var mediaLayer: some View {
         let bottomInset = immersiveBottomInset
-        ZoomableScrollView(isZoomed: $isZoomed, onTap: handleMediaTap, onLongPressAt: handleLongPress, onDoubleTap: handleDoubleTap) {
+        ZoomableScrollView(isZoomed: $isZoomed, onTap: handleMediaTap, onLongPressAt: handleLongPress, onDoubleTap: handleDoubleTap, sidewaysDrag: swipeScrubDrag) {
             ZStack {
                 if let clipImage {
                     // Asked for with the row, so the colour is there before the video's first frame.
@@ -656,6 +659,46 @@ extension ReelItemView {
         Task { await aether.seek(to: target) }
         onInteraction()
         return true
+    }
+
+    // MARK: Swipe to scrub
+
+    /// Length of the time bar's axis: the marker's segment or the whole file.
+    private var scrubbableDuration: Double {
+        let length = effectivePlaybackSegment?.length ?? aetherEngine?.duration ?? 0
+        return length.isFinite ? length : 0
+    }
+
+    /// Swiping sideways on the video scrubs from the current position, through the same
+    /// `ScrubberState` contract as the time bar (`seeking` first, then `time` and `seekTarget`).
+    private var swipeScrubDrag: SidewaysDrag {
+        SidewaysDrag(
+            canBegin: {
+                isPlaybackActive && !isMenuOpen && !item.isAnimated && !isFastForwarding && !isRewinding
+                    && !scrubberState.seeking && aetherEngine?.hasFirstFrame == true && scrubbableDuration > 0
+            },
+            onBegan: {
+                HapticManager.selection()
+                scrubberState.seeking = true
+                withAnimation(.easeOut(duration: 0.15)) { swipeScrubStart = scrubberState.time }
+            },
+            onMoved: { distance in
+                guard let start = swipeScrubStart, isActive else { return }
+                let target = FeedSwipeScrub.target(start: start, distance: distance,
+                                                   width: mediaSizeBox.size.width, duration: scrubbableDuration)
+                scrubberState.time = target
+                scrubberState.seekTarget = target
+            },
+            onEnded: {
+                guard swipeScrubStart != nil else { return }
+                withAnimation(.easeOut(duration: 0.2)) { swipeScrubStart = nil }
+                // Paged away meanwhile: the bar already belongs to the next row.
+                guard isActive else { return }
+                scrubberState.seekTarget = scrubberState.time
+                scrubberState.seeking = false
+                onInteraction()
+            }
+        )
     }
 
     private func startFastForwardBoost(on aether: AetherSceneEngine, extraRate: Double) {
@@ -800,6 +843,18 @@ extension ReelItemView {
                 Spacer()
             }
             .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder
+    private var swipeScrubOverlay: some View {
+        if let start = swipeScrubStart {
+            // With the time bar on screen the preview still sits above the bar.
+            SwipeScrubBadge(state: scrubberState, start: start, showsPreview: !isUIVisible)
+                .padding(.top, 200)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .allowsHitTesting(false)
+                .transition(.opacity)
         }
     }
 
@@ -1239,7 +1294,8 @@ extension ReelItemView {
         reelsWatchClock.breakInterval()
         Task {
             await aether.seek(to: time)
-            if self.isPlaying && self.isPlaybackActive && !self.isRotating {
+            // While a finger scrubs, the video stays paused; the seek on release resumes it.
+            if self.isPlaying && self.isPlaybackActive && !self.isRotating && !self.scrubberState.seeking {
                 ReelsPlayerRegistry.playIfAllowed(aether)
             }
         }

@@ -1001,3 +1001,35 @@ struct VideoResolutionLabelTests {
         #expect(VideoResolutionLabel.text(width: nil, height: 0) == nil)
     }
 }
+
+@Suite("Feeds swipe to scrub")
+struct FeedSwipeScrubTests {
+    @Test("Only clearly sideways swipes scrub; slanted ones page")
+    func direction() {
+        #expect(FeedSwipeScrub.isSideways(x: 100, y: 10))
+        #expect(FeedSwipeScrub.isSideways(x: -100, y: 40))
+        #expect(!FeedSwipeScrub.isSideways(x: 100, y: 60))
+        #expect(!FeedSwipeScrub.isSideways(x: 10, y: -100))
+        #expect(!FeedSwipeScrub.isSideways(x: 0, y: 0))
+    }
+
+    @Test("A short video fits one width, a long one moves at most the longest span")
+    func span() {
+        #expect(FeedSwipeScrub.target(start: 0, distance: 200, width: 400, duration: 60) == 30)
+        #expect(FeedSwipeScrub.target(start: 600, distance: 400, width: 400, duration: 1800) == 750)
+        #expect(FeedSwipeScrub.target(start: 600, distance: -200, width: 400, duration: 1800) == 525)
+    }
+
+    @Test("Stays inside the video and short of its end")
+    func bounds() {
+        #expect(FeedSwipeScrub.target(start: 5, distance: -400, width: 400, duration: 60) == 0)
+        #expect(FeedSwipeScrub.target(start: 50, distance: 400, width: 400, duration: 60) == 59.5)
+        #expect(FeedSwipeScrub.target(start: 1, distance: 400, width: 400, duration: 2) == 1.9)
+    }
+
+    @Test("Unknown width or length keeps the position")
+    func unknown() {
+        #expect(FeedSwipeScrub.target(start: 5, distance: 100, width: 0, duration: 60) == 5)
+        #expect(FeedSwipeScrub.target(start: 5, distance: 100, width: 400, duration: 0) == 5)
+    }
+}
