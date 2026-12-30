@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">ライブラリ全体で実行</string>
   <string name="hint_task_folders">フォルダを選択しない場合、タスクはライブラリ全体で実行されます。フォルダにはサブフォルダも含まれます。</string>
   <string name="whole_library">ライブラリ全体</string>
+  <string name="dropped_frames">ドロップしたフレーム</string>
+  <string name="playback_info">再生情報</string>
 </resources>

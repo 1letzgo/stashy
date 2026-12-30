@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">Wordt uitgevoerd op de hele bibliotheek</string>
   <string name="hint_task_folders">Zonder gekozen map wordt de taak op de hele bibliotheek uitgevoerd. Een map omvat ook de submappen.</string>
   <string name="whole_library">Hele bibliotheek</string>
+  <string name="dropped_frames">Overgeslagen frames</string>
+  <string name="playback_info">Afspeelinfo</string>
 </resources>

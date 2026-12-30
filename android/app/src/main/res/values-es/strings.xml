@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">Se ejecuta en toda la biblioteca</string>
   <string name="hint_task_folders">Si no eliges ninguna carpeta, la tarea se ejecuta en toda la biblioteca. Una carpeta incluye sus subcarpetas.</string>
   <string name="whole_library">Toda la biblioteca</string>
+  <string name="dropped_frames">Fotogramas perdidos</string>
+  <string name="playback_info">Información de reproducción</string>
 </resources>

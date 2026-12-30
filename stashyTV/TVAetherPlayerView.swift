@@ -180,6 +180,7 @@ private struct TVAetherPlayerContent<Panel: View>: View {
     @ViewBuilder var panelExtra: () -> Panel
     let onExit: () -> Void
 
+    @AppStorage(TVPlaybackInfoSettings.key) private var showsPlaybackInfo = false
     @FocusState private var isPlayerFocused: Bool
     /// Fokus-Einstieg fürs ausgeklappte Panel. Ohne ihn lässt der Fokus-Engine den
     /// Fokus beim Öffnen ins Leere laufen — der Container gibt ihn ab, das Panel
@@ -246,6 +247,10 @@ private struct TVAetherPlayerContent<Panel: View>: View {
             if showTransport && !isPanelOpen {
                 transportOverlay
                     .transition(.opacity)
+            }
+
+            if showsPlaybackInfo && !isPanelOpen {
+                TVPlaybackInfoOverlay(player: engine)
             }
 
             // Der Fernbedienungs-Layer ist bewusst ein **Geschwister** des Panels und

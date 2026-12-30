@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">Tüm kütüphanede çalışır</string>
   <string name="hint_task_folders">Klasör seçilmezse görev tüm kütüphanede çalışır. Bir klasör, alt klasörlerini de içerir.</string>
   <string name="whole_library">Tüm kütüphane</string>
+  <string name="dropped_frames">Atlanan kareler</string>
+  <string name="playback_info">Oynatma bilgileri</string>
 </resources>

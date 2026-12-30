@@ -691,6 +691,26 @@ nonisolated enum HardwareAV1Policy {
     static func givesUp(played: Double) -> Bool { played >= secondsWithoutPicture }
 }
 
+// MARK: - Playback info (Apple TV)
+
+/// Values of the "Playback info" overlay. Unknown stays "–", never a guessed number.
+nonisolated enum PlaybackInfoText {
+    static let unknown = "–"
+
+    static func size(width: Int, height: Int) -> String {
+        width > 0 && height > 0 ? "\(width) × \(height)" : unknown
+    }
+
+    /// 60 → "60 fps", 59.94006 → "59.94 fps", 23.976 → "23.976 fps".
+    static func frameRate(_ fps: Double?) -> String {
+        guard let fps, fps.isFinite, fps > 0 else { return unknown }
+        let rounded = (fps * 1000).rounded() / 1000
+        return String(format: "%g fps", rounded)
+    }
+
+    static func count(_ value: Int?) -> String { value.map(String.init) ?? unknown }
+}
+
 // MARK: - Seeks while a load is running
 
 /// A seek that comes in before the engine can take it: a marker tapped while the scene is still

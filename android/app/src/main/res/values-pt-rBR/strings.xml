@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">Executa em toda a biblioteca</string>
   <string name="hint_task_folders">Sem uma pasta escolhida, a tarefa é executada em toda a biblioteca. Uma pasta inclui suas subpastas.</string>
   <string name="whole_library">Toda a biblioteca</string>
+  <string name="dropped_frames">Quadros perdidos</string>
+  <string name="playback_info">Informações da reprodução</string>
 </resources>

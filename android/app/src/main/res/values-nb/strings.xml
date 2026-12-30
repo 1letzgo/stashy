@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">Kjører på hele biblioteket</string>
   <string name="hint_task_folders">Uten en valgt mappe kjører oppgaven på hele biblioteket. En mappe omfatter undermappene sine.</string>
   <string name="whole_library">Hele biblioteket</string>
+  <string name="dropped_frames">Tapte bilder</string>
+  <string name="playback_info">Avspillingsinfo</string>
 </resources>

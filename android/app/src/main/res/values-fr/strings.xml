@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">S\'exécute sur toute la bibliothèque</string>
   <string name="hint_task_folders">Sans dossier choisi, la tâche s\'exécute sur toute la bibliothèque. Un dossier inclut ses sous-dossiers.</string>
   <string name="whole_library">Toute la bibliothèque</string>
+  <string name="dropped_frames">Images perdues</string>
+  <string name="playback_info">Infos de lecture</string>
 </resources>

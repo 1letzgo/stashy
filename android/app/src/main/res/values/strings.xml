@@ -597,6 +597,7 @@
     <string name="drop">Drop</string>
     <string name="dry_run">Dry Run</string>
     <string name="duels">Duels</string>
+    <string name="dropped_frames">Dropped frames</string>
     <string name="duplicated">Duplicated</string>
     <string name="duration">Duration</string>
     <string name="duration_h_mm_ss">Duration (h:mm:ss)</string>
@@ -1649,6 +1650,7 @@
     <string name="playback">Playback</string>
     <string name="playback_activity">Playback activity</string>
     <string name="playback_engine_unavailable">Playback engine unavailable</string>
+    <string name="playback_info">Playback info</string>
     <string name="playback_speed">Playback Speed</string>
     <string name="playback_speed_arg">Playback Speed (%1$s)</string>
     <string name="played_share">Played Share</string>

@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">전체 라이브러리에서 실행</string>
   <string name="hint_task_folders">폴더를 선택하지 않으면 전체 라이브러리에서 작업이 실행됩니다. 폴더에는 하위 폴더가 포함됩니다.</string>
   <string name="whole_library">전체 라이브러리</string>
+  <string name="dropped_frames">누락된 프레임</string>
+  <string name="playback_info">재생 정보</string>
 </resources>

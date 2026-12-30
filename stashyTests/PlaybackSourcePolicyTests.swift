@@ -877,3 +877,24 @@ struct HardwareAV1PolicyTests {
         #expect(HardwareAV1Policy.played(1, from: 50, to: 10) == 1)
     }
 }
+
+// MARK: - Playback info (Apple TV)
+
+@Suite("Playback info values")
+struct PlaybackInfoTextTests {
+    @Test func knownValues() {
+        #expect(PlaybackInfoText.size(width: 7680, height: 4320) == "7680 × 4320")
+        #expect(PlaybackInfoText.frameRate(60) == "60 fps")
+        #expect(PlaybackInfoText.frameRate(60000.0 / 1001) == "59.94 fps")
+        #expect(PlaybackInfoText.frameRate(24000.0 / 1001) == "23.976 fps")
+        #expect(PlaybackInfoText.count(0) == "0")
+    }
+
+    @Test func missingValuesAreNotGuessed() {
+        #expect(PlaybackInfoText.size(width: 0, height: 0) == "–")
+        #expect(PlaybackInfoText.frameRate(nil) == "–")
+        #expect(PlaybackInfoText.frameRate(0) == "–")
+        #expect(PlaybackInfoText.frameRate(.nan) == "–")
+        #expect(PlaybackInfoText.count(nil) == "–")
+    }
+}

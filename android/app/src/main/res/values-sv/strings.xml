@@ -2351,4 +2351,6 @@
   <string name="hint_scope_whole_library">Körs på hela biblioteket</string>
   <string name="hint_task_folders">Utan en vald mapp körs uppgiften på hela biblioteket. En mapp omfattar sina undermappar.</string>
   <string name="whole_library">Hela biblioteket</string>
+  <string name="dropped_frames">Tappade bildrutor</string>
+  <string name="playback_info">Uppspelningsinfo</string>
 </resources>
