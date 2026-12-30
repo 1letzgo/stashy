@@ -568,6 +568,7 @@
   <string name="conditions">Condiciones</string>
   <string name="confirm_add_arg">¿Añadir #%1$s?</string>
   <string name="confirm_auto_tag_whole_library">¿Etiquetar automáticamente toda la biblioteca?</string>
+  <string name="confirm_auto_tag_performer_arg">¿Etiquetar automáticamente a %1$s?</string>
   <string name="confirm_change_language">¿Cambiar el idioma?</string>
   <string name="confirm_clean_generated_files">¿Limpiar archivos generados?</string>
   <string name="confirm_clean_library">¿Limpiar la biblioteca?</string>
@@ -2304,6 +2305,7 @@
   <string name="action_back_up">Crear copia</string>
   <string name="hint_dry_run_queued">Añadido a la cola de tareas del servidor. El registro del servidor mostrará lo que se eliminaría.</string>
   <string name="hint_auto_tag_confirm_arg">Compara los nombres con las rutas de los archivos y los añade a escenas, imágenes y galerías. Los nombres cortos pueden coincidir por error.\n\nSe ejecuta para:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Añade este intérprete a las escenas, imágenes y galerías cuya ruta de archivo contiene el nombre o un alias. Los nombres cortos pueden coincidir por error.</string>
   <string name="hint_task_identify_sources">Completa los detalles de las escenas con fuentes de stash-box y scrapers.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2342,6 +2344,7 @@
   <string name="error_folders_outside_library_arg">No está en la biblioteca del servidor, así que no se inició nada:\n%1$s</string>
   <string name="error_load_folders">No se pudieron cargar las carpetas</string>
   <string name="error_no_folder_selected">No hay nada seleccionado, así que no se inició nada.</string>
+  <string name="error_performer_ignores_auto_tag">«Ignorar etiquetado automático» está activado para este intérprete en el servidor, así que no se inició nada.</string>
   <string name="error_scene_has_no_file">El servidor no tiene ningún archivo para esta escena, así que no se inició nada.</string>
   <string name="hint_generate_folders_needs_031">Generar para carpetas elegidas requiere Stash 0.31 o posterior.</string>
   <string name="hint_scope_arg_folders">Se ejecuta solo en las %1$s carpetas elegidas</string>

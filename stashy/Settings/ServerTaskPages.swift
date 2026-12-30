@@ -168,6 +168,7 @@ struct ServerTaskOptionsView: View {
         switch scope {
         case .library: return tr("hint_scope_whole_library")
         case .scene, .files: return tr("hint_scope_this_scene")
+        case .performer: return nil
         case .folders(let folders):
             return folders.count == 1
                 ? tr("hint_scope_folder_arg", folders[0])

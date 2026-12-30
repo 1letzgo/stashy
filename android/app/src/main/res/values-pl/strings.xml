@@ -568,6 +568,7 @@
   <string name="conditions">Warunki</string>
   <string name="confirm_add_arg">Dodać #%1$s?</string>
   <string name="confirm_auto_tag_whole_library">Automatycznie otagować całą bibliotekę?</string>
+  <string name="confirm_auto_tag_performer_arg">Uruchomić automatyczne tagowanie: %1$s?</string>
   <string name="confirm_change_language">Zmienić język?</string>
   <string name="confirm_clean_generated_files">Wyczyścić wygenerowane pliki?</string>
   <string name="confirm_clean_library">Wyczyścić bibliotekę?</string>
@@ -2304,6 +2305,7 @@
   <string name="action_back_up">Utwórz kopię</string>
   <string name="hint_dry_run_queued">Dodano do kolejki zadań serwera. Dziennik serwera pokaże, co zostałoby usunięte.</string>
   <string name="hint_auto_tag_confirm_arg">Dopasowuje nazwy do ścieżek plików i dodaje je do scen, obrazów i galerii. Krótkie nazwy mogą zostać dopasowane omyłkowo.\n\nZakres:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Dodaje tego aktora do scen, obrazów i galerii, których ścieżka pliku zawiera nazwę lub alias. Krótkie nazwy mogą zostać dopasowane omyłkowo.</string>
   <string name="hint_task_identify_sources">Uzupełnia szczegóły scen ze źródeł stash-box i scraperów.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2342,6 +2344,7 @@
   <string name="error_folders_outside_library_arg">Brak w bibliotece serwera, więc niczego nie uruchomiono:\n%1$s</string>
   <string name="error_load_folders">Nie można wczytać folderów</string>
   <string name="error_no_folder_selected">Nic nie wybrano, więc niczego nie uruchomiono.</string>
+  <string name="error_performer_ignores_auto_tag">Na serwerze dla tego aktora włączono „Ignoruj automatyczne tagowanie”, więc niczego nie uruchomiono.</string>
   <string name="error_scene_has_no_file">Serwer nie ma pliku dla tej sceny, więc niczego nie uruchomiono.</string>
   <string name="hint_generate_folders_needs_031">Generowanie dla wybranych folderów wymaga Stash 0.31 lub nowszego.</string>
   <string name="hint_scope_arg_folders">Tylko wybrane foldery: %1$s</string>

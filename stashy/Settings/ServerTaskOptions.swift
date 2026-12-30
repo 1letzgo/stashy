@@ -246,6 +246,8 @@ enum ServerTaskScope: Equatable {
     /// One scene: Generate goes by its id, Scan by the paths of its files.
     case scene(id: String, title: String)
     case files([String])
+    /// One performer, Auto Tag only (the performer page).
+    case performer(id: String)
 
     enum Failure: Error, Equatable {
         case emptySelection
@@ -259,7 +261,7 @@ enum ServerTaskScope: Equatable {
     /// Whether the library folders have to be known before the start.
     var needsLibraryFolders: Bool {
         switch self {
-        case .library, .scene: return false
+        case .library, .scene, .performer: return false
         case .folders, .files: return true
         }
     }
@@ -288,6 +290,12 @@ enum ServerTaskScope: Equatable {
             guard kind == .scan else { throw Failure.unsupported }
             guard !files.isEmpty else { throw Failure.sceneHasNoFile }
             input["paths"] = try Self.checked(files, libraryFolders: libraryFolders)
+        case .performer(let id):
+            guard kind == .autoTag else { throw Failure.unsupported }
+            // Stash reads "*" as every performer and an empty list as the whole library, so
+            // only a real id goes out, and nothing of `base` with it.
+            guard !id.isEmpty, id.utf8.allSatisfy({ (48...57).contains($0) }) else { throw Failure.emptySelection }
+            input = ["performers": [id]]
         }
         return input
     }
@@ -350,6 +358,16 @@ enum ServerFolders {
         return files.compactMap { $0["path"] as? String }.filter { !$0.isEmpty }
     }
 
+    /// "Ignore auto tag" of a performer, as the server has it now; `nil` when the performer is gone.
+    static func ignoresAutoTag(performerID: String) async throws -> Bool? {
+        let data = try await object("findPerformerIgnoreAutoTag", variables: ["id": performerID])
+        guard let performer = data["findPerformer"] as? [String: Any] else { return nil }
+        guard let ignores = performer["ignore_auto_tag"] as? Bool else {
+            throw Failure(message: tr("unreadable_server_response"))
+        }
+        return ignores
+    }
+
     private static func object(_ queryName: String, variables: [String: Any]) async throws -> [String: Any] {
         let query = GraphQLQueries.loadQuery(named: queryName)
         let raw = try await GraphQLClient.shared.executeRaw(query: query, variables: variables)
@@ -395,6 +413,25 @@ extension StashDBViewModel {
             )
         }
         return await runServerTask(kind.mutation, field: kind.mutation, input: input)
+    }
+
+    /// Auto Tag for one performer (Stash's own performer page). Stash skips a performer with
+    /// "Ignore auto tag" without a word and still reports a job, so that is checked first.
+    @MainActor
+    func autoTagPerformer(id: String) async -> ServerTaskResult {
+        let serverID = ServerConfigManager.shared.activeConfig?.id
+        do {
+            guard let ignores = try await ServerFolders.ignoresAutoTag(performerID: id),
+                  ServerConfigManager.shared.activeConfig?.id == serverID else {
+                return ServerTaskResult(ok: false, value: nil, error: tr("hint_server_did_not_start_task"))
+            }
+            if ignores {
+                return ServerTaskResult(ok: false, value: nil, error: tr("error_performer_ignores_auto_tag"))
+            }
+        } catch {
+            return ServerTaskResult(ok: false, value: nil, error: ServerFolders.message(for: error))
+        }
+        return await startServerTask(.autoTag, input: [:], scope: .performer(id: id))
     }
 
     /// Reads a scene's files again, also when they have not changed (Stash's own scene Rescan).

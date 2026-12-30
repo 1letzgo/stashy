@@ -568,6 +568,7 @@
   <string name="conditions">Koşullar</string>
   <string name="confirm_add_arg">#%1$s eklensin mi?</string>
   <string name="confirm_auto_tag_whole_library">Tüm kütüphane otomatik etiketlensin mi?</string>
+  <string name="confirm_auto_tag_performer_arg">%1$s otomatik etiketlensin mi?</string>
   <string name="confirm_change_language">Dil değiştirilsin mi?</string>
   <string name="confirm_clean_generated_files">Oluşturulan dosyalar temizlensin mi?</string>
   <string name="confirm_clean_library">Kütüphane temizlensin mi?</string>
@@ -2304,6 +2305,7 @@
   <string name="action_back_up">Yedekle</string>
   <string name="hint_dry_run_queued">Sunucunun iş kuyruğuna eklendi. Sunucu günlüğü nelerin kaldırılacağını listeleyecek.</string>
   <string name="hint_auto_tag_confirm_arg">Adları dosya yollarıyla eşleştirir ve sahnelere, resimlere ve galerilere ekler. Kısa adlar yanlışlıkla eşleşebilir.\n\nŞunlar için çalışır:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Bu oyuncuyu, dosya yolunda adı veya bir takma adı geçen sahnelere, resimlere ve galerilere ekler. Kısa adlar yanlışlıkla eşleşebilir.</string>
   <string name="hint_task_identify_sources">Sahne ayrıntılarını stash-box ve scraper kaynaklarından doldurur.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2342,6 +2344,7 @@
   <string name="error_folders_outside_library_arg">Sunucunun kütüphanesinde değil, bu yüzden hiçbir şey başlatılmadı:\n%1$s</string>
   <string name="error_load_folders">Klasörler yüklenemedi</string>
   <string name="error_no_folder_selected">Hiçbir şey seçilmedi, bu yüzden hiçbir şey başlatılmadı.</string>
+  <string name="error_performer_ignores_auto_tag">Sunucuda bu oyuncu için “Otomatik etiketlemeyi yok say” açık, bu yüzden hiçbir şey başlatılmadı.</string>
   <string name="error_scene_has_no_file">Sunucuda bu sahne için dosya yok, bu yüzden hiçbir şey başlatılmadı.</string>
   <string name="hint_generate_folders_needs_031">Seçilen klasörler için oluşturma, Stash 0.31 veya daha yenisini gerektirir.</string>
   <string name="hint_scope_arg_folders">Yalnızca seçilen %1$s klasörde çalışır</string>

@@ -568,6 +568,7 @@
   <string name="conditions">Условия</string>
   <string name="confirm_add_arg">Добавить #%1$s?</string>
   <string name="confirm_auto_tag_whole_library">Запустить автотегирование всей библиотеки?</string>
+  <string name="confirm_auto_tag_performer_arg">Запустить автотегирование для %1$s?</string>
   <string name="confirm_change_language">Изменить язык?</string>
   <string name="confirm_clean_generated_files">Очистить сгенерированные файлы?</string>
   <string name="confirm_clean_library">Очистить библиотеку?</string>
@@ -2304,6 +2305,7 @@
   <string name="action_back_up">Создать копию</string>
   <string name="hint_dry_run_queued">Добавлено в очередь задач сервера. В журнале сервера будет указано, что было бы удалено.</string>
   <string name="hint_auto_tag_confirm_arg">Сопоставляет имена с путями к файлам и добавляет их к сценам, изображениям и галереям. Короткие имена могут совпасть по ошибке.\n\nВыполняется для:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Добавляет этого исполнителя к сценам, изображениям и галереям, в пути к файлу которых есть имя или псевдоним. Короткие имена могут совпасть по ошибке.</string>
   <string name="hint_task_identify_sources">Заполняет сведения о сценах из источников stash-box и скраперов.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Скрапер</string>
@@ -2342,6 +2344,7 @@
   <string name="error_folders_outside_library_arg">Нет в библиотеке сервера, поэтому ничего не запущено:\n%1$s</string>
   <string name="error_load_folders">Не удалось загрузить папки</string>
   <string name="error_no_folder_selected">Ничего не выбрано, поэтому ничего не запущено.</string>
+  <string name="error_performer_ignores_auto_tag">На сервере для этого исполнителя включено «Игнорировать автотегирование», поэтому ничего не запущено.</string>
   <string name="error_scene_has_no_file">На сервере нет файла для этой сцены, поэтому ничего не запущено.</string>
   <string name="hint_generate_folders_needs_031">Для генерации по выбранным папкам требуется Stash 0.31 или новее.</string>
   <string name="hint_scope_arg_folders">Только для выбранных папок: %1$s</string>

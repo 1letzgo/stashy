@@ -568,6 +568,7 @@
   <string name="conditions">条件</string>
   <string name="confirm_add_arg">要添加 #%1$s 吗？</string>
   <string name="confirm_auto_tag_whole_library">要对整个资料库自动标记吗？</string>
+  <string name="confirm_auto_tag_performer_arg">要自动标记 %1$s 吗？</string>
   <string name="confirm_change_language">更改语言？</string>
   <string name="confirm_clean_generated_files">要清理已生成的文件吗？</string>
   <string name="confirm_clean_library">要清理资料库吗？</string>
@@ -2304,6 +2305,7 @@
   <string name="action_back_up">备份</string>
   <string name="hint_dry_run_queued">已添加到服务器的任务队列。服务器日志会列出将被移除的内容。</string>
   <string name="hint_auto_tag_confirm_arg">将名称与文件路径进行匹配，并添加到短片、图片和图库中。较短的名称可能会误匹配。\n\n运行范围：\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">将此演员添加到文件路径中包含其名称或别名的短片、图片和图库。较短的名称可能会误匹配。</string>
   <string name="hint_task_identify_sources">从 stash-box 和刮削器来源填充短片详细信息。</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">刮削器</string>
@@ -2342,6 +2344,7 @@
   <string name="error_folders_outside_library_arg">不在服务器的资料库中，因此未启动任何任务：\n%1$s</string>
   <string name="error_load_folders">无法载入文件夹</string>
   <string name="error_no_folder_selected">未选择任何内容，因此未启动任何任务。</string>
+  <string name="error_performer_ignores_auto_tag">服务器上已为此演员开启“忽略自动标记”，因此未启动任何任务。</string>
   <string name="error_scene_has_no_file">服务器上没有此短片的文件，因此未启动任何任务。</string>
   <string name="hint_generate_folders_needs_031">为所选文件夹生成内容需要 Stash 0.31 或更高版本。</string>
   <string name="hint_scope_arg_folders">仅对所选的 %1$s 个文件夹运行</string>

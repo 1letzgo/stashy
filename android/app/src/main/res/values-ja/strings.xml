@@ -568,6 +568,7 @@
   <string name="conditions">条件</string>
   <string name="confirm_add_arg">#%1$sを追加しますか？</string>
   <string name="confirm_auto_tag_whole_library">ライブラリ全体を自動タグ付けしますか？</string>
+  <string name="confirm_auto_tag_performer_arg">%1$sを自動タグ付けしますか？</string>
   <string name="confirm_change_language">言語を変更しますか？</string>
   <string name="confirm_clean_generated_files">生成ファイルをクリーンアップしますか？</string>
   <string name="confirm_clean_library">ライブラリをクリーンアップしますか？</string>
@@ -2304,6 +2305,7 @@
   <string name="action_back_up">バックアップ</string>
   <string name="hint_dry_run_queued">サーバーのジョブキューに追加しました。削除対象の一覧はサーバーログに記録されます。</string>
   <string name="hint_auto_tag_confirm_arg">名前をファイルパスと照合し、シーン、画像、ギャラリーに追加します。短い名前は誤って一致することがあります。\n\n対象：\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">ファイルパスに名前または別名が含まれるシーン、画像、ギャラリーにこの出演者を追加します。短い名前は誤って一致することがあります。</string>
   <string name="hint_task_identify_sources">stash-boxとスクレイパーのソースからシーンの詳細を補完します。</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">スクレイパー</string>
@@ -2342,6 +2344,7 @@
   <string name="error_folders_outside_library_arg">サーバーのライブラリにないため、何も開始されませんでした:\n%1$s</string>
   <string name="error_load_folders">フォルダを読み込めませんでした</string>
   <string name="error_no_folder_selected">何も選択されていないため、何も開始されませんでした。</string>
+  <string name="error_performer_ignores_auto_tag">サーバーでこの出演者の「自動タグ付けを無視」がオンになっているため、何も開始されませんでした。</string>
   <string name="error_scene_has_no_file">サーバーにこのシーンのファイルがないため、何も開始されませんでした。</string>
   <string name="hint_generate_folders_needs_031">選択したフォルダの生成にはStash 0.31以降が必要です。</string>
   <string name="hint_scope_arg_folders">選択した%1$s個のフォルダのみで実行</string>

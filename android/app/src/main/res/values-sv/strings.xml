@@ -568,6 +568,7 @@
   <string name="conditions">Villkor</string>
   <string name="confirm_add_arg">Lägg till #%1$s?</string>
   <string name="confirm_auto_tag_whole_library">Tagga hela biblioteket automatiskt?</string>
+  <string name="confirm_auto_tag_performer_arg">Tagga %1$s automatiskt?</string>
   <string name="confirm_change_language">Byta språk?</string>
   <string name="confirm_clean_generated_files">Rensa genererade filer?</string>
   <string name="confirm_clean_library">Rensa biblioteket?</string>
@@ -2304,6 +2305,7 @@
   <string name="action_back_up">Säkerhetskopiera</string>
   <string name="hint_dry_run_queued">Tillagt i serverns jobbkö. Serverloggen listar vad som skulle tas bort.</string>
   <string name="hint_auto_tag_confirm_arg">Matchar namn mot filsökvägar och lägger till dem i scener, bilder och gallerier. Korta namn kan matcha av misstag.\n\nKörs för:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Lägger till den här stjärnan i scener, bilder och gallerier där namnet eller ett alias förekommer i filsökvägen. Korta namn kan matcha av misstag.</string>
   <string name="hint_task_identify_sources">Fyller i scenuppgifter från stash-box- och scraperkällor.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2342,6 +2344,7 @@
   <string name="error_folders_outside_library_arg">Finns inte i serverns bibliotek, så inget startades:\n%1$s</string>
   <string name="error_load_folders">Kunde inte läsa in mappar</string>
   <string name="error_no_folder_selected">Inget är valt, så inget startades.</string>
+  <string name="error_performer_ignores_auto_tag">”Ignorera automatisk taggning” är på för den här stjärnan på servern, så inget startades.</string>
   <string name="error_scene_has_no_file">Servern har ingen fil för den här scenen, så inget startades.</string>
   <string name="hint_generate_folders_needs_031">Generering för valda mappar kräver Stash 0.31 eller senare.</string>
   <string name="hint_scope_arg_folders">Körs bara på de %1$s valda mapparna</string>

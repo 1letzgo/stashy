@@ -568,6 +568,7 @@
   <string name="conditions">Bedingungen</string>
   <string name="confirm_add_arg">#%1$s hinzufügen?</string>
   <string name="confirm_auto_tag_whole_library">Auto-Tag für die ganze Bibliothek?</string>
+  <string name="confirm_auto_tag_performer_arg">Auto-Tag für %1$s?</string>
   <string name="confirm_change_language">Sprache ändern?</string>
   <string name="confirm_clean_generated_files">Generierte Dateien aufräumen?</string>
   <string name="confirm_clean_library">Bibliothek aufräumen?</string>
@@ -2304,6 +2305,7 @@
   <string name="action_back_up">Sichern</string>
   <string name="hint_dry_run_queued">Zur Job-Warteschlange des Servers hinzugefügt. Das Server-Log listet auf, was entfernt würde.</string>
   <string name="hint_auto_tag_confirm_arg">Gleicht Namen mit Dateipfaden ab und fügt sie Szenen, Bildern und Galerien hinzu. Kurze Namen können versehentlich passen.\n\nLäuft für:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Fügt diesen Darsteller Szenen, Bildern und Galerien hinzu, in deren Dateipfad der Name oder ein Alias vorkommt. Kurze Namen können versehentlich passen.</string>
   <string name="hint_task_identify_sources">Ergänzt Szenendetails aus stash-box- und Scraper-Quellen.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2342,6 +2344,7 @@
   <string name="error_folders_outside_library_arg">Nicht in der Bibliothek des Servers, daher wurde nichts gestartet:\n%1$s</string>
   <string name="error_load_folders">Ordner konnten nicht geladen werden</string>
   <string name="error_no_folder_selected">Es ist nichts ausgewählt, daher wurde nichts gestartet.</string>
+  <string name="error_performer_ignores_auto_tag">Für diesen Darsteller ist auf dem Server „Auto-Tag ignorieren“ eingeschaltet, daher wurde nichts gestartet.</string>
   <string name="error_scene_has_no_file">Der Server hat keine Datei zu dieser Szene, daher wurde nichts gestartet.</string>
   <string name="hint_generate_folders_needs_031">Generieren für ausgewählte Ordner benötigt Stash 0.31 oder neuer.</string>
   <string name="hint_scope_arg_folders">Läuft nur für die %1$s ausgewählten Ordner</string>
