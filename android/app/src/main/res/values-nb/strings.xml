@@ -568,6 +568,7 @@
   <string name="conditions">Betingelser</string>
   <string name="confirm_add_arg">Legge til #%1$s?</string>
   <string name="confirm_auto_tag_whole_library">Autotagge hele biblioteket?</string>
+  <string name="confirm_auto_tag_performer_arg">Autotagge %1$s?</string>
   <string name="confirm_change_language">Bytte språk?</string>
   <string name="confirm_clean_generated_files">Rydde opp i genererte filer?</string>
   <string name="confirm_clean_library">Rydde opp i biblioteket?</string>
@@ -2305,6 +2306,7 @@
   <string name="action_back_up">Sikkerhetskopier</string>
   <string name="hint_dry_run_queued">Lagt til i serverens jobbkø. Serverloggen viser hva som ville blitt fjernet.</string>
   <string name="hint_auto_tag_confirm_arg">Sammenligner navn med filstier og legger dem til i scener, bilder og gallerier. Korte navn kan gi treff ved en feil.\n\nKjører for:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Legger til denne utøveren i scener, bilder og gallerier der navnet eller et alias finnes i filstien. Korte navn kan gi treff ved en feil.</string>
   <string name="hint_task_identify_sources">Fyller inn scenedetaljer fra stash-box- og scraperkilder.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2343,6 +2345,7 @@
   <string name="error_folders_outside_library_arg">Ikke i serverens bibliotek, så ingenting ble startet:\n%1$s</string>
   <string name="error_load_folders">Kunne ikke laste inn mapper</string>
   <string name="error_no_folder_selected">Ingenting er valgt, så ingenting ble startet.</string>
+  <string name="error_performer_ignores_auto_tag">«Ignorer autotagg» er slått på for denne utøveren på serveren, så ingenting ble startet.</string>
   <string name="error_scene_has_no_file">Serveren har ingen fil for denne scenen, så ingenting ble startet.</string>
   <string name="hint_generate_folders_needs_031">Generering for valgte mapper krever Stash 0.31 eller nyere.</string>
   <string name="hint_scope_arg_folders">Kjører bare på de %1$s valgte mappene</string>
@@ -2352,4 +2355,8 @@
   <string name="hint_scope_whole_library">Kjører på hele biblioteket</string>
   <string name="hint_task_folders">Uten en valgt mappe kjører oppgaven på hele biblioteket. En mappe omfatter undermappene sine.</string>
   <string name="whole_library">Hele biblioteket</string>
+  <string name="dropped_frames">Tapte bilder</string>
+  <string name="shown_frame_rate">Vist bildefrekvens</string>
+  <string name="buffer">Buffer</string>
+  <string name="playback_info">Avspillingsinfo</string>
 </resources>

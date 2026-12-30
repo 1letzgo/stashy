@@ -39,6 +39,9 @@ struct PerformerDetailView: View {
     @State private var hasRunPerformerDetailInitialLoad = false
     @State private var hotOrNotBattleLine: String?
     @State private var showingEditPerformerSheet = false
+    @State private var showingAutoTagConfirmation = false
+    @State private var isStartingAutoTag = false
+    @State private var autoTagError: String?
     /// UIKit pop when `dismiss()` is a no-op under custom chrome (Feeds → Clips/Pics).
     @State private var navigationBackTrigger: UUID?
     @StateObject private var linkedStudios: DetailLinkedStudiosFilterModel
@@ -654,11 +657,51 @@ struct PerformerDetailView: View {
                 applyEditedPerformer(updated)
             }
         }
+        .background { autoTagAlerts }
+    }
+
+    // MARK: - Auto Tag
+
+    /// On a view of their own: two alerts on one view would shadow each other.
+    private var autoTagAlerts: some View {
+        Color.clear
+            .alert(tr("confirm_auto_tag_performer_arg", displayPerformer.name), isPresented: $showingAutoTagConfirmation) {
+                Button(tr("action_cancel"), role: .cancel) {}
+                Button(tr("auto_tag"), action: startAutoTag)
+            } message: {
+                Text(tr("hint_auto_tag_performer_confirm"))
+            }
+            .background {
+                Color.clear
+                    .alert(tr("auto_tag"), isPresented: Binding(
+                        get: { autoTagError != nil }, set: { if !$0 { autoTagError = nil } }
+                    )) {
+                        Button(tr("ok"), role: .cancel) {}
+                    } message: {
+                        Text(autoTagError ?? "")
+                    }
+            }
+    }
+
+    /// Runs the server's Auto Tag for this performer only.
+    private func startAutoTag() {
+        guard !isStartingAutoTag else { return }
+        isStartingAutoTag = true
+        let performerID = performer.id
+        Task {
+            let result = await viewModel.autoTagPerformer(id: performerID)
+            isStartingAutoTag = false
+            if result.ok {
+                ToastManager.shared.show(tr("hint_added_to_servers_job_queue"), icon: "checkmark.circle", style: .success)
+            } else {
+                autoTagError = result.error ?? tr("hint_server_did_not_start_task")
+            }
+        }
     }
 
     // MARK: - Shared detail chrome
 
-    /// Favorite and Edit sit in the floating bar with the list's actions, not in the top chrome.
+    /// Favorite, Auto Tag and Edit sit in the floating bar with the list's actions, not in the top chrome.
     private var entityActionSlots: [CatalogChromeSlot] {
         var actions = [CatalogChromeSlot(
             systemImage: isFavorite ? "heart.fill" : "heart",
@@ -668,6 +711,15 @@ struct PerformerDetailView: View {
             guard !isUpdatingFavorite else { return }
             toggleFavorite()
         }]
+        actions.append(CatalogChromeSlot(
+            systemImage: isStartingAutoTag ? "hourglass" : "tag",
+            isActive: isStartingAutoTag,
+            accessibilityLabel: tr("auto_tag")
+        ) {
+            guard !isStartingAutoTag else { return }
+            HapticManager.light()
+            showingAutoTagConfirmation = true
+        })
         if appearanceManager.isEditModeEnabled {
             actions.append(CatalogChromeSlot(systemImage: "pencil", accessibilityLabel: tr("action_edit_performer")) {
                 HapticManager.light()

@@ -110,13 +110,10 @@ struct SceneVideoPlayerCard: View {
     }
 
     @ViewBuilder
-    /// File height → short quality label (`4K`, `1080p`, …), same rule as the player menu.
+    /// File size → short quality label (`8K`, `4K`, `1080p`, …), same rule as the player menu.
     private var coverResolutionLabel: String? {
-        guard let height = activeScene.files?.first?.height, height > 0 else { return nil }
-        if height >= 2160 { return "4K" }
-        if height >= 1080 { return "1080p" }
-        if height >= 720 { return "720p" }
-        return "\(height)p"
+        let file = activeScene.files?.first
+        return VideoResolutionLabel.text(width: file?.width, height: file?.height)
     }
 
     /// The file's frame rate ("30 fps", "29.97 fps"), its own pill after the resolution.
@@ -132,13 +129,16 @@ struct SceneVideoPlayerCard: View {
     private func coverInfoPill(_ text: String, systemImage: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: systemImage)
-                .font(.system(size: 10, weight: .bold))
-            Text(text)
                 .font(.system(size: 11, weight: .bold))
+            Text(text)
+                .font(.system(size: 12, weight: .bold))
+                .lineLimit(1)
         }
+        // Always as wide as its text: "1080p" must never be cut to an ellipsis.
+        .fixedSize()
         .foregroundStyle(.white)
-        .padding(.horizontal, 9)
-        .frame(height: 24)
+        .padding(.horizontal, 11)
+        .frame(height: 26)
         .stashyGlass(shape: Capsule())
     }
 

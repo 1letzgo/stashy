@@ -568,6 +568,7 @@
   <string name="conditions">Voorwaarden</string>
   <string name="confirm_add_arg">#%1$s toevoegen?</string>
   <string name="confirm_auto_tag_whole_library">De hele bibliotheek automatisch labelen?</string>
+  <string name="confirm_auto_tag_performer_arg">%1$s automatisch labelen?</string>
   <string name="confirm_change_language">Taal wijzigen?</string>
   <string name="confirm_clean_generated_files">Gegenereerde bestanden wissen?</string>
   <string name="confirm_clean_library">De bibliotheek opschonen?</string>
@@ -2305,6 +2306,7 @@
   <string name="action_back_up">Maak reservekopie</string>
   <string name="hint_dry_run_queued">Toegevoegd aan de takenwachtrij van de server. Het serverlogboek toont wat er zou worden verwijderd.</string>
   <string name="hint_auto_tag_confirm_arg">Vergelijkt namen met bestandspaden en voegt ze toe aan scènes, afbeeldingen en galerijen. Korte namen kunnen per ongeluk overeenkomen.\n\nWordt uitgevoerd voor:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Voegt deze performer toe aan scènes, afbeeldingen en galerijen waarvan het bestandspad de naam of een alias bevat. Korte namen kunnen per ongeluk overeenkomen.</string>
   <string name="hint_task_identify_sources">Vult scènedetails aan uit stash-box- en scraperbronnen.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2343,6 +2345,7 @@
   <string name="error_folders_outside_library_arg">Niet in de bibliotheek van de server, dus er is niets gestart:\n%1$s</string>
   <string name="error_load_folders">Kan mappen niet laden</string>
   <string name="error_no_folder_selected">Er is niets geselecteerd, dus er is niets gestart.</string>
+  <string name="error_performer_ignores_auto_tag">“Negeer automatisch labelen” staat aan voor deze performer op de server, dus er is niets gestart.</string>
   <string name="error_scene_has_no_file">De server heeft geen bestand voor deze scène, dus er is niets gestart.</string>
   <string name="hint_generate_folders_needs_031">Genereren voor gekozen mappen vereist Stash 0.31 of nieuwer.</string>
   <string name="hint_scope_arg_folders">Wordt alleen uitgevoerd op de %1$s gekozen mappen</string>
@@ -2352,4 +2355,8 @@
   <string name="hint_scope_whole_library">Wordt uitgevoerd op de hele bibliotheek</string>
   <string name="hint_task_folders">Zonder gekozen map wordt de taak op de hele bibliotheek uitgevoerd. Een map omvat ook de submappen.</string>
   <string name="whole_library">Hele bibliotheek</string>
+  <string name="dropped_frames">Overgeslagen frames</string>
+  <string name="shown_frame_rate">Getoonde framesnelheid</string>
+  <string name="buffer">Buffer</string>
+  <string name="playback_info">Afspeelinfo</string>
 </resources>

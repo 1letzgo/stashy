@@ -465,6 +465,7 @@
     <string name="conditions">Conditions</string>
     <string name="confirm_add_arg">Add #%1$s?</string>
     <string name="confirm_auto_tag_whole_library">Auto Tag the whole library?</string>
+    <string name="confirm_auto_tag_performer_arg">Auto Tag %1$s?</string>
     <string name="confirm_change_language">Change language?</string>
     <string name="confirm_clean_generated_files">Clean generated files?</string>
     <string name="confirm_clean_library">Clean the library?</string>
@@ -597,6 +598,9 @@
     <string name="drop">Drop</string>
     <string name="dry_run">Dry Run</string>
     <string name="duels">Duels</string>
+    <string name="dropped_frames">Dropped frames</string>
+    <string name="shown_frame_rate">Shown frame rate</string>
+    <string name="buffer">Buffer</string>
     <string name="duplicated">Duplicated</string>
     <string name="duration">Duration</string>
     <string name="duration_h_mm_ss">Duration (h:mm:ss)</string>
@@ -1650,6 +1654,7 @@
     <string name="playback">Playback</string>
     <string name="playback_activity">Playback activity</string>
     <string name="playback_engine_unavailable">Playback engine unavailable</string>
+    <string name="playback_info">Playback info</string>
     <string name="playback_speed">Playback Speed</string>
     <string name="playback_speed_arg">Playback Speed (%1$s)</string>
     <string name="played_share">Played Share</string>
@@ -2304,6 +2309,7 @@
     <string name="action_back_up">Back Up</string>
     <string name="hint_dry_run_queued">Added to the server\'s job queue. The server log will list what would be removed.</string>
     <string name="hint_auto_tag_confirm_arg">Matches names against file paths and adds them to scenes, images and galleries. Short names can match by mistake.\n\nRuns for:\n%1$s</string>
+    <string name="hint_auto_tag_performer_confirm">Adds this performer to scenes, images and galleries whose file path contains the name or an alias. Short names can match by mistake.</string>
     <string name="hint_task_identify_sources">Fills in scene details from stash-box and scraper sources.</string>
     <string name="identify_source_stash_box">stash-box</string>
     <string name="identify_source_scraper">Scraper</string>
@@ -2344,6 +2350,7 @@
     <string name="error_folders_outside_library_arg">Not in the server\'s library, so nothing was started:\n%1$s</string>
     <string name="error_load_folders">Couldn\'t load folders</string>
     <string name="error_no_folder_selected">Nothing is selected, so nothing was started.</string>
+    <string name="error_performer_ignores_auto_tag">“Ignore auto tag” is turned on for this performer on the server, so nothing was started.</string>
     <string name="error_scene_has_no_file">The server has no file for this scene, so nothing was started.</string>
     <string name="hint_generate_folders_needs_031">Generating for chosen folders needs Stash 0.31 or newer.</string>
     <string name="hint_scope_arg_folders">Runs only on the %1$s chosen folders</string>

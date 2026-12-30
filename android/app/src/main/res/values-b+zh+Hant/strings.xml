@@ -568,6 +568,7 @@
   <string name="conditions">條件</string>
   <string name="confirm_add_arg">要新增 #%1$s 嗎？</string>
   <string name="confirm_auto_tag_whole_library">要對整個資料庫執行自動標籤嗎？</string>
+  <string name="confirm_auto_tag_performer_arg">要對 %1$s 執行自動標籤嗎？</string>
   <string name="confirm_change_language">要變更語言嗎？</string>
   <string name="confirm_clean_generated_files">要清理已產生的檔案嗎？</string>
   <string name="confirm_clean_library">要清理資料庫嗎？</string>
@@ -2305,6 +2306,7 @@
   <string name="action_back_up">備份</string>
   <string name="hint_dry_run_queued">已加入伺服器的工作佇列。伺服器日誌會列出將被移除的項目。</string>
   <string name="hint_auto_tag_confirm_arg">將名稱與檔案路徑進行比對，並加入短片、圖片和圖庫。較短的名稱可能會誤配。\n\n執行範圍：\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">將此演員加入檔案路徑中包含其名稱或別名的短片、圖片和圖庫。較短的名稱可能會誤配。</string>
   <string name="hint_task_identify_sources">從 stash-box 和爬蟲來源填入短片詳細資訊。</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">爬蟲</string>
@@ -2343,6 +2345,7 @@
   <string name="error_folders_outside_library_arg">不在伺服器的資料庫中，因此未啟動任何工作：\n%1$s</string>
   <string name="error_load_folders">無法載入資料夾</string>
   <string name="error_no_folder_selected">未選擇任何內容，因此未啟動任何工作。</string>
+  <string name="error_performer_ignores_auto_tag">伺服器上已為此演員開啟「忽略自動標籤」，因此未啟動任何工作。</string>
   <string name="error_scene_has_no_file">伺服器上沒有此短片的檔案，因此未啟動任何工作。</string>
   <string name="hint_generate_folders_needs_031">為所選資料夾產生內容需要 Stash 0.31 或更新版本。</string>
   <string name="hint_scope_arg_folders">僅對所選的 %1$s 個資料夾執行</string>
@@ -2352,4 +2355,8 @@
   <string name="hint_scope_whole_library">對整個資料庫執行</string>
   <string name="hint_task_folders">未選擇資料夾時，工作會對整個資料庫執行。資料夾包含其子資料夾。</string>
   <string name="whole_library">整個資料庫</string>
+  <string name="dropped_frames">掉格數</string>
+  <string name="shown_frame_rate">實際顯示影格速率</string>
+  <string name="buffer">緩衝</string>
+  <string name="playback_info">播放資訊</string>
 </resources>

@@ -668,6 +668,145 @@ nonisolated enum LadderWatchdogPolicy {
     }
 }
 
+// MARK: - Hardware AV1 without a picture (Apple TV)
+
+/// When AV1 on the Apple TV's hardware decoder counts as "sound without a picture" (AE#1144).
+nonisolated enum HardwareAV1Policy {
+    /// Seconds of the video that may play without a picture. Playback time, not waiting time: a
+    /// slow server or a paused player does not count.
+    static let secondsWithoutPicture = 4.0
+
+    /// `decoder` is the engine's label: "VideoToolbox AV1 (HW)" against "dav1d AV1 (SW)".
+    static func isHardwareAV1(decoder: String?) -> Bool {
+        guard let decoder else { return false }
+        return decoder.contains("AV1") && decoder.contains("(HW)")
+    }
+
+    /// Adds the step between two looks at the clock. A seek (a jump, or backwards) adds nothing.
+    static func played(_ total: Double, from last: Double?, to now: Double) -> Double {
+        guard let last, now > last, now - last < 2 else { return total }
+        return total + (now - last)
+    }
+
+    static func givesUp(played: Double) -> Bool { played >= secondsWithoutPicture }
+}
+
+// MARK: - More video than the Apple TV decodes
+
+/// When an original counts as "stutters because the decoder cannot keep up" (8K at 60 frames, AV1
+/// and HEVC alike). AVPlayer reports no error and no dropped frames then, it just shows fewer.
+nonisolated enum DecoderOverloadPolicy {
+    /// What Apple lists for the Apple TV 4K: up to 3840 × 2160 at 60 frames a second. Only a video
+    /// above it is watched at all.
+    static let listedPixelsPerSecond = 3840.0 * 2160 * 60
+    /// Seconds in a row the picture must fall behind.
+    static let secondsBehind = 8
+    /// Less in the buffer than this and the network may be the reason, not the decoder.
+    static let healthyBufferSeconds = 3.0
+
+    /// Whether the player may leave the original by itself: only in "Automatic", and never when
+    /// the user picked the stream in the player.
+    static func mayLeaveOriginal(mode: PlaybackSourceMode, isPicked: Bool) -> Bool {
+        mode == .automatic && !isPicked
+    }
+
+    /// 1 % of slack: a 4K file at "60.0001" is not above the limit.
+    static func exceedsListed(width: Int, height: Int, fps: Double?) -> Bool {
+        guard let fps, fps.isFinite, fps > 0, width > 0, height > 0 else { return false }
+        return Double(width) * Double(height) * fps > listedPixelsPerSecond * 1.01
+    }
+
+    /// One look a second. An unknown value never counts against the original.
+    static func isBehind(shown: Double?, file: Double?, buffer: Double?) -> Bool {
+        guard let shown, let file, let buffer, shown > 0, file > 0 else { return false }
+        return buffer >= healthyBufferSeconds && shown < file * 0.75
+    }
+}
+
+/// Before the player leaves an original by itself it asks the server for a few segments of the
+/// 1080p stream: a server that cannot convert 8K (no segment at all) or is slower than the video
+/// would turn a stuttering picture into none.
+nonisolated enum TranscodeSpeedCheck {
+    /// The first segment also pays for starting the conversion, so only the ones after it are timed.
+    static let timedSegments = 3
+    /// The whole check, start-up included.
+    static let limitSeconds = 20.0
+
+    struct Segment: Equatable {
+        let url: URL
+        let seconds: Double
+    }
+
+    /// The segments from `position` on, one more than is timed; empty near the end of the video or
+    /// when the text is no segment list.
+    static func segments(playlist: String, base: URL, from position: Double) -> [Segment] {
+        var result: [Segment] = []
+        var start = 0.0
+        var duration: Double?
+        for line in playlist.split(whereSeparator: \.isNewline) {
+            if line.hasPrefix("#EXTINF:") {
+                duration = Double(line.dropFirst(8).prefix { $0 != "," })
+            } else if !line.hasPrefix("#"), let seconds = duration {
+                duration = nil
+                start += seconds
+                guard start > position else { continue }
+                guard let url = URL(string: String(line), relativeTo: base)?.absoluteURL else { return [] }
+                result.append(Segment(url: url, seconds: seconds))
+                if result.count == timedSegments + 1 { return result }
+            }
+        }
+        return []
+    }
+
+    /// Whether `seconds` of video came at least as fast as they play.
+    static func keepsUp(videoSeconds: Double, took: Double) -> Bool {
+        videoSeconds > 0 && took >= 0 && took <= videoSeconds
+    }
+}
+
+// MARK: - Playback info (Apple TV)
+
+/// Values of the "Playback info" overlay. Unknown stays "–", never a guessed number.
+nonisolated enum PlaybackInfoText {
+    static let unknown = "–"
+
+    static func size(width: Int, height: Int) -> String {
+        width > 0 && height > 0 ? "\(width) × \(height)" : unknown
+    }
+
+    /// 60 → "60 fps", 59.94006 → "59.94 fps", 23.976 → "23.976 fps".
+    static func frameRate(_ fps: Double?) -> String {
+        guard let fps, fps.isFinite, fps > 0 else { return unknown }
+        let rounded = (fps * 1000).rounded() / 1000
+        return String(format: "%g fps", rounded)
+    }
+
+    static func count(_ value: Int?) -> String { value.map(String.init) ?? unknown }
+
+    /// A measured rate wobbles, so one decimal is all it is worth: 47.926 → "47.9 fps". 0 is what
+    /// AVPlayer says before it has shown frames, so it counts as unknown.
+    static func measuredRate(_ fps: Double?) -> String { oneDecimal(fps, unit: "fps") }
+
+    static func megabits(_ mbps: Double?) -> String { oneDecimal(mbps, unit: "Mbps") }
+
+    /// Unlike the rates, 0 is a real answer here: an empty buffer.
+    static func seconds(_ value: Double?) -> String {
+        guard let value, value.isFinite, value >= 0 else { return unknown }
+        return String(format: "%.1f s", value)
+    }
+
+    /// 1/60 s between two refreshes → "60 Hz", 1/59.94 s → "59.94 Hz".
+    static func refreshRate(interval: Double?) -> String {
+        guard let interval, interval.isFinite, interval > 0 else { return unknown }
+        return String(format: "%g Hz", (100 / interval).rounded() / 100)
+    }
+
+    private static func oneDecimal(_ value: Double?, unit: String) -> String {
+        guard let value, value.isFinite, value > 0 else { return unknown }
+        return String(format: "%.1f ", value) + unit
+    }
+}
+
 // MARK: - Seeks while a load is running
 
 /// A seek that comes in before the engine can take it: a marker tapped while the scene is still
@@ -724,5 +863,51 @@ nonisolated struct PendingStartSeek: Equatable, Sendable {
         if isSequentialTranscode { return .reloadTranscode }
         if isLoading { return .holdForLoad }
         return .engineSeek
+    }
+}
+
+// MARK: - Resolution label
+
+/// Short quality label of a file ("8K", "4K", "1080p"). Same steps as Stash (its web UI and its
+/// resolution filter): the shorter side counts, so a portrait video gets the label of its
+/// landscape twin.
+nonisolated enum VideoResolutionLabel {
+    static func text(width: Int?, height: Int?) -> String? {
+        guard let height, height > 0 else { return nil }
+        let side = width.flatMap { $0 > 0 ? min($0, height) : nil } ?? height
+        switch side {
+        case 6144...: return "8K+"
+        case 3840...: return "8K"
+        case 3584...: return "7K"
+        case 3000...: return "6K"
+        case 2560...: return "5K"
+        case 1920...: return "4K"
+        case 1440...: return "1440p"
+        case 1080...: return "1080p"
+        case 720...: return "720p"
+        default: return "\(side)p"
+        }
+    }
+}
+
+// MARK: - Feeds: swipe to scrub
+
+/// Swiping sideways on a feed video scrubs it. The feed itself pages up and down, so in doubt a
+/// slanted swipe belongs to the pager.
+nonisolated enum FeedSwipeScrub {
+    /// Most a swipe across the whole width moves, in seconds. The time bar covers long distances.
+    static let longestSpan: Double = 150
+
+    static func isSideways(x: Double, y: Double) -> Bool {
+        abs(x) > abs(y) * 2
+    }
+
+    /// Where a swipe of `distance` points lands. Shorter videos take the whole width end to end.
+    /// Stops just short of the end, so overshooting does not loop the video or move on.
+    static func target(start: Double, distance: Double, width: Double, duration: Double) -> Double {
+        guard width > 0, duration > 0, duration.isFinite else { return max(0, start) }
+        let last = duration - min(0.5, duration * 0.05)
+        let moved = distance / width * min(duration, longestSpan)
+        return min(max(0, start + moved), last)
     }
 }

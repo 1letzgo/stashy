@@ -179,7 +179,7 @@ class ServerPath(val raw: String) {
 }
 
 /**
- * iOS `ServerTaskScope`: what Scan and Generate run on. A chosen scope never turns into the whole
+ * iOS `ServerTaskScope`: what a task runs on. A chosen scope never turns into the whole
  * library: Stash reads empty `paths` / `sceneIDs` as "everything", and Generate drops folders
  * outside the library and then runs on everything too. So [addTo] checks first and throws
  * instead of sending.
@@ -191,6 +191,8 @@ sealed interface ServerTaskScope {
     data class OneScene(val id: String, val title: String) : ServerTaskScope
     /** One scene for Scan, which goes by the paths of its files. */
     data class Files(val files: List<String>) : ServerTaskScope
+    /** One performer, Auto Tag only (the performer page). */
+    data class OnePerformer(val id: String) : ServerTaskScope
 
     sealed class Failure : Exception() {
         class EmptySelection : Failure()
@@ -234,6 +236,12 @@ sealed interface ServerTaskScope {
             if (kind != ServerTaskKind.Scan) throw Failure.Unsupported()
             if (files.isEmpty()) throw Failure.SceneHasNoFile()
             base + ("paths" to checked(files, libraryFolders))
+        }
+        is OnePerformer -> {
+            // Stash reads "*" as every performer and an empty list as the whole library, so only a
+            // real id goes out, and nothing of [base] with it.
+            if (kind != ServerTaskKind.AutoTag || id.isEmpty() || id.any { it !in '0'..'9' }) throw Failure.Unsupported()
+            mapOf("performers" to listOf(id))
         }
     }
 
@@ -284,6 +292,12 @@ object ServerFolders {
     suspend fun filePaths(sceneId: String): List<String> =
         GraphQL.named("findSceneFilePaths", vars("id" to sceneId))["findScene"].obj?.get("files").arr.orEmpty()
             .mapNotNull { it.obj?.get("path").stringOrNull }.filter { it.isNotEmpty() }
+
+    /** "Ignore auto tag" of a performer, as the server has it now; null when the performer is gone. */
+    suspend fun ignoresAutoTag(performerId: String): Boolean? {
+        val performer = GraphQL.named("findPerformerIgnoreAutoTag", vars("id" to performerId))["findPerformer"].obj ?: return null
+        return (performer["ignore_auto_tag"] as? JsonPrimitive)?.booleanOrNull ?: throw unreadable()
+    }
 
     /** The server's own text when it sent one. */
     fun message(e: Exception): String =

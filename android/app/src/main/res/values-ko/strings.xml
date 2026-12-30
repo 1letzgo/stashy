@@ -568,6 +568,7 @@
   <string name="conditions">조건</string>
   <string name="confirm_add_arg">#%1$s을(를) 추가하겠습니까?</string>
   <string name="confirm_auto_tag_whole_library">전체 라이브러리를 자동 태깅하겠습니까?</string>
+  <string name="confirm_auto_tag_performer_arg">%1$s 자동 태깅을 실행하겠습니까?</string>
   <string name="confirm_change_language">언어를 변경하시겠습니까?</string>
   <string name="confirm_clean_generated_files">생성된 파일을 정리하겠습니까?</string>
   <string name="confirm_clean_library">라이브러리를 정리하겠습니까?</string>
@@ -2305,6 +2306,7 @@
   <string name="action_back_up">백업</string>
   <string name="hint_dry_run_queued">서버의 작업 대기열에 추가되었습니다. 제거될 항목이 서버 로그에 나열됩니다.</string>
   <string name="hint_auto_tag_confirm_arg">이름을 파일 경로와 대조하여 영상, 이미지 및 갤러리에 추가합니다. 짧은 이름은 잘못 일치할 수 있습니다.\n\n실행 대상:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">파일 경로에 이름이나 별칭이 포함된 영상, 이미지 및 갤러리에 이 배우를 추가합니다. 짧은 이름은 잘못 일치할 수 있습니다.</string>
   <string name="hint_task_identify_sources">stash-box 및 스크레이퍼 소스에서 영상 세부사항을 채웁니다.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">스크레이퍼</string>
@@ -2343,6 +2345,7 @@
   <string name="error_folders_outside_library_arg">서버의 라이브러리에 없어 아무 작업도 시작하지 않았습니다:\n%1$s</string>
   <string name="error_load_folders">폴더를 불러올 수 없음</string>
   <string name="error_no_folder_selected">선택한 항목이 없어 아무 작업도 시작하지 않았습니다.</string>
+  <string name="error_performer_ignores_auto_tag">서버에서 이 배우의 “자동 태깅 무시”가 켜져 있어 아무 작업도 시작하지 않았습니다.</string>
   <string name="error_scene_has_no_file">서버에 이 영상의 파일이 없어 아무 작업도 시작하지 않았습니다.</string>
   <string name="hint_generate_folders_needs_031">선택한 폴더에 대한 생성에는 Stash 0.31 이상이 필요합니다.</string>
   <string name="hint_scope_arg_folders">선택한 폴더 %1$s개에서만 실행</string>
@@ -2352,4 +2355,8 @@
   <string name="hint_scope_whole_library">전체 라이브러리에서 실행</string>
   <string name="hint_task_folders">폴더를 선택하지 않으면 전체 라이브러리에서 작업이 실행됩니다. 폴더에는 하위 폴더가 포함됩니다.</string>
   <string name="whole_library">전체 라이브러리</string>
+  <string name="dropped_frames">누락된 프레임</string>
+  <string name="shown_frame_rate">실제 표시 프레임 레이트</string>
+  <string name="buffer">버퍼</string>
+  <string name="playback_info">재생 정보</string>
 </resources>

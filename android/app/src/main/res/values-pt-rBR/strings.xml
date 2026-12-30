@@ -568,6 +568,7 @@
   <string name="conditions">Condições</string>
   <string name="confirm_add_arg">Adicionar #%1$s?</string>
   <string name="confirm_auto_tag_whole_library">Etiquetar automaticamente toda a biblioteca?</string>
+  <string name="confirm_auto_tag_performer_arg">Etiquetar automaticamente %1$s?</string>
   <string name="confirm_change_language">Alterar idioma?</string>
   <string name="confirm_clean_generated_files">Limpar arquivos gerados?</string>
   <string name="confirm_clean_library">Limpar a biblioteca?</string>
@@ -2305,6 +2306,7 @@
   <string name="action_back_up">Fazer backup</string>
   <string name="hint_dry_run_queued">Adicionado à fila de tarefas do servidor. O log do servidor listará o que seria removido.</string>
   <string name="hint_auto_tag_confirm_arg">Compara os nomes com os caminhos dos arquivos e os adiciona a cenas, imagens e galerias. Nomes curtos podem corresponder por engano.\n\nExecuta para:\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Adiciona este artista a cenas, imagens e galerias cujo caminho do arquivo contém o nome ou um alias. Nomes curtos podem corresponder por engano.</string>
   <string name="hint_task_identify_sources">Preenche os detalhes das cenas a partir de fontes stash-box e scrapers.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2343,6 +2345,7 @@
   <string name="error_folders_outside_library_arg">Não está na biblioteca do servidor, então nada foi iniciado:\n%1$s</string>
   <string name="error_load_folders">Não foi possível carregar as pastas</string>
   <string name="error_no_folder_selected">Nada está selecionado, então nada foi iniciado.</string>
+  <string name="error_performer_ignores_auto_tag">“Ignorar etiquetagem automática” está ativado para este artista no servidor, então nada foi iniciado.</string>
   <string name="error_scene_has_no_file">O servidor não tem nenhum arquivo para esta cena, então nada foi iniciado.</string>
   <string name="hint_generate_folders_needs_031">Gerar para pastas escolhidas requer o Stash 0.31 ou mais recente.</string>
   <string name="hint_scope_arg_folders">Executa somente nas %1$s pastas escolhidas</string>
@@ -2352,4 +2355,8 @@
   <string name="hint_scope_whole_library">Executa em toda a biblioteca</string>
   <string name="hint_task_folders">Sem uma pasta escolhida, a tarefa é executada em toda a biblioteca. Uma pasta inclui suas subpastas.</string>
   <string name="whole_library">Toda a biblioteca</string>
+  <string name="dropped_frames">Quadros perdidos</string>
+  <string name="shown_frame_rate">Taxa de quadros exibida</string>
+  <string name="buffer">Buffer</string>
+  <string name="playback_info">Informações da reprodução</string>
 </resources>

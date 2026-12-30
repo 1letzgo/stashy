@@ -20,7 +20,8 @@ import UIKit
 #else
 import AppKit
 #endif
-import AetherEngine
+// Diagnostics: `usesHardwareAV1OnTVOS`, see `AetherPlaybackBootstrap`.
+@_spi(Diagnostics) import AetherEngine
 
 /// Whether a playback surface may claim the shared audio session. `.playback` claims it through
 /// `AudioSessionCoordinator` only while it actually plays with sound; muted card previews ask
@@ -413,6 +414,12 @@ final class AetherSceneEngine: ObservableObject {
     /// Its deadline comes from `LoadHangWatchdogPolicy`: 25 s, 60 s for an original the head
     /// sniff found to be a regular MP4.
     private var loadHangWatchdog: Task<Void, Never>?
+    #if os(tvOS)
+    /// Watches an original for AV1 that plays its sound without a picture on the hardware decoder.
+    private var hardwareAV1Watch: Task<Void, Never>?
+    /// Watches an original above what the Apple TV decodes for a picture that falls behind.
+    private var decoderOverloadWatch: Task<Void, Never>?
+    #endif
     /// The task running the engine's `load` of the current rung. Cancelling it is AetherEngine's
     /// own way to end a load that is still in flight (Sodalite#173: the generation ends, a
     /// blocking open is aborted, the native host is kept), used before the watchdog moves on.
@@ -1076,6 +1083,13 @@ final class AetherSceneEngine: ObservableObject {
             applyRateState()
             applyVolumeState()
             armFirstFrameWatchdog(generation: generation, url: requestURL)
+            #if os(tvOS)
+            decoderOverloadWatch?.cancel()
+            if kind == .original {
+                watchHardwareAV1(generation: generation)
+                watchDecoderOverload(generation: generation)
+            }
+            #endif
             // The engine may have reported the failure while `load` was still running; its
             // trigger then met the gate of the switch that started this load (#22, N3).
             // `errorInfo` is cleared whenever the engine leaves its error state, so it is this
@@ -1243,6 +1257,148 @@ final class AetherSceneEngine: ObservableObject {
             }
         }
     }
+
+    #if os(tvOS)
+    /// The Apple TV 4K (4th generation) was reported to play hardware AV1 as sound over a black
+    /// picture, without any error (AE#1144). When that happens, AV1 goes back to the software
+    /// decoder until the next app start and the same source is loaded again where it began. This
+    /// comes well before the first-frame watchdog, which would ask the server to convert.
+    private func watchHardwareAV1(generation: Int) {
+        // First the switch: the reload below runs inside the old watch and must not cancel itself.
+        guard AetherEngine.usesHardwareAV1OnTVOS else { return }
+        hardwareAV1Watch?.cancel()
+        hardwareAV1Watch = Task { [weak self] in
+            var last: Double?
+            var played = 0.0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                guard !Task.isCancelled, let self,
+                      generation == self.loadGeneration, !self.hasFirstFrame, !self.isAwaitingHostLoad,
+                      HardwareAV1Policy.isHardwareAV1(decoder: self.engine.activeVideoDecoder)
+                else { return }
+                let now = self.currentTime
+                played = HardwareAV1Policy.played(played, from: last, to: now)
+                last = now
+                guard HardwareAV1Policy.givesUp(played: played) else { continue }
+                guard !self.fallbackSwitchGate.isInFlight, let url = self.activeSourceBaseURL else { return }
+
+                AppLog.error("Hardware AV1 plays without a picture, back to the software decoder")
+                AetherEngine.usesHardwareAV1OnTVOS = false
+                let start = max(0, now - played)
+                _ = await self.performLoad(url: url,
+                                           startAt: start > 0.25 ? start : nil,
+                                           // A preloaded item was loaded paused and plays by now.
+                                           autoplay: self.isPlaying,
+                                           kind: .original,
+                                           rung: self.fallbackRung,
+                                           preservesPresentedFrame: false)
+                return
+            }
+        }
+    }
+
+    /// 8K at 60 frames is more than Apple lists for any Apple TV: the picture then runs at about
+    /// half the frames, without an error the ladder could react to. After `secondsBehind` of that
+    /// the scene goes on as the server's 1080p, as if picked under "Stream Source", provided the
+    /// server converts fast enough. Picking the original there again keeps it.
+    private func watchDecoderOverload(generation: Int) {
+        guard canSwitchStream,
+              DecoderOverloadPolicy.mayLeaveOriginal(mode: PlaybackSourceMode.stored(),
+                                                     isPicked: streamOverride != nil),
+              DecoderOverloadPolicy.exceedsListed(width: Int(engine.sourceVideoWidth),
+                                                  height: Int(engine.sourceVideoHeight),
+                                                  fps: engine.sourceVideoFrameRate)
+        else { return }
+        decoderOverloadWatch = Task { [weak self] in
+            var behind = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard !Task.isCancelled, let self, generation == self.loadGeneration else { return }
+                // Paused, stalled, slowed down or sped up says nothing about the decoder.
+                guard self.hasFirstFrame, let player = self.engine.currentAVPlayer,
+                      player.timeControlStatus == .playing, player.rate == 1,
+                      let item = player.currentItem else {
+                    behind = 0
+                    continue
+                }
+                let shown = await Self.shownFrameRate(of: item)
+                guard !Task.isCancelled, generation == self.loadGeneration else { return }
+                let file = self.engine.sourceVideoFrameRate
+                let isBehind = DecoderOverloadPolicy.isBehind(
+                    shown: shown, file: file, buffer: self.engine.liveTelemetry?.forwardBufferSeconds)
+                behind = isBehind ? behind + 1 : 0
+                guard behind >= DecoderOverloadPolicy.secondsBehind else { continue }
+                let serverKeepsUp = await self.serverConverts1080pInTime(from: self.currentTime)
+                guard !Task.isCancelled, generation == self.loadGeneration else { return }
+                guard serverKeepsUp else {
+                    AppLog.error("The decoder is behind, but the server's 1080p is too slow: staying on the original")
+                    return
+                }
+                AppLog.error("The decoder shows \(shown ?? 0) of \(file ?? 0) fps, on to the server's 1080p")
+                self.switchStream(to: .p1080)
+                return
+            }
+        }
+    }
+
+    /// Loads a few 1080p segments while the original plays on. Asked once per load, one request
+    /// after the other: a server at its limit must not get more work from this.
+    private func serverConverts1080pInTime(from position: Double) async -> Bool {
+        guard let hls = fallbackSources.first(where: PlaybackSourcePlan.isHLS) else { return false }
+        let playlistURL = PlaybackSourcePlan.applying(quality: .p1080, to: hls)
+        let config = ServerConfigManager.shared.activeConfig
+        func load(_ url: URL) async throws -> Data {
+            let signed = signedURL(url) ?? url
+            var request = URLRequest(url: signed)
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            for (name, value) in config?.requestHeaders(for: signed) ?? [:] {
+                request.setValue(value, forHTTPHeaderField: name)
+            }
+            let (data, response) = try await StashNetworking.session.data(for: request)
+            guard ContainerSniffRequest.accepts(status: (response as? HTTPURLResponse)?.statusCode) else {
+                throw URLError(.badServerResponse)
+            }
+            return data
+        }
+        let check = Task { () -> Bool in
+            do {
+                let playlist = String(decoding: try await load(playlistURL), as: UTF8.self)
+                let segments = TranscodeSpeedCheck.segments(playlist: playlist, base: playlistURL, from: position)
+                guard let first = segments.first else { return false }
+                _ = try await load(first.url)
+                let started = ContinuousClock.now
+                for segment in segments.dropFirst() { _ = try await load(segment.url) }
+                let took = started.duration(to: .now) / .seconds(1)
+                return TranscodeSpeedCheck.keepsUp(
+                    videoSeconds: segments.dropFirst().reduce(0) { $0 + $1.seconds }, took: took)
+            } catch {
+                return false
+            }
+        }
+        let deadline = Task {
+            try? await Task.sleep(nanoseconds: UInt64(TranscodeSpeedCheck.limitSeconds * 1_000_000_000))
+            check.cancel()
+        }
+        defer { deadline.cancel() }
+        return await withTaskCancellationHandler { await check.value } onCancel: { check.cancel() }
+    }
+
+    private nonisolated static let frameRateQueue = DispatchQueue(label: "stashy.shown-frame-rate", qos: .utility)
+
+    /// The frames per second AVPlayer really shows, nil while it cannot say. The getter can wait
+    /// seconds for the system while an item comes up, so it never runs on the main thread. Reading
+    /// from any thread is documented since tvOS 16; the SDK has not marked the item Sendable.
+    nonisolated static func shownFrameRate(of item: AVPlayerItem) async -> Double? {
+        struct Box: @unchecked Sendable { let item: AVPlayerItem }
+        let box = Box(item: item)
+        return await withCheckedContinuation { continuation in
+            frameRateQueue.async {
+                let rate = box.item.tracks.lazy.map(\.currentVideoFrameRate).first { $0 > 0 }
+                continuation.resume(returning: rate.map(Double.init))
+            }
+        }
+    }
+    #endif
 
     private func cancelFirstFrameWatchdog() {
         firstFrameWatchdog?.cancel()
@@ -1833,6 +1989,13 @@ enum AetherPlaybackBootstrap {
         EngineTLS.serverTrustEvaluator = { space in
             StashTrustDelegate.acceptsSelfSigned(host: space.host)
         }
+
+        #if os(tvOS)
+        // The engine keeps AV1 on the processor on every Apple TV (AE#1144), probably too slow for
+        // very large videos. Use the decoder of the Apple TV 4K (4th generation); older models have
+        // none and stay on the processor. `watchHardwareAV1` turns it off again when no picture comes.
+        AetherEngine.usesHardwareAV1OnTVOS = true
+        #endif
 
         #if DEBUG
         // The engine mirrors only its `.info` lines to this handler.

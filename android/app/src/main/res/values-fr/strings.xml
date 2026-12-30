@@ -568,6 +568,7 @@
   <string name="conditions">Conditions</string>
   <string name="confirm_add_arg">Ajouter #%1$s ?</string>
   <string name="confirm_auto_tag_whole_library">Étiqueter automatiquement toute la bibliothèque ?</string>
+  <string name="confirm_auto_tag_performer_arg">Étiqueter automatiquement %1$s ?</string>
   <string name="confirm_change_language">Changer de langue ?</string>
   <string name="confirm_clean_generated_files">Nettoyer les fichiers générés ?</string>
   <string name="confirm_clean_library">Nettoyer la bibliothèque ?</string>
@@ -2305,6 +2306,7 @@
   <string name="action_back_up">Sauvegarder</string>
   <string name="hint_dry_run_queued">Ajouté à la file de tâches du serveur. Le journal du serveur indiquera ce qui serait supprimé.</string>
   <string name="hint_auto_tag_confirm_arg">Compare les noms aux chemins de fichiers et les ajoute aux scènes, images et galeries. Les noms courts peuvent correspondre par erreur.\n\nS\'exécute pour :\n%1$s</string>
+  <string name="hint_auto_tag_performer_confirm">Ajoute ce performeur aux scènes, images et galeries dont le chemin de fichier contient le nom ou un alias. Les noms courts peuvent correspondre par erreur.</string>
   <string name="hint_task_identify_sources">Complète les détails des scènes à partir de sources stash-box et de scrapers.</string>
   <string name="identify_source_stash_box">stash-box</string>
   <string name="identify_source_scraper">Scraper</string>
@@ -2343,6 +2345,7 @@
   <string name="error_folders_outside_library_arg">Absent de la bibliothèque du serveur, rien n\'a donc été lancé :\n%1$s</string>
   <string name="error_load_folders">Impossible de charger les dossiers</string>
   <string name="error_no_folder_selected">Rien n\'est sélectionné, rien n\'a donc été lancé.</string>
+  <string name="error_performer_ignores_auto_tag">« Ignorer l\'étiquetage automatique » est activé pour ce performeur sur le serveur, rien n\'a donc été lancé.</string>
   <string name="error_scene_has_no_file">Le serveur n\'a aucun fichier pour cette scène, rien n\'a donc été lancé.</string>
   <string name="hint_generate_folders_needs_031">La génération pour des dossiers choisis nécessite Stash 0.31 ou une version ultérieure.</string>
   <string name="hint_scope_arg_folders">S\'exécute uniquement sur les %1$s dossiers choisis</string>
@@ -2352,4 +2355,8 @@
   <string name="hint_scope_whole_library">S\'exécute sur toute la bibliothèque</string>
   <string name="hint_task_folders">Sans dossier choisi, la tâche s\'exécute sur toute la bibliothèque. Un dossier inclut ses sous-dossiers.</string>
   <string name="whole_library">Toute la bibliothèque</string>
+  <string name="dropped_frames">Images perdues</string>
+  <string name="shown_frame_rate">Images affichées</string>
+  <string name="buffer">Mémoire tampon</string>
+  <string name="playback_info">Infos de lecture</string>
 </resources>

@@ -1,0 +1,6 @@
+query FindPerformerIgnoreAutoTag($id: ID!) {
+  findPerformer(id: $id) {
+    id
+    ignore_auto_tag
+  }
+}

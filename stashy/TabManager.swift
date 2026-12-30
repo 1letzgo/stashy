@@ -646,7 +646,16 @@ class TabManager: ObservableObject {
     /// Share of the picture the fill may cut off before Autozoom leaves it letterboxed.
     static let autoZoomMaximumCrop: Double = 0.15
 
-    /// Settings › Playback › "Skip buttons". Off leaves the skip on the double tap alone.
+    /// Settings › Playback › "Play button in the center". On puts play/pause, the skips and the
+    /// marker jumps in the middle of the picture; off keeps them in the pill beside the time bar.
+    @Published var playerCenterControls: Bool = false {
+        didSet {
+            UserDefaults.standard.set(playerCenterControls, forKey: playerCenterControlsKey)
+        }
+    }
+
+    /// Settings › Playback › "Skip buttons", beside a centred play button only. Off leaves the
+    /// skip on the double tap alone.
     @Published var showsPlayerSkipButtons: Bool = true {
         didSet {
             UserDefaults.standard.set(showsPlayerSkipButtons, forKey: showsPlayerSkipButtonsKey)
@@ -891,6 +900,7 @@ class TabManager: ObservableObject {
     private let playerSkipSecondsKey = "playerSkipSeconds"
     private let feedsSkipSecondsKey = "feedsSkipSeconds"
     private let showsPlayerSkipButtonsKey = "showsPlayerSkipButtons"
+    private let playerCenterControlsKey = "playerCenterControls"
     private let hidesPlayerAirPlayButtonKey = "hidesPlayerAirPlayButton"
     private let playerAutoZoomKey = "playerAutoZoom"
     private let playerDolbyVisionEnabledKey = "player_dolby_vision_enabled"
@@ -963,6 +973,7 @@ class TabManager: ObservableObject {
         self.playerSkipSeconds = Self.playerSkipOptions.contains(storedSkip) ? storedSkip : 10
         self.feedsSkipSecondsStored = (UserDefaults.standard.object(forKey: feedsSkipSecondsKey) as? Double)
             .flatMap { Self.playerSkipOptions.contains($0) ? $0 : nil }
+        self.playerCenterControls = UserDefaults.standard.object(forKey: playerCenterControlsKey) as? Bool ?? false
         self.showsPlayerSkipButtons = UserDefaults.standard.object(forKey: showsPlayerSkipButtonsKey) as? Bool ?? true
         self.hidesPlayerAirPlayButton = UserDefaults.standard.bool(forKey: hidesPlayerAirPlayButtonKey)
         self.playerAutoZoom = UserDefaults.standard.object(forKey: playerAutoZoomKey) as? Bool ?? false

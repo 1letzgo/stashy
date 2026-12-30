@@ -177,6 +177,38 @@ final class ReelsScrubThumbnailProvider: ObservableObject {
     }
 }
 
+/// Shown on the video while a sideways swipe scrubs it: the time it lands on and the distance
+/// from where it began, plus the preview still when the time bar (which shows it) is hidden.
+struct SwipeScrubBadge: View {
+    @ObservedObject var state: ScrubberState
+    let start: Double
+    let showsPreview: Bool
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if showsPreview, let image = state.previewImage {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 180, maxHeight: 180)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .shadow(color: .black.opacity(0.55), radius: 6, x: 0, y: 2)
+            }
+            HStack(spacing: 8) {
+                Text(AetherTimeBar.formatTime(state.time))
+                    .font(.system(size: 20, weight: .bold).monospacedDigit())
+                Text((state.time < start ? "-" : "+") + AetherTimeBar.formatTime(abs(state.time - start)))
+                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    .opacity(0.75)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .stashyGlass(shape: Capsule())
+        }
+    }
+}
+
 /// Die Feeds-/Vollbild-Scrub-Leiste. Rendert dieselbe `AetherTimeBar` wie Scene Detail und
 /// übersetzt deren Scrub-Callbacks in den `ScrubberState`-Vertrag: `seeking` zuerst (die
 /// aktive Zeile entscheidet daran, ob sie ein Vorschau-Still dekodiert), dann `time` und

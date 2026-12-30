@@ -846,3 +846,190 @@ struct LadderWatchdogPolicyTests {
         #expect(!LadderWatchdogPolicy.failureGivesUp(isFileURL: true, rung: 1, rungCount: 2, hasFirstFrame: false))
     }
 }
+
+// MARK: - Hardware AV1 without a picture (Apple TV, AE#1144)
+
+@Suite("Hardware AV1 without a picture")
+struct HardwareAV1PolicyTests {
+    @Test func onlyTheHardwareAV1DecoderIsWatched() {
+        #expect(HardwareAV1Policy.isHardwareAV1(decoder: "VideoToolbox AV1 (HW)"))
+        #expect(!HardwareAV1Policy.isHardwareAV1(decoder: "dav1d AV1 (SW)"))
+        #expect(!HardwareAV1Policy.isHardwareAV1(decoder: "VideoToolbox HEVC (HW)"))
+        #expect(!HardwareAV1Policy.isHardwareAV1(decoder: nil))
+    }
+
+    @Test func playedSecondsAddUpUntilItGivesUp() {
+        var total = 0.0
+        var last: Double?
+        for step in 0...7 {
+            let now = 100 + Double(step) * 0.5
+            total = HardwareAV1Policy.played(total, from: last, to: now)
+            last = now
+        }
+        #expect(!HardwareAV1Policy.givesUp(played: total))
+        total = HardwareAV1Policy.played(total, from: last, to: 104)
+        #expect(HardwareAV1Policy.givesUp(played: total))
+    }
+
+    @Test func waitingAndSeekingDoNotCount() {
+        #expect(HardwareAV1Policy.played(1, from: 50, to: 50) == 1)
+        #expect(HardwareAV1Policy.played(1, from: 50, to: 90) == 1)
+        #expect(HardwareAV1Policy.played(1, from: 50, to: 10) == 1)
+    }
+}
+
+// MARK: - Playback info (Apple TV)
+
+@Suite("Decoder overload")
+struct DecoderOverloadPolicyTests {
+    @Test func onlyVideoAboveTheListedLimitIsWatched() {
+        #expect(DecoderOverloadPolicy.exceedsListed(width: 7680, height: 4320, fps: 60))
+        #expect(DecoderOverloadPolicy.exceedsListed(width: 7680, height: 4320, fps: 30))
+        #expect(!DecoderOverloadPolicy.exceedsListed(width: 3840, height: 2160, fps: 60))
+        #expect(!DecoderOverloadPolicy.exceedsListed(width: 3840, height: 2160, fps: 60.0001))
+        #expect(!DecoderOverloadPolicy.exceedsListed(width: 7680, height: 4320, fps: nil))
+        #expect(!DecoderOverloadPolicy.exceedsListed(width: 0, height: 0, fps: 60))
+    }
+
+    @Test func fallingBehindNeedsAFullBuffer() {
+        #expect(DecoderOverloadPolicy.isBehind(shown: 31, file: 60, buffer: 12))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 31, file: 60, buffer: 0.5))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 58.7, file: 60, buffer: 12))
+    }
+
+    @Test func unknownValuesKeepTheOriginal() {
+        #expect(!DecoderOverloadPolicy.isBehind(shown: nil, file: 60, buffer: 12))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 0, file: 60, buffer: 12))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 31, file: nil, buffer: 12))
+        #expect(!DecoderOverloadPolicy.isBehind(shown: 31, file: 60, buffer: nil))
+    }
+
+    @Test func thePicksOfTheUserStay() {
+        #expect(DecoderOverloadPolicy.mayLeaveOriginal(mode: .automatic, isPicked: false))
+        #expect(!DecoderOverloadPolicy.mayLeaveOriginal(mode: .automatic, isPicked: true))
+        #expect(!DecoderOverloadPolicy.mayLeaveOriginal(mode: .direct, isPicked: false))
+    }
+}
+
+@Suite("1080p speed check")
+struct TranscodeSpeedCheckTests {
+    private let base = URL(string: "https://stash.example/scene/6/stream.m3u8?resolution=FULL_HD")!
+    private func playlist(count: Int) -> String {
+        (0..<count).reduce("#EXTM3U\n#EXT-X-TARGETDURATION:2\n") {
+            $0 + "#EXTINF:2.000000,\n/scene/6/stream.m3u8/\($1).ts?resolution=FULL_HD\n"
+        } + "#EXT-X-ENDLIST\n"
+    }
+
+    @Test func startsAtThePlayingSegment() {
+        let found = TranscodeSpeedCheck.segments(playlist: playlist(count: 20), base: base, from: 11)
+        #expect(found.map(\.url.path) == (5...8).map { "/scene/6/stream.m3u8/\($0).ts" })
+        #expect(found.first?.url.absoluteString == "https://stash.example/scene/6/stream.m3u8/5.ts?resolution=FULL_HD")
+        #expect(found.allSatisfy { $0.seconds == 2 })
+    }
+
+    @Test func nothingToCheckKeepsTheOriginal() {
+        #expect(TranscodeSpeedCheck.segments(playlist: playlist(count: 20), base: base, from: 36).isEmpty)
+        #expect(TranscodeSpeedCheck.segments(playlist: "<html></html>", base: base, from: 0).isEmpty)
+        #expect(!TranscodeSpeedCheck.keepsUp(videoSeconds: 0, took: 0))
+    }
+
+    @Test func slowerThanTheVideoDoesNotCount() {
+        #expect(TranscodeSpeedCheck.keepsUp(videoSeconds: 6, took: 4))
+        #expect(!TranscodeSpeedCheck.keepsUp(videoSeconds: 6, took: 7))
+    }
+}
+
+@Suite("Playback info values")
+struct PlaybackInfoTextTests {
+    @Test func knownValues() {
+        #expect(PlaybackInfoText.size(width: 7680, height: 4320) == "7680 × 4320")
+        #expect(PlaybackInfoText.frameRate(60) == "60 fps")
+        #expect(PlaybackInfoText.frameRate(60000.0 / 1001) == "59.94 fps")
+        #expect(PlaybackInfoText.frameRate(24000.0 / 1001) == "23.976 fps")
+        #expect(PlaybackInfoText.count(0) == "0")
+    }
+
+    @Test func missingValuesAreNotGuessed() {
+        #expect(PlaybackInfoText.size(width: 0, height: 0) == "–")
+        #expect(PlaybackInfoText.frameRate(nil) == "–")
+        #expect(PlaybackInfoText.frameRate(0) == "–")
+        #expect(PlaybackInfoText.frameRate(.nan) == "–")
+        #expect(PlaybackInfoText.count(nil) == "–")
+    }
+
+    @Test func measuredValues() {
+        #expect(PlaybackInfoText.measuredRate(47.926) == "47.9 fps")
+        #expect(PlaybackInfoText.megabits(85.25) == "85.2 Mbps")
+        #expect(PlaybackInfoText.seconds(12.34) == "12.3 s")
+        #expect(PlaybackInfoText.refreshRate(interval: 1.0 / 60) == "60 Hz")
+        #expect(PlaybackInfoText.refreshRate(interval: 1001.0 / 60000) == "59.94 Hz")
+    }
+
+    /// A rate of 0 means "nothing measured yet", an empty buffer is a finding.
+    @Test func zeroIsUnknownOnlyForRates() {
+        #expect(PlaybackInfoText.measuredRate(0) == "–")
+        #expect(PlaybackInfoText.megabits(0) == "–")
+        #expect(PlaybackInfoText.refreshRate(interval: 0) == "–")
+        #expect(PlaybackInfoText.seconds(0) == "0.0 s")
+        #expect(PlaybackInfoText.seconds(nil) == "–")
+        #expect(PlaybackInfoText.measuredRate(.nan) == "–")
+    }
+}
+
+@Suite("Resolution label")
+struct VideoResolutionLabelTests {
+    @Test("Follows Stash's steps", arguments: [
+        (7680, 4320, "8K"), (8192, 6144, "8K+"), (7168, 3584, "7K"), (6144, 3160, "6K"), (5120, 2880, "5K"),
+        (3840, 2160, "4K"), (3840, 1920, "4K"), (2560, 1440, "1440p"), (1920, 1080, "1080p"),
+        (1920, 818, "720p"), (854, 480, "480p")
+    ])
+    func steps(width: Int, height: Int, label: String) {
+        #expect(VideoResolutionLabel.text(width: width, height: height) == label)
+    }
+
+    @Test("Portrait counts like landscape")
+    func portrait() {
+        #expect(VideoResolutionLabel.text(width: 1080, height: 1920) == "1080p")
+        #expect(VideoResolutionLabel.text(width: 4320, height: 7680) == "8K")
+    }
+
+    @Test("Missing sizes")
+    func missing() {
+        #expect(VideoResolutionLabel.text(width: nil, height: 4320) == "8K")
+        #expect(VideoResolutionLabel.text(width: 0, height: 2160) == "4K")
+        #expect(VideoResolutionLabel.text(width: 7680, height: nil) == nil)
+        #expect(VideoResolutionLabel.text(width: nil, height: 0) == nil)
+    }
+}
+
+@Suite("Feeds swipe to scrub")
+struct FeedSwipeScrubTests {
+    @Test("Only clearly sideways swipes scrub; slanted ones page")
+    func direction() {
+        #expect(FeedSwipeScrub.isSideways(x: 100, y: 10))
+        #expect(FeedSwipeScrub.isSideways(x: -100, y: 40))
+        #expect(!FeedSwipeScrub.isSideways(x: 100, y: 60))
+        #expect(!FeedSwipeScrub.isSideways(x: 10, y: -100))
+        #expect(!FeedSwipeScrub.isSideways(x: 0, y: 0))
+    }
+
+    @Test("A short video fits one width, a long one moves at most the longest span")
+    func span() {
+        #expect(FeedSwipeScrub.target(start: 0, distance: 200, width: 400, duration: 60) == 30)
+        #expect(FeedSwipeScrub.target(start: 600, distance: 400, width: 400, duration: 1800) == 750)
+        #expect(FeedSwipeScrub.target(start: 600, distance: -200, width: 400, duration: 1800) == 525)
+    }
+
+    @Test("Stays inside the video and short of its end")
+    func bounds() {
+        #expect(FeedSwipeScrub.target(start: 5, distance: -400, width: 400, duration: 60) == 0)
+        #expect(FeedSwipeScrub.target(start: 50, distance: 400, width: 400, duration: 60) == 59.5)
+        #expect(FeedSwipeScrub.target(start: 1, distance: 400, width: 400, duration: 2) == 1.9)
+    }
+
+    @Test("Unknown width or length keeps the position")
+    func unknown() {
+        #expect(FeedSwipeScrub.target(start: 5, distance: 100, width: 0, duration: 60) == 5)
+        #expect(FeedSwipeScrub.target(start: 5, distance: 100, width: 400, duration: 0) == 5)
+    }
+}

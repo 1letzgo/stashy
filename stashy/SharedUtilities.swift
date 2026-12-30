@@ -2043,6 +2043,15 @@ final class AnimatedImageLayerView: AnimatedImagePlatformView {
 
 
 
+/// A one-finger drag to the side on a `ZoomableScrollView` at 1x. `onMoved` gets the distance
+/// since the drag was recognised, in points; `onEnded` also comes when the system cancels it.
+struct SidewaysDrag {
+    var canBegin: () -> Bool
+    var onBegan: () -> Void
+    var onMoved: (CGFloat) -> Void
+    var onEnded: () -> Void
+}
+
 #if os(macOS)
 /// macOS variant of `ZoomableScrollView`: trackpad pinch zooms, drag pans while zoomed,
 /// click toggles chrome, double click zooms / hands off to `onDoubleTap`.
@@ -2054,6 +2063,7 @@ struct ZoomableScrollView<Content: View>: View {
     private var onLongPressAt: ((Bool, CGPoint) -> Void)?
     private var onDoubleTap: ((CGPoint) -> Bool)?
     private var onContentTap: ((CGPoint, CGSize, CGFloat) -> Bool)?
+    private var sidewaysDrag: SidewaysDrag?
     @Binding var isZoomed: Bool
 
     /// Last pointer position (global): a long press reports no location of its own.
@@ -2066,14 +2076,18 @@ struct ZoomableScrollView<Content: View>: View {
     @State private var baseScale: CGFloat = 1
     @State private var offset: CGSize = .zero
     @State private var baseOffset: CGSize = .zero
+    /// The running drag at 1x: undecided (nil), sideways (true) or something else (false).
+    @State private var dragIsSideways: Bool?
+    @State private var sidewaysOrigin: CGFloat = 0
 
-    init(isZoomed: Binding<Bool> = .constant(false), onTap: ((CGPoint) -> Void)? = nil, onLongPress: ((Bool) -> Void)? = nil, onLongPressAt: ((Bool, CGPoint) -> Void)? = nil, onDoubleTap: ((CGPoint) -> Bool)? = nil, onContentTap: ((CGPoint, CGSize, CGFloat) -> Bool)? = nil, @ViewBuilder content: () -> Content) {
+    init(isZoomed: Binding<Bool> = .constant(false), onTap: ((CGPoint) -> Void)? = nil, onLongPress: ((Bool) -> Void)? = nil, onLongPressAt: ((Bool, CGPoint) -> Void)? = nil, onDoubleTap: ((CGPoint) -> Bool)? = nil, onContentTap: ((CGPoint, CGSize, CGFloat) -> Bool)? = nil, sidewaysDrag: SidewaysDrag? = nil, @ViewBuilder content: () -> Content) {
         self._isZoomed = isZoomed
         self.onTap = onTap
         self.onLongPress = onLongPress
         self.onLongPressAt = onLongPressAt
         self.onDoubleTap = onDoubleTap
         self.onContentTap = onContentTap
+        self.sidewaysDrag = sidewaysDrag
         self.content = content()
     }
 
@@ -2092,11 +2106,18 @@ struct ZoomableScrollView<Content: View>: View {
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 4)
                         .onChanged { value in
-                            guard scale > 1 else { return }
+                            guard scale > 1 else {
+                                sidewaysDragChanged(value.translation)
+                                return
+                            }
                             offset = CGSize(width: baseOffset.width + value.translation.width,
                                             height: baseOffset.height + value.translation.height)
                         }
-                        .onEnded { _ in baseOffset = offset }
+                        .onEnded { _ in
+                            baseOffset = offset
+                            if dragIsSideways == true { sidewaysDrag?.onEnded() }
+                            dragIsSideways = nil
+                        }
                 )
                 .onTapGesture(count: 2, coordinateSpace: .global) { location in
                     if scale <= 1, let onDoubleTap, onDoubleTap(location) { return }
@@ -2130,6 +2151,20 @@ struct ZoomableScrollView<Content: View>: View {
             // Parent clears `isZoomed` on page/mode change — reset like the iOS scroll view.
             if !zoomed, scale != 1 { setScale(1); baseScale = 1 }
         }
+    }
+
+    private func sidewaysDragChanged(_ translation: CGSize) {
+        guard let sidewaysDrag else { return }
+        if dragIsSideways == nil {
+            guard hypot(translation.width, translation.height) >= 10 else { return }
+            let sideways = FeedSwipeScrub.isSideways(x: translation.width, y: translation.height)
+                && sidewaysDrag.canBegin()
+            dragIsSideways = sideways
+            guard sideways else { return }
+            sidewaysOrigin = translation.width
+            sidewaysDrag.onBegan()
+        }
+        if dragIsSideways == true { sidewaysDrag.onMoved(translation.width - sidewaysOrigin) }
     }
 
     private func reportLocatedLongPress(_ pressing: Bool) {
@@ -2175,15 +2210,17 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
     /// the content's size and the tap's height in the visible area (0 top … 1 bottom);
     /// returning `true` claims the tap, so `onTap` is not called.
     private var onContentTap: ((CGPoint, CGSize, CGFloat) -> Bool)?
+    private var sidewaysDrag: SidewaysDrag?
     @Binding var isZoomed: Bool
     
-    init(isZoomed: Binding<Bool> = .constant(false), onTap: ((CGPoint) -> Void)? = nil, onLongPress: ((Bool) -> Void)? = nil, onLongPressAt: ((Bool, CGPoint) -> Void)? = nil, onDoubleTap: ((CGPoint) -> Bool)? = nil, onContentTap: ((CGPoint, CGSize, CGFloat) -> Bool)? = nil, @ViewBuilder content: () -> Content) {
+    init(isZoomed: Binding<Bool> = .constant(false), onTap: ((CGPoint) -> Void)? = nil, onLongPress: ((Bool) -> Void)? = nil, onLongPressAt: ((Bool, CGPoint) -> Void)? = nil, onDoubleTap: ((CGPoint) -> Bool)? = nil, onContentTap: ((CGPoint, CGSize, CGFloat) -> Bool)? = nil, sidewaysDrag: SidewaysDrag? = nil, @ViewBuilder content: () -> Content) {
         self._isZoomed = isZoomed
         self.onTap = onTap
         self.onLongPress = onLongPress
         self.onLongPressAt = onLongPressAt
         self.onDoubleTap = onDoubleTap
         self.onContentTap = onContentTap
+        self.sidewaysDrag = sidewaysDrag
         self.content = content()
     }
     
@@ -2227,6 +2264,15 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
         let longPress = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleLongPress(_:)))
         longPress.minimumPressDuration = 0.6
         scrollView.addGestureRecognizer(longPress)
+
+        // Sideways drag (Feeds: scrub the video). Only where the host asks for it.
+        if sidewaysDrag != nil {
+            let sideways = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleSidewaysPan(_:)))
+            sideways.maximumNumberOfTouches = 1
+            sideways.delegate = context.coordinator
+            scrollView.addGestureRecognizer(sideways)
+            context.coordinator.sidewaysPan = sideways
+        }
         
         return scrollView
     }
@@ -2238,6 +2284,7 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
         context.coordinator.onLongPressAt = onLongPressAt
         context.coordinator.onDoubleTap = onDoubleTap
         context.coordinator.onContentTap = onContentTap
+        context.coordinator.sidewaysDrag = sidewaysDrag
         context.coordinator.isZoomed = $isZoomed
         // Parent clears `isZoomed` on page/mode change — reset scale so pan pass-through works again.
         if !isZoomed, uiView.zoomScale != uiView.minimumZoomScale {
@@ -2248,13 +2295,16 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         let coordinator = Coordinator(hostingController: UIHostingController(rootView: content), isZoomed: $isZoomed, onTap: onTap, onLongPress: onLongPress, onDoubleTap: onDoubleTap)
         coordinator.onLongPressAt = onLongPressAt
+        coordinator.sidewaysDrag = sidewaysDrag
         return coordinator
     }
     
-    class Coordinator: NSObject, UIScrollViewDelegate {
+    class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         var hostingController: UIHostingController<Content>
         var isZoomed: Binding<Bool>
         var onTap: ((CGPoint) -> Void)?
+        var sidewaysDrag: SidewaysDrag?
+        weak var sidewaysPan: UIPanGestureRecognizer?
         var onLongPress: ((Bool) -> Void)?
         var onLongPressAt: ((Bool, CGPoint) -> Void)?
         /// Where the running long press began (window coordinates), reported again on its end.
@@ -2318,6 +2368,40 @@ struct ZoomableScrollView<Content: View>: UIViewRepresentable {
             }
         }
         
+        @objc func handleSidewaysPan(_ gesture: UIPanGestureRecognizer) {
+            switch gesture.state {
+            case .began:
+                // Counted from here: the stretch it took to recognise the drag is no jump.
+                gesture.setTranslation(.zero, in: gesture.view)
+                sidewaysDrag?.onBegan()
+            case .changed:
+                sidewaysDrag?.onMoved(gesture.translation(in: gesture.view).x)
+            case .ended, .cancelled, .failed:
+                sidewaysDrag?.onEnded()
+            default:
+                break
+            }
+        }
+
+        /// Clearly sideways at 1x only; everything else stays with the pager and the zoom.
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard gestureRecognizer === sidewaysPan, let pan = sidewaysPan else { return true }
+            guard let sidewaysDrag, let scrollView = pan.view as? UIScrollView,
+                  scrollView.zoomScale <= scrollView.minimumZoomScale + 0.001 else { return false }
+            let velocity = pan.velocity(in: scrollView)
+            return FeedSwipeScrub.isSideways(x: velocity.x, y: velocity.y) && sidewaysDrag.canBegin()
+        }
+
+        /// The surrounding pager waits for the verdict above, which falls within the first few
+        /// points of movement. Without it both could claim a slanted swipe.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            guard gestureRecognizer === sidewaysPan, let own = gestureRecognizer.view,
+                  let outer = other.view as? UIScrollView, outer !== own,
+                  other === outer.panGestureRecognizer else { return false }
+            return own.isDescendant(of: outer)
+        }
+
         @objc func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
             guard let scrollView = gesture.view as? UIScrollView else { return }
             if scrollView.zoomScale <= scrollView.minimumZoomScale,

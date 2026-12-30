@@ -103,6 +103,7 @@ private enum TVSettingsEntry: Hashable {
 
 struct TVSettingsView: View {
     @ObservedObject private var appearanceManager = AppearanceManager.shared
+    @AppStorage(TVPlaybackInfoSettings.key) private var showsPlaybackInfo = false
     @ObservedObject private var tabManager = TabManager.shared
     @FocusState private var focusedEntry: TVSettingsEntry?
     /// Wird an die gepushten Unterseiten weitergereicht, damit `tvExitDismissable()`
@@ -253,6 +254,8 @@ struct TVSettingsView: View {
                 options: PlaybackStreamQuality.allCases.map { TVPickerOption($0, TabManager.playerStreamQualityLabel($0)) },
                 selection: $tabManager.playerStreamQuality
             )
+            Toggle(tr("playback_info"), isOn: $showsPlaybackInfo)
+                .tint(appearanceManager.tintColor)
         }
         .tvSettingsPage(tr("playback_source"), description: tr("hint_streaming_quality"))
     }
