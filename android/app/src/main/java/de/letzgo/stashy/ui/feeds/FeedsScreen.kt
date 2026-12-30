@@ -608,10 +608,13 @@ private fun FeedPager(
                     onAddPerformers = if (de.letzgo.stashy.ui.Appearance.isEditModeEnabled && activeItem.canAddPerformers) ({ onAddPerformers(activeItem) }) else null,
                     // Settings › Feeds › "Show Add Marker Button": whole scenes in Scenes only.
                     onAddMarker = if (FeedsConfig.showsAddMarkerButton && mode == ReelsModeType.Scenes && activeItem is FeedItem.SceneItem && activeItem.segment == null) ({
-                        val position = (pool.player(activeItem.id)?.currentPosition ?: 0L) / 1000.0
+                        val player = pool.player(activeItem.id)
+                        val position = (player?.currentPosition ?: 0L) / 1000.0
+                        // Like the scene page: the frame on screen is the marker's picture until Stash made one.
+                        val frame = if (pool.firstFrame[activeItem.id] == true) FeedSurfaces.captureFrame(player, pool.videoSizes[activeItem.id], 640) else null
                         resumesAfterMarkerSheet = model.isPlaying
                         model.isPlaying = false
-                        markerDraft = FeedsMarkerDraft(activeItem.scene, if (position.isFinite()) maxOf(0.0, position) else maxOf(0.0, time))
+                        markerDraft = FeedsMarkerDraft(activeItem.scene, if (position.isFinite()) maxOf(0.0, position) else maxOf(0.0, time), frame)
                     }) else null,
                 )
                 if (!activeItem.isAnimated) Box(Modifier.fillMaxWidth().chromePart(isUIVisible)) {
@@ -651,7 +654,7 @@ private fun FeedPager(
     // The scene page's sheet, opened by the overlay's "Add Marker" at the feed player's position.
     markerDraft?.let { draft ->
         de.letzgo.stashy.ui.scene.AddMarkerSheet(
-            draft.scene, draft.seconds, null,
+            draft.scene, draft.seconds, draft.frame,
             onDismiss = {
                 markerDraft = null
                 if (resumesAfterMarkerSheet) model.isPlaying = true
@@ -664,7 +667,7 @@ private fun FeedPager(
 }
 
 /** Feeds › Scenes "Add Marker": what the sheet is opened for. */
-private data class FeedsMarkerDraft(val scene: Scene, val seconds: Double)
+private data class FeedsMarkerDraft(val scene: Scene, val seconds: Double, val frame: android.graphics.Bitmap?)
 
 /**
  * iOS: `FeedsMarkerTimes` — markers created from Feeds, on top of the feed query's

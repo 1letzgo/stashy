@@ -629,6 +629,15 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     }
 
     companion object {
+        /** The picture in [view] at the video's own aspect ratio, scaled into [maxSize]²; null without one. */
+        fun captureFrame(view: TextureView, videoSize: Pair<Int, Int>?, maxSize: Int): Bitmap? {
+            if (!view.isAvailable) return null
+            val (w, h) = videoSize ?: (view.width to view.height)
+            if (w <= 0 || h <= 0) return null
+            val scale = min(1.0, maxSize.toDouble() / maxOf(w, h))
+            return runCatching { view.getBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1)) }.getOrNull()
+        }
+
         private const val FIRST_FRAME_WATCHDOG_MS = 20_000L
 
         /**

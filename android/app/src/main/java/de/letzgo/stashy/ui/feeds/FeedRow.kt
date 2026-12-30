@@ -332,7 +332,21 @@ private fun VideoSurface(player: ExoPlayer) {
     AndroidView(factory = { TextureView(it).also { tv -> view = tv } }, modifier = Modifier.fillMaxSize())
     DisposableEffect(player, view) {
         val v = view
-        if (v != null) player.setVideoTextureView(v)
-        onDispose { if (v != null) player.clearVideoTextureView(v) }
+        if (v != null) { player.setVideoTextureView(v); FeedSurfaces.bind(player, v) }
+        onDispose { if (v != null) { player.clearVideoTextureView(v); FeedSurfaces.unbind(player, v) } }
+    }
+}
+
+/** The surface each feed player draws into, for the still of a marker created from Feeds. Main thread only. */
+internal object FeedSurfaces {
+    private val views = java.util.WeakHashMap<ExoPlayer, java.lang.ref.WeakReference<TextureView>>()
+
+    fun bind(player: ExoPlayer, view: TextureView) { views[player] = java.lang.ref.WeakReference(view) }
+    fun unbind(player: ExoPlayer, view: TextureView) { if (views[player]?.get() === view) views.remove(player) }
+
+    /** The frame [player] shows right now, scaled into [maxSize]². */
+    fun captureFrame(player: ExoPlayer?, size: IntSize?, maxSize: Int): android.graphics.Bitmap? {
+        val view = views[player ?: return null]?.get() ?: return null
+        return de.letzgo.stashy.ui.player.StashPlayer.captureFrame(view, size?.let { it.width to it.height }, maxSize)
     }
 }

@@ -3,8 +3,6 @@ package de.letzgo.stashy.data
 import android.graphics.Bitmap
 import androidx.compose.runtime.mutableStateMapOf
 import coil3.SingletonImageLoader
-import coil3.asImage
-import coil3.memory.MemoryCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -129,24 +127,17 @@ object ImageRefresh {
 
     /**
      * iOS `seedMarkerThumbnailCache(marker:dataURL:)`: a new marker shows the captured [frame]
-     * until Stash generated its screenshot. Bumps the marker's stamp and stores the frame under
-     * the URL the cards will ask for.
+     * until Stash generated its screenshot ([markerScreenshotReady]). Until then Stash answers
+     * the screenshot URL with its "pending" picture, which [MarkerFrames] keeps off the cards.
      */
     fun markerCreated(marker: SceneMarker, frame: Bitmap?) {
+        if (frame != null) MarkerFrames.put(ServerConfigManager.activeConfig?.id, marker.id, frame)
         ImageBusters.bump(ImageBusters.Kind.Marker, marker.id)
-        if (frame == null) return
-        val url = marker.screenshotURL ?: return
-        val key = ImageCacheKeys.key(url, ServerConfigManager.activeConfig?.id) ?: return
-        val context = runCatching { Prefs.appContext }.getOrNull() ?: return
-        MainScope().launch {
-            runCatching {
-                SingletonImageLoader.get(context).memoryCache?.set(MemoryCache.Key(key), MemoryCache.Value(frame.asImage()))
-            }
-        }
     }
 
-    /** iOS `invalidateMarkerScreenshot` after the generate job: drop the seed, reload from Stash. */
+    /** iOS `invalidateMarkerScreenshot` once Stash has the still: drop the frame, reload from Stash. */
     fun markerScreenshotReady(marker: SceneMarker, sceneId: String?) {
+        MarkerFrames.remove(ServerConfigManager.activeConfig?.id, marker.id)
         val old = marker.screenshotURL
         ImageBusters.bump(ImageBusters.Kind.Marker, marker.id)
         invalidate(ImageBusters.Kind.Marker, marker.id, sceneId, listOf(old, Net.signed(marker.screenshot)))
@@ -154,9 +145,10 @@ object ImageRefresh {
 
     private fun invalidate(kind: ImageBusters.Kind, id: String, sceneId: String?, urls: List<String?>) {
         val context = runCatching { Prefs.appContext }.getOrNull() ?: return
-        val serverId = ServerConfigManager.activeConfig?.id
+        val config = ServerConfigManager.activeConfig
+        val serverId = config?.id
         val fragments = pathFragments(kind, id, sceneId)
-        val diskKeys = urls.filterNotNull().mapNotNull { ImageCacheKeys.key(it, serverId) }.distinct()
+        val diskKeys = urls.filterNotNull().mapNotNull { ImageCacheKeys.key(config?.canonicalAddressed(it) ?: it, serverId) }.distinct()
         MainScope().launch {
             runCatching {
                 val loader = SingletonImageLoader.get(context)

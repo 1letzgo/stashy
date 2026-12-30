@@ -56,10 +56,13 @@ class StashyApplication : Application(), SingletonImageLoader.Factory {
     }
 
     // Image cache like `ImageCacheManager` (iOS): memory + disk, authenticated via the shared OkHttp client.
+    @OptIn(coil3.annotation.ExperimentalCoilApi::class)
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components {
-                add(OkHttpNetworkFetcherFactory(callFactory = { Net.imageClient }))
+                add(OkHttpNetworkFetcherFactory(callFactory = { Net.imageClient }, cacheStrategy = { de.letzgo.stashy.data.MarkerFrames.cacheStrategy }))
+                // A marker just created shows its captured frame until Stash has the still.
+                add(de.letzgo.stashy.data.MarkerFrames.interceptor)
                 // Per-server keys without apikey (iOS ImageCacheManager).
                 add(de.letzgo.stashy.data.ImageCacheKeys.interceptor)
                 // One download per image at a time.
