@@ -11,7 +11,7 @@ import Speech
 /// downloaded into a temp file up to a byte budget and then decoded from that complete local file
 /// — `AVAssetReader` on a local file avoids the remote-reader failures that force the realtime
 /// audio tap (and its unavoidable 1-2s recognition lag).
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 final class SceneTranscodeAudioPrefetcher {
     enum Outcome {
         case completed

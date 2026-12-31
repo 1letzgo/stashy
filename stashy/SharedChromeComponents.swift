@@ -52,7 +52,7 @@ private struct StashyGlassModifier<S: Shape>: ViewModifier {
     private func glass<V: View>(_ view: V) -> some View {
         if reduceTransparency {
             view.background(shape.fill(tint ?? Color.secondaryAppBackground))
-        } else if #available(iOS 26.0, *) {
+        } else if #available(iOS 26.0, macOS 26.0, *) {
             view
                 .background(shape.fill((tint ?? .black).opacity(StashyGlass.dimOpacity)))
                 .glassEffect(tint.map { .regular.tint($0) } ?? .regular, in: shape)

@@ -1578,7 +1578,7 @@ private struct StashyCardRowHorizontalInsets: ViewModifier {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             content.listRowInsets(.horizontal, horizontalSizeClass == .regular ? 20 : 16)
         } else {
             content

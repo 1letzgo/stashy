@@ -1351,7 +1351,7 @@ private struct TabBarMinimizesOnScroll: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         #if os(iOS)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             content.tabBarMinimizeBehavior(enabled ? .onScrollDown : .never)
         } else {
             content
@@ -1463,7 +1463,7 @@ private struct MiniPlayerHost: ViewModifier {
 #if os(iOS)
 /// Feeds' time bar in the accessory slot: full above the tab bar, compact beside it once the tab
 /// bar has shrunk. The slot draws the glass, so the bar doesn't add its own.
-@available(iOS 26.1, *)
+@available(iOS 26.1, macOS 26.1, *)
 private struct FeedsTimeBarAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     @ObservedObject var accessory: FeedsScrubberAccessory
@@ -1484,7 +1484,7 @@ private struct FeedsTimeBarAccessory: View {
     }
 }
 
-@available(iOS 26.1, *)
+@available(iOS 26.1, macOS 26.1, *)
 private struct FeedsTimeBar: View {
     @ObservedObject var state: ScrubberState
     @ObservedObject var accessory: FeedsScrubberAccessory
@@ -1519,7 +1519,7 @@ private struct FeedsTimeBar: View {
 
 /// The bar in the accessory slot: full above the tab bar, compact (cover, title, play) once the
 /// tab bar has shrunk and the accessory sits inline beside it.
-@available(iOS 26.1, *)
+@available(iOS 26.1, macOS 26.1, *)
 private struct MiniPlayerAccessoryBar: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
@@ -1548,7 +1548,7 @@ private struct MiniPlayerAccessory: ViewModifier {
                 .frame(maxWidth: 560)
         }
         #else
-        if #available(iOS 26.1, *) {
+        if #available(iOS 26.1, macOS 26.1, *) {
             content
                 .tabViewBottomAccessory(isEnabled: (isEnabled && !floats) || showsFeedsTimeBar) {
                     if showsFeedsTimeBar {

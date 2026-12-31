@@ -574,7 +574,7 @@ final class ScenePlayerExtrasController: ObservableObject {
         }
         guard transcriptionController.isReadAlongAvailable else {
             if userInitiated {
-                ToastManager.shared.show(tr("hint_teleprompter_requires_ios_26_plus"), icon: "text.viewfinder", style: .error)
+                ToastManager.shared.show(SpeechTranscriberAvailability.requirementText("hint_teleprompter_requires_ios_26_plus"), icon: "text.viewfinder", style: .error)
             }
             return
         }

@@ -42,7 +42,7 @@ enum SceneLiveTranscriptionError: LocalizedError {
         case .missingSceneLanguage:
             return tr("action_set_scene_language_first_2")
         case .requiresNewerOS:
-            return tr("hint_teleprompter_requires_ios_26_or")
+            return SpeechTranscriberAvailability.requirementText("hint_teleprompter_requires_ios_26_or")
         }
     }
 }
@@ -183,7 +183,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         Task { isReadAlongAvailable = await SpeechTranscriberAvailability.isSupported() }
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private final class SpeechSessionBox {
         var analyzer: SpeechAnalyzer?
         var transcriber: SpeechTranscriber?
@@ -258,7 +258,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
             errorMessage = SceneLiveTranscriptionError.missingSceneLanguage.localizedDescription
             return
         }
-        guard #available(iOS 26.0, *) else {
+        guard #available(iOS 26.0, macOS 26.0, *) else {
             errorMessage = SceneLiveTranscriptionError.requiresNewerOS.localizedDescription
             isTeleprompterModeActive = false
             return
@@ -326,7 +326,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
     /// Important: this must NOT fall back to another language (e.g. `cs` → `de`). Czech is not
     /// in `SpeechTranscriber.supportedLocales`; a fallback would look like a broken download.
     func probeSpeechModel(for languageTag: String?) async -> SpeechModelProbe {
-        guard #available(iOS 26.0, *) else {
+        guard #available(iOS 26.0, macOS 26.0, *) else {
             return .unsupported(languageName: languageTag ?? "?")
         }
         let preferred = SpeechTranscriptionLocaleResolver.locale(fromMetadataLanguage: languageTag)
@@ -356,7 +356,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         enableTask = Task { [weak self] in
             guard let self else { return }
             do {
-                if #available(iOS 26.0, *), let locale = self.pendingSpeechModelLocale {
+                if #available(iOS 26.0, macOS 26.0, *), let locale = self.pendingSpeechModelLocale {
                     try await self.downloadSpeechModel(for: locale)
                 }
                 await self.runEnableSession()
@@ -810,13 +810,13 @@ final class SceneLiveTranscriptionController: ObservableObject {
     }
 
     private func startSession(generation: UInt) async throws {
-        guard #available(iOS 26.0, *) else {
+        guard #available(iOS 26.0, macOS 26.0, *) else {
             throw SceneLiveTranscriptionError.requiresNewerOS
         }
         try await startSessionIOS26(generation: generation)
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func startSessionIOS26(generation: UInt) async throws {
         guard sessionIsCurrent(generation) else { return }
         try await ensureSpeechRecognitionAuthorized()
@@ -993,7 +993,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         }
         // Captions only: a transcoded audio feed ahead of the playhead keeps the lines on their
         // own timestamps. Without it the realtime tap shows rewriting drafts, so lines jump.
-        if #available(iOS 26.0, *),
+        if #available(iOS 26.0, macOS 26.0, *),
            !transcodePrefetchFailed,
            let sceneID,
            SceneTranscodeAudioPrefetcher.isAvailable(sceneID: sceneID),
@@ -1126,7 +1126,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         StashVideoSyncManager.shared.engineTapHandler = nil
         StashVideoSyncManager.shared.releaseEngineAudioStreamIfUnused()
         #endif
-        if #available(iOS 26.0, *), let box = speechSession as? SpeechSessionBox {
+        if #available(iOS 26.0, macOS 26.0, *), let box = speechSession as? SpeechSessionBox {
             box.inputBuilder?.finish()
             box.inputBuilder = nil
             if let analyzer = box.analyzer {
@@ -1142,7 +1142,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
 
     // MARK: - Lookahead feed (low lag)
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func lookaheadFeedLoop(
         url: URL,
         localStart: Double,
@@ -1183,7 +1183,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         }
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private nonisolated func feedSingleTrack(
         url: URL,
         localStartSeconds: Double,
@@ -1320,7 +1320,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
 
     // MARK: - Dedicated transcode feed (low lag on originals AVAssetReader cannot read)
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func transcodePrefetchFeedLoop(
         sceneID: String,
         localStart: Double,
@@ -1376,7 +1376,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
     /// Realtime PCM from the engine's shared tap. The buffers carry their own source PTS, so cues are anchored on the real media timeline
     /// instead of on accumulated analyzer seconds — a seek or track switch just opens a new
     /// timeline segment rather than shifting every following timestamp.
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func engineTapFeedLoop(
         targetFormat: AVAudioFormat,
         input: AsyncStream<AnalyzerInput>.Continuation,
@@ -1457,7 +1457,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
 
     // MARK: - Results
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func consumeResults(from transcriber: SpeechTranscriber, generation: UInt) async {
         do {
             for try await result in transcriber.results {
@@ -1481,7 +1481,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         }
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func applyFinal(_ result: SpeechTranscriber.Result) {
         let newWords = words(from: result.text, volatile: false)
         guard !newWords.isEmpty else { return }
@@ -1497,7 +1497,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         }
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func applyVolatile(_ result: SpeechTranscriber.Result) {
         // Publish a full-hypothesis draft early so the sentence can appear at the first word
         // once the playhead reaches it (instead of waiting for the late final).
@@ -1506,7 +1506,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         publishWords()
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func words(from text: AttributedString, volatile: Bool) -> [SceneTranscriptWord] {
         var out: [SceneTranscriptWord] = []
         for run in text.runs {
@@ -1646,7 +1646,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
 
     /// Skill pattern: request assets for the exact module configuration the session will use.
     /// Never auto-download — missing models surface as an explicit user offer.
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func ensureSpeechModel(locale: Locale) async throws {
         let installLocale = await Self.canonicalSpeechLocale(for: locale)
         switch try await Self.probe(locale: installLocale) {
@@ -1675,7 +1675,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
 
     /// Apple docs: `downloadAndInstall()` returns after the *initial* attempt. Status can stay
     /// `.downloading` (queued) with `fractionCompleted == 0` — we must wait until `.installed`.
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func downloadSpeechModel(for locale: Locale) async throws {
         let installLocale = await Self.canonicalSpeechLocale(for: locale)
         let code = installLocale.language.languageCode?.identifier
@@ -1779,7 +1779,7 @@ final class SceneLiveTranscriptionController: ObservableObject {
         speechAssetStatusText = nil
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private static func probe(locale: Locale) async throws -> SpeechModelProbe {
         let code = locale.language.languageCode?.identifier ?? locale.identifier(.bcp47)
         let name = Locale.current.localizedString(forLanguageCode: code) ?? code
@@ -1816,13 +1816,13 @@ final class SceneLiveTranscriptionController: ObservableObject {
         }
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private static func canonicalSpeechLocale(for locale: Locale) async -> Locale {
         await SpeechTranscriptionLocaleResolver.supportedLocaleMatching(locale) ?? locale
     }
 
     /// Free reservation slots so `assetInstallationRequest` can auto-reserve the target locale.
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private static func makeReservationRoom(for locale: Locale, force: Bool = false) async {
         var reserved = await AssetInventory.reservedLocales
         if reserved.contains(where: {

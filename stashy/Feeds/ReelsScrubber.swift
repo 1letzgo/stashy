@@ -40,7 +40,7 @@ final class FeedsScrubberAccessory: ObservableObject {
     /// The slot exists from iOS 26.1; before that the bar stays inside Feeds.
     static var isAvailable: Bool {
         #if os(iOS)
-        if #available(iOS 26.1, *) { return true }
+        if #available(iOS 26.1, macOS 26.1, *) { return true }
         #endif
         return false
     }

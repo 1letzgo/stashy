@@ -6,8 +6,18 @@ import Speech
 // MARK: - Availability
 
 enum SpeechTranscriberAvailability {
+    /// "Teleprompter requires iOS 26 …": every translation names the system that way, and the
+    /// Mac needs macOS 26 for the same speech recognition.
+    static func requirementText(_ key: String) -> String {
+        #if os(macOS)
+        return tr(key).replacingOccurrences(of: "iOS 26", with: "macOS 26")
+        #else
+        return tr(key)
+        #endif
+    }
+
     static func isSupported() async -> Bool {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             guard SpeechTranscriber.isAvailable else { return false }
             return !(await SpeechTranscriber.supportedLocales).isEmpty
         }
@@ -20,7 +30,7 @@ enum SpeechTranscriberAvailability {
     static func sceneLanguagePickerOptions(
         locale: Locale = .current
     ) async -> [(id: String, label: String)] {
-        guard #available(iOS 26.0, *) else { return [] }
+        guard #available(iOS 26.0, macOS 26.0, *) else { return [] }
         guard SpeechTranscriber.isAvailable else { return [] }
         var grouped: [String: [Locale]] = [:]
         for supported in await SpeechTranscriber.supportedLocales {
@@ -137,13 +147,13 @@ enum SpeechTranscriptionLocaleResolver {
             case .localeNotSupported:
                 return tr("hint_speech_recognition_is_not_available")
             case .requiresNewerOS:
-                return tr("hint_teleprompter_requires_ios_26_or")
+                return SpeechTranscriberAvailability.requirementText("hint_teleprompter_requires_ios_26_or")
             }
         }
     }
 
     static func resolve(preferredLanguageTag: String?) async throws -> Resolution {
-        guard #available(iOS 26.0, *) else { throw ResolveError.requiresNewerOS }
+        guard #available(iOS 26.0, macOS 26.0, *) else { throw ResolveError.requiresNewerOS }
         let supported = await SpeechTranscriber.supportedLocales
         guard !supported.isEmpty else { throw ResolveError.localeNotSupported }
 
@@ -276,7 +286,7 @@ enum SpeechTranscriptionLocaleResolver {
     /// Exact / same-subtag match first. Apple's `equivalentTo` is not trusted across
     /// `yue` (Cantonese) vs `zh` (Mandarin).
     static func supportedLocaleMatching(_ requested: Locale) async -> Locale? {
-        guard #available(iOS 26.0, *) else { return nil }
+        guard #available(iOS 26.0, macOS 26.0, *) else { return nil }
         let supported = await SpeechTranscriber.supportedLocales
         if let exact = matchLocale(requested, in: supported) { return exact }
         if let apple = await SpeechTranscriber.supportedLocale(equivalentTo: requested),
