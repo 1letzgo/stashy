@@ -1671,6 +1671,7 @@ extension View {
             .listRowSeparator(.hidden)
             .listRowBackground(StashySettingsCardRowBackground())
             .stashyMacCardRowInsets()
+            .stashyCardRowHorizontalInsets()
     }
 
     func stashyGroupedSettingsRow() -> some View {

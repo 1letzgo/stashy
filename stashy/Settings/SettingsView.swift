@@ -409,6 +409,7 @@ struct SettingsView: View {
                             RoundedRectangle(cornerRadius: DesignTokens.CornerRadius.small)
                                 .fill(Color.green)
                         )
+                        .stashyCardRowHorizontalInsets()
                     stashyScrollingSectionFooter(stashyPlus.source.statusDetail)
                 }
             }
@@ -581,7 +582,6 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             stashyPlusRestoreButton
         }
-        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0))
         .stashySettingsCardRow()
     }
 
