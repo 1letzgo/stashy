@@ -21,6 +21,18 @@ struct SceneMarkerCreateData: Codable {
     let sceneMarkerCreate: SceneMarker?
 }
 
+struct SceneMarkerTimesResponse: Codable {
+    let data: SceneMarkerTimesData?
+}
+struct SceneMarkerTimesData: Codable {
+    let sceneMarkerUpdate: SceneMarkerTimesItem?
+}
+struct SceneMarkerTimesItem: Codable {
+    let id: String
+    let seconds: Double
+    let end_seconds: Double?
+}
+
 struct SceneUpdateResponse: Codable {
     let data: SceneUpdateData?
 }

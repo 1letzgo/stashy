@@ -55,6 +55,10 @@
 		372E2DB12F64C10000603361 /* OCountHeatmapLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DB02F64C10000603361 /* OCountHeatmapLoader.swift */; };
 		372E2DB42F64C11000603361 /* OCountHeatmapCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372E2DB32F64C11000603361 /* OCountHeatmapCard.swift */; };
 		37D092D62F8980B400DB7A08 /* MarkersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37D092D52F8980B400DB7A08 /* MarkersView.swift */; };
+		CD7A220B1A6C63205667E9F0 /* MarkerTrimRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7A220A1A6C63205667E9F0 /* MarkerTrimRange.swift */; };
+		CD7A220D1A6C63205667E9F0 /* MarkerTrimRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7A220A1A6C63205667E9F0 /* MarkerTrimRange.swift */; };
+		CD7A110B1A6C63205667E9F0 /* MarkerTrimEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7A110A1A6C63205667E9F0 /* MarkerTrimEditor.swift */; };
+		CD7A110D1A6C63205667E9F0 /* MarkerTrimEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7A110A1A6C63205667E9F0 /* MarkerTrimEditor.swift */; };
 		37D3E2E52F39384000AB8FAD /* ServerConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08FB779EFE84155DC02AAC07 /* ServerConfig.swift */; };
 		37D3E3262F39444C00AB8FAD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000022E8A9C0000000001 /* Assets.xcassets */; };
 		37D3E4922F3A305D00AB8FAD /* SceneHeatmapCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37D3E4912F3A305D00AB8FAD /* SceneHeatmapCard.swift */; };
@@ -651,6 +655,8 @@
 		372E2DB02F64C10000603361 /* OCountHeatmapLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCountHeatmapLoader.swift; sourceTree = "<group>"; };
 		372E2DB32F64C11000603361 /* OCountHeatmapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCountHeatmapCard.swift; sourceTree = "<group>"; };
 		37D092D52F8980B400DB7A08 /* MarkersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkersView.swift; sourceTree = "<group>"; };
+		CD7A220A1A6C63205667E9F0 /* MarkerTrimRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkerTrimRange.swift; sourceTree = "<group>"; };
+		CD7A110A1A6C63205667E9F0 /* MarkerTrimEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkerTrimEditor.swift; sourceTree = "<group>"; };
 		37D3E24E2F3932C400AB8FAD /* stashyTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = stashyTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		37D3E4912F3A305D00AB8FAD /* SceneHeatmapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneHeatmapCard.swift; sourceTree = "<group>"; };
 		5115C0020000000000000002 /* SimilarScenesFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimilarScenesFinder.swift; sourceTree = "<group>"; };
@@ -966,6 +972,8 @@
 				DFE5045D2E8A8C2000323FF1 /* SceneDetailView.swift */,
 				DFA1B2C52F3A6500004CA019 /* DirectorDetailView.swift */,
 				37D092D52F8980B400DB7A08 /* MarkersView.swift */,
+				CD7A220A1A6C63205667E9F0 /* MarkerTrimRange.swift */,
+				CD7A110A1A6C63205667E9F0 /* MarkerTrimEditor.swift */,
 				DFE5045D2E8A8C2000323FF0 /* ScenesView.swift */,
 				CA7A10D02F500000 /* ListCatalogFilterSortModels.swift */,
 				CA7A10D32F500002 /* ListCatalogFilterSortSheets.swift */,
@@ -1594,6 +1602,8 @@
 				FEED0BAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift in Sources */,
 				FEED0B744F88C964F5AD9F69 /* Funscript.swift in Sources */,
 				37D092D62F8980B400DB7A08 /* MarkersView.swift in Sources */,
+				CD7A220B1A6C63205667E9F0 /* MarkerTrimRange.swift in Sources */,
+				CD7A110B1A6C63205667E9F0 /* MarkerTrimEditor.swift in Sources */,
 				DF90B7662F1B72E5003ED852 /* UniversalSearchView.swift in Sources */,
 				DF22BB3A2F1832E8007C2090 /* PerformersView.swift in Sources */,
 				CA7A10D12F500001 /* ListCatalogFilterSortModels.swift in Sources */,
@@ -1959,6 +1969,8 @@
 				FEED0DAD2F9EDB84C04ECB13 /* LoveSpouseManager.swift in Sources */,
 				FEED0D744F88C964F5AD9F69 /* Funscript.swift in Sources */,
 				MAC00000000000000000003D /* MarkersView.swift in Sources */,
+				CD7A220D1A6C63205667E9F0 /* MarkerTrimRange.swift in Sources */,
+				CD7A110D1A6C63205667E9F0 /* MarkerTrimEditor.swift in Sources */,
 				MAC00000000000000000003E /* UniversalSearchView.swift in Sources */,
 				MAC00000000000000000003F /* PerformersView.swift in Sources */,
 				MAC000000000000000000040 /* ListCatalogFilterSortModels.swift in Sources */,

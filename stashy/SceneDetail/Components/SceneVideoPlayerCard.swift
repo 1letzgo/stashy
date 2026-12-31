@@ -26,6 +26,8 @@ struct SceneVideoPlayerCard: View {
     @Binding var isMuted: Bool
     /// Add-marker flow (the detail view owns the sheet); nil hides the button.
     var onAddMarker: (() -> Void)? = nil
+    /// "Edit Marker" in a marker's context menu (the detail view owns the sheet); nil hides it.
+    var onEditMarker: ((SceneMarker) -> Void)? = nil
     /// "Delete Marker" in a marker's context menu (the detail view owns the confirmation); nil hides it.
     var onDeleteMarker: ((SceneMarker) -> Void)? = nil
 
@@ -367,6 +369,9 @@ struct SceneVideoPlayerCard: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
+                            if let onEditMarker {
+                                MarkerEditMenuButton { onEditMarker(marker) }
+                            }
                             if let onDeleteMarker {
                                 MarkerDeleteMenuButton { onDeleteMarker(marker) }
                             }

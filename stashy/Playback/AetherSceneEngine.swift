@@ -135,6 +135,22 @@ final class AetherSceneEngine: ObservableObject {
     /// origin is sequential, so the demuxer cannot measure a duration of its own.
     var fallbackDeclaredDuration: Double?
 
+    /// Plays the original whatever Settings › Playback says about source and quality (the marker
+    /// cutting tool needs its frames); the ladder still catches a file that cannot be played.
+    /// Set before `load`.
+    var prefersOriginalSource: Bool = false
+
+    /// Seeks land on the exact frame on every route. Costs AV1 in software the decode from the
+    /// keyframe before the target, so only where the frame matters.
+    var seeksExactly: Bool = false
+
+    /// An exact seek shows the first frame that starts at or after the target (software route)
+    /// instead of the one that covers it (AVPlayer).
+    var showsFrameAfterTarget: Bool { engine.videoRoute == .software }
+
+    /// Frame rate the engine measured for the running source.
+    var sourceFrameRate: Double? { engine.sourceVideoFrameRate }
+
     /// Fires once per switch, with the rung the ladder moved to. Hosts use it for a toast.
     var onTranscodeFallback: ((SourceKind) -> Void)?
 
@@ -836,7 +852,7 @@ final class AetherSceneEngine: ObservableObject {
             streamOverride = nil
         }
         primarySourceURL = url
-        itemQuality = streamOverride?.quality ?? PlaybackStreamQuality.stored()
+        itemQuality = streamOverride?.quality ?? (prefersOriginalSource ? .original : PlaybackStreamQuality.stored())
         waitingLoadStart = startAt
         waitingLoadAutoplay = autoplay
         hostCustomizeOptions = customizeOptions
@@ -1456,7 +1472,7 @@ final class AetherSceneEngine: ObservableObject {
     /// HLS; a failed or inconclusive read keeps the original.
     private func startRung(forOriginal url: URL) async -> Int {
         guard !fallbackSources.isEmpty, !url.isFileURL else { return -1 }
-        let mode = streamOverride?.mode ?? PlaybackSourceMode.stored()
+        let mode = streamOverride?.mode ?? (prefersOriginalSource ? .automatic : PlaybackSourceMode.stored())
         var layout: MP4ContainerLayout?
         if PlaybackSourcePlan.needsContainerSniff(mode: mode, quality: itemQuality) {
             layout = await SourceContainerSniffer.layout(of: url)
@@ -1646,7 +1662,7 @@ final class AetherSceneEngine: ObservableObject {
             await reloadCurrentSource(startAt: target, autoplay: wantsPlay)
         case .engineSeek:
             currentTime = target
-            await engine.seek(to: target)
+            await engine.seek(to: target, exact: seeksExactly)
         }
     }
 

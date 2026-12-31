@@ -73,6 +73,7 @@ class StashDBViewModel: ObservableObject {
     private var imagePerformersUpdatedObserver: NSObjectProtocol?
     private var sceneTagsUpdatedObserver: NSObjectProtocol?
     private var markerTagsUpdatedObserver: NSObjectProtocol?
+    private var markerTimesUpdatedObserver: NSObjectProtocol?
     private var bulkTagsAppliedObserver: NSObjectProtocol?
     private var sceneOCounterUpdatedObserver: NSObjectProtocol?
     private var sceneUpdatedObserver: NSObjectProtocol?
@@ -203,6 +204,18 @@ class StashDBViewModel: ObservableObject {
             }
         }
 
+        markerTimesUpdatedObserver = NotificationCenter.default.addObserver(
+            forName: .sceneMarkerUpdated,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let change = SceneMarkerTimesChange(notification) else { return }
+            let viewModel = self
+            Task { @MainActor in
+                viewModel?.patchMarkerTimesInLists(change)
+            }
+        }
+
         imagePerformersUpdatedObserver = NotificationCenter.default.addObserver(
             forName: StashImage.performersUpdatedNotification,
             object: nil,
@@ -316,6 +329,9 @@ class StashDBViewModel: ObservableObject {
         }
         if let markerTagsUpdatedObserver {
             NotificationCenter.default.removeObserver(markerTagsUpdatedObserver)
+        }
+        if let markerTimesUpdatedObserver {
+            NotificationCenter.default.removeObserver(markerTimesUpdatedObserver)
         }
         if let bulkTagsAppliedObserver {
             NotificationCenter.default.removeObserver(bulkTagsAppliedObserver)

@@ -430,6 +430,12 @@ class GraphQLQueries {
         }
         """
 
+    static let sceneMarkerUpdateTimesMutation = """
+        mutation SceneMarkerUpdate($input: SceneMarkerUpdateInput!) {
+            sceneMarkerUpdate(input: $input) { id seconds end_seconds }
+        }
+        """
+
     static let sceneMarkerUpdateTagsMutation = """
         mutation SceneMarkerUpdate($input: SceneMarkerUpdateInput!) {
             sceneMarkerUpdate(input: $input) { id tags { id name } primary_tag { id name } }

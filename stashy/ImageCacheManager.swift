@@ -880,12 +880,15 @@ class ImageLoader: ObservableObject {
             ) { [weak self] note in
                 guard let self,
                       let markerId = note.userInfo?["markerId"] as? String else { return }
+                // Set when the marker got a new start: a picture of the old one goes too.
+                let replacing = note.userInfo?["replacing"] as? MarkerPictureOrigin
                 Task { @MainActor in
                     // Keeps the current picture until the still is there, and takes it from
                     // the cache when the app stored its own frame.
-                    guard self.showsMarkerPlaceholder, let parts = self.url?.path.split(separator: "/"),
+                    guard self.showsMarkerPlaceholder || replacing != nil,
+                          let parts = self.url?.path.split(separator: "/"),
                           parts.count >= 2, parts[parts.count - 2] == markerId else { return }
-                    self.loadImage()
+                    self.loadImage(bypassCache: replacing == .server)
                 }
             }
         ]

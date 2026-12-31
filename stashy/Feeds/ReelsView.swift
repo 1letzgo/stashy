@@ -378,6 +378,7 @@ struct ReelsViewBody: View {
             .sheet(isPresented: $showReelsSceneFilterSheet) {
                 reelsSceneStyleFilterSheet
             }
+            .onReceive(NotificationCenter.default.publisher(for: .sceneMarkerUpdated)) { _ in feedsMarkerRevision += 1 }
             .sheet(item: $feedsMarkerDraft, onDismiss: {
                 if resumesAfterMarkerSheet { currentItemIsPlaying = true }
                 resumesAfterMarkerSheet = false
@@ -388,11 +389,11 @@ struct ReelsViewBody: View {
                     sceneTitle: draft.scene.displayTitle ?? tr("unknown_title"),
                     sceneTagIds: Set((draft.scene.tags ?? []).map(\.id)),
                     seconds: draft.seconds,
-                    videoURL: draft.scene.aetherVideoURL,
+                    videoSource: MarkerVideoSource(scene: draft.scene),
                     aetherEngine: nil,
                     viewModel: viewModel
-                ) {
-                    FeedsMarkerTimes.add(draft.seconds, for: draft.scene.id)
+                ) { start in
+                    FeedsMarkerTimes.add(start, for: draft.scene.id)
                     feedsMarkerRevision += 1
                 }
             }

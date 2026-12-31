@@ -99,6 +99,8 @@ struct SceneDetailView: View {
     @State private var showingAddMarkerSheet = false
     /// The marker whose Delete was picked in the marker strip's context menu (confirmation open).
     @State private var markerToDelete: SceneMarker?
+    /// The marker whose Edit was picked there (its sheet is open).
+    @State private var markerToEdit: SceneMarker?
     /// Own flag for the fullscreen cover: a sheet must be presented from the cover's content,
     /// and sharing `showingAddMarkerSheet` would also fire the covered detail's sheet.
     @State private var showingFullscreenAddMarkerSheet = false
@@ -332,6 +334,7 @@ struct SceneDetailView: View {
                         capturedMarkerTime = aetherEngine?.currentTime ?? 0
                         showingAddMarkerSheet = true
                     },
+                    onEditMarker: { markerToEdit = $0 },
                     onDeleteMarker: { markerToDelete = $0 },
                     subtitleController: subtitleController,
                     transcriptionController: transcriptionController,
@@ -528,7 +531,7 @@ struct SceneDetailView: View {
                 capturedMarkerTime: capturedMarkerTime,
                 sceneId: activeScene.id,
                 sceneTagIds: Set((activeScene.tags ?? []).map(\.id)),
-                videoURL: activeScene.aetherVideoURL,
+                videoSource: MarkerVideoSource(scene: activeScene),
                 aetherEngine: aetherEngine,
                 viewModel: viewModel,
                 onRefresh: refreshSceneDetails,
@@ -537,6 +540,13 @@ struct SceneDetailView: View {
             .modifier(lifecycleModifier)
             .dismissOnAppLock { isFullscreen = false }
             .markerDeleteAlert($markerToDelete, viewModel: viewModel, sceneId: activeScene.id)
+            .markerEditSheet($markerToEdit, scene: activeScene, hostEngine: aetherEngine, viewModel: viewModel)
+            // New times of a marker of this scene, edited here or anywhere else.
+            .onReceive(NotificationCenter.default.publisher(for: .sceneMarkerUpdated)) { note in
+                guard let change = SceneMarkerTimesChange(note),
+                      let markers = activeScene.sceneMarkers.flatMap(change.applied(to:)) else { return }
+                activeScene = activeScene.withSceneMarkers(markers)
+            }
             // A marker of this scene deleted here or anywhere else: the strip and the time bar
             // drop it without a reload.
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SceneMarkerDeleted"))) { note in
@@ -675,10 +685,10 @@ struct SceneDetailView: View {
                 sceneTitle: activeScene.displayTitle ?? tr("unknown_title"),
                 sceneTagIds: Set((activeScene.tags ?? []).map(\.id)),
                 seconds: capturedMarkerTime,
-                videoURL: activeScene.aetherVideoURL,
+                videoSource: MarkerVideoSource(scene: activeScene),
                 aetherEngine: aetherEngine,
                 viewModel: viewModel
-            ) {
+            ) { _ in
                 showingFullscreenAddMarkerSheet = false
                 refreshSceneDetails()
             }
@@ -1644,13 +1654,14 @@ struct AddMarkerSheet: View {
     let sceneTitle: String
     let sceneTagIds: Set<String>
     let seconds: Double
-    /// Source of the marker still when there is no engine.
-    let videoURL: URL?
+    /// What Custom plays, and the source of the marker still when there is no engine.
+    let videoSource: MarkerVideoSource
     /// Captures the still at the marker start (same path as Scene Cover) from the file it
     /// already has open. nil in Feeds and before playback has started.
     let aetherEngine: AetherSceneEngine?
     @ObservedObject var viewModel: StashDBViewModel
-    var onComplete: () -> Void
+    /// Gets the start the marker was created with.
+    var onComplete: (Double) -> Void
     @Environment(\.stashyDismiss) var dismiss
     @ObservedObject var appearanceManager = AppearanceManager.shared
     
@@ -1664,6 +1675,9 @@ struct AddMarkerSheet: View {
     @State private var endTimeString: String = ""
     /// Quick pick for the end time, in seconds after the start. nil once the field is typed in.
     @State private var quickDuration: Int?
+    /// The cutting tool, while Custom is on. Not observed here: it changes with every frame, and
+    /// only the views showing times and picture have to follow.
+    @State private var trim: MarkerTrimModel?
     @FocusState private var isTagSearchFocused: Bool
     /// The sheet is too short for the time card, the search field and its results in one
     /// column (an iPhone in landscape, the iPhone Duo's outer display turned): about 390 pt
@@ -1674,7 +1688,7 @@ struct AddMarkerSheet: View {
     /// tap can't land on a row that moved.
     @State private var isCompactHeight = false
 
-    private static let compactHeightLimit: CGFloat = 500
+    static let compactHeightLimit: CGFloat = 500
 
     private func pickTag(_ tag: Tag) {
         // The tag is the marker's name, so a second tap simply renames it by picking another tag.
@@ -1736,14 +1750,32 @@ struct AddMarkerSheet: View {
 
                         // Results only: they start right below the top bar, so two or three rows
                         // stay above the keyboard.
-                        Form {
-                            Section {
-                                tagResults
+                        // With Custom on, the cutting tool takes this column until the search
+                        // field is tapped; it stays mounted, so the picture keeps its player.
+                        ZStack {
+                            if trim == nil || isTagSearchFocused {
+                                Form {
+                                    Section {
+                                        tagResults
+                                    }
+                                    .listRowBackground(Color.secondaryAppBackground)
+                                }
+                                .contentMargins(.top, 8, for: .scrollContent)
+                                .scrollDismissesKeyboard(.interactively)
                             }
-                            .listRowBackground(Color.secondaryAppBackground)
+                            if let trim {
+                                Form {
+                                    Section {
+                                        MarkerTrimStudio(model: trim, isCompact: true)
+                                    }
+                                    .listRowBackground(Color.secondaryAppBackground)
+                                }
+                                .contentMargins(.top, 8, for: .scrollContent)
+                                .opacity(isTagSearchFocused ? 0 : 1)
+                                .allowsHitTesting(!isTagSearchFocused)
+                                .accessibilityHidden(isTagSearchFocused)
+                            }
                         }
-                        .contentMargins(.top, 8, for: .scrollContent)
-                        .scrollDismissesKeyboard(.interactively)
                         .frame(maxWidth: .infinity)
                     }
                 } else {
@@ -1783,6 +1815,12 @@ struct AddMarkerSheet: View {
                 }
                 .ignoresSafeArea(.keyboard)
             }
+            // A handle dragged downwards must not close the sheet.
+            .interactiveDismissDisabled(trim != nil)
+            .onChange(of: isTagSearchFocused) { _, isFocused in
+                if isFocused { trim?.pause() }
+            }
+            .onDisappear { trim?.close() }
             .onAppear {
                 if startStill == nil { startStill = captureStartStill() }
                 isLoadingTags = true
@@ -1799,58 +1837,110 @@ struct AddMarkerSheet: View {
 
     private var markerDetailsSection: some View {
         Section(header: Text(tr("marker_details"))) {
-            HStack {
-                Text(tr("action_start_time"))
-                Spacer()
-                Text(formatTime(seconds))
-                    .foregroundColor(.secondary)
+            if let trim {
+                MarkerTrimTimeRow(model: trim, handle: .start)
+                MarkerTrimTimeRow(model: trim, handle: .end)
+            } else {
+                plainTimeRows
             }
 
-            HStack {
-                Text(tr("end_time_optional"))
-                Spacer()
-                // No keyboard toolbar here: the SwiftUI `.keyboard` toolbar inside a
-                // sheet over the fullscreen cover froze the app in landscape (layout
-                // loop). The numbers-and-punctuation keyboard has its own Return key.
-                TextField(tr("seconds_or_mm_ss"), text: $endTimeString)
-                    .multilineTextAlignment(.trailing)
-                    .keyboardType(.numbersAndPunctuation)
-                    .submitLabel(.done)
-                    .onChange(of: endTimeString) { _, newValue in
-                        // Typing replaces a quick pick; the pick itself writes the
-                        // same string, so only a different value clears it.
-                        if let quickDuration, newValue != quickEndString(quickDuration) {
-                            self.quickDuration = nil
-                        }
-                    }
-            }
-
-            // Quick picks: end the marker 30 / 60 / 90 s after its start.
-            HStack(spacing: 8) {
-                ForEach([30, 60, 90], id: \.self) { duration in
-                    let isSelected = quickDuration == duration
-                    Button {
-                        if isSelected {
-                            quickDuration = nil
-                            endTimeString = ""
-                        } else {
-                            quickDuration = duration
-                            endTimeString = quickEndString(duration)
-                        }
-                    } label: {
-                        Text("+\(duration)s")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(isSelected ? Color.onAppTint : .primary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background(isSelected ? appearanceManager.tintColor : Color.appBackground)
-                            .clipShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
+            // Quick picks: end the marker 30 / 60 / 90 s after its start. Custom opens the
+            // cutting tool for both.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    quickLengthButtons
+                    customLengthButton(keepsWidth: true)
                 }
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) { quickLengthButtons }
+                    customLengthButton(keepsWidth: false)
+                }
+            }
+
+            if let trim, !isCompactHeight {
+                MarkerTrimStudio(model: trim)
             }
         }
         .listRowBackground(Color.secondaryAppBackground)
+    }
+
+    private var quickLengthButtons: some View {
+        ForEach([30, 60, 90], id: \.self) { duration in
+            let isSelected = trim == nil && quickDuration == duration
+            lengthButton("+\(duration)s", isSelected: isSelected) {
+                closeTrim()
+                quickDuration = isSelected ? nil : duration
+                endTimeString = isSelected ? "" : quickEndString(duration)
+            }
+        }
+    }
+
+    private func customLengthButton(keepsWidth: Bool) -> some View {
+        lengthButton(tr("custom"), isSelected: trim != nil, keepsWidth: keepsWidth) {
+            if trim == nil { openTrim() } else { closeTrim() }
+        }
+    }
+
+    /// `keepsWidth`: a word takes the room it needs ("Benutzerdefiniert"), the numbers share the rest.
+    private func lengthButton(_ title: String, isSelected: Bool, keepsWidth: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundColor(isSelected ? Color.onAppTint : .primary)
+                .padding(.horizontal, keepsWidth ? 14 : 0)
+                .frame(minWidth: 44, maxWidth: keepsWidth ? nil : .infinity)
+                .padding(.vertical, 8)
+                .background(isSelected ? appearanceManager.tintColor : Color.appBackground)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .layoutPriority(keepsWidth ? 1 : 0)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// Custom: an end already chosen is taken over, else the tool presets one.
+    private func openTrim() {
+        isTagSearchFocused = false
+        trim = MarkerTrimModel(source: videoSource, start: seconds, end: parseTime(endTimeString), hostEngine: aetherEngine)
+        quickDuration = nil
+        endTimeString = ""
+    }
+
+    private func closeTrim() {
+        trim?.close()
+        trim = nil
+    }
+
+    /// Start and end without Custom: the start is fixed, the end is optional.
+    @ViewBuilder
+    private var plainTimeRows: some View {
+        HStack {
+            Text(tr("action_start_time"))
+            Spacer()
+            Text(formatTime(seconds))
+                .foregroundColor(.secondary)
+        }
+
+        HStack {
+            Text(tr("end_time_optional"))
+            Spacer()
+            // No keyboard toolbar here: the SwiftUI `.keyboard` toolbar inside a
+            // sheet over the fullscreen cover froze the app in landscape (layout
+            // loop). The numbers-and-punctuation keyboard has its own Return key.
+            TextField(tr("seconds_or_mm_ss"), text: $endTimeString)
+                .multilineTextAlignment(.trailing)
+                .keyboardType(.numbersAndPunctuation)
+                .submitLabel(.done)
+                .onChange(of: endTimeString) { _, newValue in
+                    // Typing replaces a quick pick; the pick itself writes the
+                    // same string, so only a different value clears it.
+                    if let quickDuration, newValue != quickEndString(quickDuration) {
+                        self.quickDuration = nil
+                    }
+                }
+        }
     }
 
     private var tagSearchField: some View {
@@ -1915,13 +2005,15 @@ struct AddMarkerSheet: View {
     
     private func createMarker() {
         isCreating = true
-        let endSeconds = parseTime(endTimeString)
-        let still = startStill ?? captureStartStill()
+        trim?.pause()
+        let startSeconds = trim?.range.start ?? seconds
+        let endSeconds = trim?.range.end ?? parseTime(endTimeString)
+        let still = trim?.startStill() ?? startStill ?? captureStartStill()
 
         viewModel.createSceneMarker(
             sceneId: sceneId,
             title: title,
-            seconds: seconds,
+            seconds: startSeconds,
             endSeconds: endSeconds,
             primaryTagId: primaryTagId
         ) { success, createdMarker in
@@ -1956,8 +2048,8 @@ struct AddMarkerSheet: View {
                 // which could leave the sheet standing when the environment dismiss
                 // came second.
                 self.dismiss()
-                self.onComplete()
-                self.generateServerFiles(for: createdMarker)
+                self.onComplete(startSeconds)
+                Self.generateServerFiles(for: createdMarker, sceneId: sceneId, viewModel: viewModel)
 
                 if frame == nil, let late = await still.task.value {
                     ImageCache.shared.storeMarkerStill(late, marker: createdMarker, sceneId: sceneId)
@@ -1970,7 +2062,7 @@ struct AddMarkerSheet: View {
     /// The frame at the marker's start: from the engine that has the file open, else (Feeds)
     /// read from the video itself.
     private func captureStartStill() -> MarkerStartStill {
-        let engine = aetherEngine, url = videoURL, start = max(0, seconds)
+        let engine = aetherEngine, url = videoSource.url, start = max(0, seconds)
         return MarkerStartStill {
             guard let url else { return nil }
             let image: UIImage?
@@ -1986,8 +2078,8 @@ struct AddMarkerSheet: View {
     /// Persist on the server: Stash has no marker image upload field (unlike scene
     /// `cover_image`), so generate the still at start time. Must scope by sceneIDs so Stash
     /// creates `generated/markers/<hash>/`.
-    private func generateServerFiles(for marker: SceneMarker) {
-        let viewModel = viewModel, sceneId = sceneId
+    static func generateServerFiles(for marker: SceneMarker, sceneId: String, viewModel: StashDBViewModel,
+                                    replacing: MarkerPictureOrigin? = nil) {
         viewModel.generateMarkerScreenshots(sceneId: sceneId) { started, jobId in
             // Video + animated preview for the new marker (Feeds, marker cards). Separate job:
             // it must not use the screenshot job's `overwrite`, which would re-render every
@@ -1999,7 +2091,7 @@ struct AddMarkerSheet: View {
                 return
             }
             guard let jobId, !jobId.isEmpty else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { Self.postScreenshotReady(marker) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { Self.postScreenshotReady(marker, replacing: replacing) }
                 return
             }
             viewModel.waitForJob(id: jobId, timeout: 120) { jobSuccess, message in
@@ -2007,17 +2099,20 @@ struct AddMarkerSheet: View {
                     AppLog.error("⚠️ Marker screenshot generate job failed: \(message)")
                     return
                 }
-                DispatchQueue.main.async { Self.postScreenshotReady(marker) }
+                DispatchQueue.main.async { Self.postScreenshotReady(marker, replacing: replacing) }
             }
         }
     }
 
-    /// Cards still showing the server's placeholder load the marker's picture again.
-    private static func postScreenshotReady(_ marker: SceneMarker) {
+    /// Cards still showing the server's placeholder load the marker's picture again. With
+    /// `replacing` (the marker got a new start) every card showing it does.
+    static func postScreenshotReady(_ marker: SceneMarker, replacing: MarkerPictureOrigin? = nil) {
+        var userInfo: [String: Any] = ["markerId": marker.id]
+        if let replacing { userInfo["replacing"] = replacing }
         NotificationCenter.default.post(
             name: NSNotification.Name("MarkerScreenshotReady"),
             object: nil,
-            userInfo: ["markerId": marker.id]
+            userInfo: userInfo
         )
     }
 
@@ -2066,7 +2161,7 @@ private struct SceneDetailAlertModifier: ViewModifier {
     let capturedMarkerTime: Double
     let sceneId:            String
     let sceneTagIds:        Set<String>
-    let videoURL:           URL?
+    let videoSource:        MarkerVideoSource
     let aetherEngine:       AetherSceneEngine?
     let viewModel:          StashDBViewModel
     let onRefresh:          () -> Void
@@ -2100,10 +2195,10 @@ private struct SceneDetailAlertModifier: ViewModifier {
                     sceneTitle: title,
                     sceneTagIds: sceneTagIds,
                     seconds: capturedMarkerTime,
-                    videoURL: videoURL,
+                    videoSource: videoSource,
                     aetherEngine: aetherEngine,
                     viewModel: viewModel
-                ) {
+                ) { _ in
                     onRefresh()
                 }
             }

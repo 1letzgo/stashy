@@ -27,6 +27,8 @@ private struct MarkersViewContent: View {
     @State private var showDeletePresetAlert = false
     /// The marker whose Delete was picked in a card's context menu (confirmation open).
     @State private var markerToDelete: SceneMarker?
+    /// The marker whose Edit was picked there (its sheet is open).
+    @State private var markerToEdit: SceneMarker?
     @State private var studioPickerOptions: [Studio] = []
     @State private var studioPickerLoading = false
     @State private var tagPickerOptions: [Tag] = []
@@ -725,7 +727,10 @@ private struct MarkersViewContent: View {
                             MarkerCardView(marker: marker)
                         }
                         .buttonStyle(.plain)
-                        .contextMenu { MarkerDeleteMenuButton { markerToDelete = marker } }
+                        .contextMenu {
+                            MarkerEditMenuButton { markerToEdit = marker }
+                            MarkerDeleteMenuButton { markerToDelete = marker }
+                        }
                     } else {
                         MarkerCardView(marker: marker)
                             .contextMenu { MarkerDeleteMenuButton { markerToDelete = marker } }
@@ -751,6 +756,7 @@ private struct MarkersViewContent: View {
         .collapsesCatalogChrome(enabled: !hideTitle)
         .refreshable { performSearch() }
         .markerDeleteAlert($markerToDelete, viewModel: viewModel)
+        .markerEditSheet($markerToEdit, viewModel: viewModel)
     }
 }
 

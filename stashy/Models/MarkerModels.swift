@@ -99,6 +99,40 @@ struct MarkerScene: Codable, Identifiable, Equatable {
 /// so a 4K original is never kept or decoded at full size. Full-screen viewers use URLs
 /// without it and keep the original.
 
+extension Notification.Name {
+    /// A marker got a new start or end; `object` is the `SceneMarkerTimesChange`.
+    static let sceneMarkerUpdated = Notification.Name("SceneMarkerUpdated")
+}
+
+nonisolated struct SceneMarkerTimesChange: Sendable {
+    let markerId: String
+    let seconds: Double
+    let endSeconds: Double?
+
+    /// The list with the new times, or nil when the marker is not in it.
+    @MainActor func applied(to markers: [SceneMarker]) -> [SceneMarker]? {
+        guard let index = markers.firstIndex(where: { $0.id == markerId }) else { return nil }
+        var updated = markers
+        updated[index] = markers[index].withTimes(seconds: seconds, endSeconds: endSeconds)
+        return updated
+    }
+}
+
+extension SceneMarkerTimesChange {
+    init?(_ note: Notification) {
+        guard let change = note.object as? SceneMarkerTimesChange else { return nil }
+        self = change
+    }
+}
+
+/// Where the new picture of a marker with a new start comes from.
+nonisolated enum MarkerPictureOrigin: Sendable {
+    /// The app stored its own frame.
+    case ownFrame
+    /// The server has generated it.
+    case server
+}
+
 struct SceneMarker: Codable, Identifiable, Equatable {
     let id: String
     let title: String?
@@ -125,6 +159,10 @@ struct SceneMarker: Codable, Identifiable, Equatable {
 
     func withTags(_ newTags: [Tag]) -> SceneMarker {
         SceneMarker(id: id, title: title, seconds: seconds, endSeconds: endSeconds, primaryTag: primaryTag, tags: newTags, screenshot: screenshot, preview: preview, stream: stream, playCount: playCount, scene: scene)
+    }
+
+    func withTimes(seconds newSeconds: Double, endSeconds newEnd: Double?) -> SceneMarker {
+        SceneMarker(id: id, title: title, seconds: newSeconds, endSeconds: newEnd, primaryTag: primaryTag, tags: tags, screenshot: screenshot, preview: preview, stream: stream, playCount: playCount, scene: scene)
     }
 
     func withPlayCount(_ newCount: Int?) -> SceneMarker {

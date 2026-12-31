@@ -105,6 +105,35 @@ extension StashDBViewModel {
         }
     }
 
+    /// Gives a marker a new start and end. On success `sceneMarkerUpdated` lets every list, the
+    /// scene page and the time bars follow; the completion gets the marker with its new times.
+    func updateSceneMarkerTimes(_ marker: SceneMarker, sceneId: String, seconds: Double, endSeconds: Double,
+                                completion: @escaping (SceneMarker?) -> Void) {
+        let input: [String: Any] = ["id": marker.id, "seconds": seconds, "end_seconds": endSeconds]
+        guard let bodyString = Self.requestBody(GraphQLQueries.sceneMarkerUpdateTimesMutation, ["input": input]) else {
+            completion(nil)
+            return
+        }
+        performGraphQLQuery(query: bodyString) { (response: SceneMarkerTimesResponse?) in
+            guard let saved = response?.data?.sceneMarkerUpdate else {
+                completion(nil)
+                return
+            }
+            DispatchQueue.main.async {
+                // Only for a scene Feeds has loaded: a lone entry would pass for all its markers.
+                if !FeedsMarkerTimes.seconds(for: sceneId).isEmpty {
+                    FeedsMarkerTimes.remove(marker.seconds, for: sceneId)
+                    FeedsMarkerTimes.add(saved.seconds, for: sceneId)
+                }
+                NotificationCenter.default.post(
+                    name: .sceneMarkerUpdated,
+                    object: SceneMarkerTimesChange(markerId: saved.id, seconds: saved.seconds, endSeconds: saved.end_seconds)
+                )
+                completion(marker.withTimes(seconds: saved.seconds, endSeconds: saved.end_seconds))
+            }
+        }
+    }
+
     func updateScenePerformers(sceneId: String, performerIds: [String], completion: @escaping (Bool) -> Void) {
         let mutation = GraphQLQueries.sceneUpdatePerformersMutation
         let variables: [String: Any] = ["input": ["id": sceneId, "performer_ids": performerIds]]

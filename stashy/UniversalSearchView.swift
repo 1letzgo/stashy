@@ -30,6 +30,7 @@ struct UniversalSearchView: View {
     @State private var groups: [StashGroup] = []
     @State private var markers: [SceneMarker] = []
     @State private var markerToDelete: SceneMarker?
+    @State private var markerToEdit: SceneMarker?
     
     // Per-category result limits
     private let scenesLimit = 20
@@ -77,6 +78,10 @@ struct UniversalSearchView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
           }
             .markerDeleteAlert($markerToDelete, viewModel: viewModel)
+            .markerEditSheet($markerToEdit, viewModel: viewModel)
+            .onReceive(NotificationCenter.default.publisher(for: .sceneMarkerUpdated)) { note in
+                if let updated = SceneMarkerTimesChange(note)?.applied(to: markers) { markers = updated }
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SceneMarkerDeleted"))) { note in
                 guard let id = note.userInfo?["markerId"] as? String else { return }
                 markers.removeAll { $0.id == id }
@@ -265,7 +270,10 @@ struct UniversalSearchView: View {
             }) { marker in
                 MarkerCardView(marker: marker)
                     .frame(width: landscapeCardWidth)
-                    .contextMenu { MarkerDeleteMenuButton { markerToDelete = marker } }
+                    .contextMenu {
+                        MarkerEditMenuButton { markerToEdit = marker }
+                        MarkerDeleteMenuButton { markerToDelete = marker }
+                    }
             }
         default:
             EmptyView()

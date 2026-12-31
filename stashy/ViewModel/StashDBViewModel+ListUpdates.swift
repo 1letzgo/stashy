@@ -223,6 +223,10 @@ extension StashDBViewModel {
         sceneMarkers[index] = marker.withTags(tags.filter { $0.id != primaryId })
     }
 
+    func patchMarkerTimesInLists(_ change: SceneMarkerTimesChange) {
+        if let updated = change.applied(to: sceneMarkers) { sceneMarkers = updated }
+    }
+
     /// Keeps image lists in sync after a tag change (AI Tags accept, tag editor, …)
     /// without refetching a whole feed.
     func patchImageTagsInLists(imageId: String, tags: [Tag]) {

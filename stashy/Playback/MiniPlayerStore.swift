@@ -1188,6 +1188,12 @@ private struct NowPlayingContent: View {
             loadDetailsIfNeeded()
             watchlist.checkAgainstServer()
         }
+        // A marker with new times moves on this time bar too.
+        .onReceive(NotificationCenter.default.publisher(for: .sceneMarkerUpdated)) { note in
+            guard let change = SceneMarkerTimesChange(note),
+                  let markers = displayedScene.sceneMarkers.flatMap(change.applied(to:)) else { return }
+            displayedScene = displayedScene.withSceneMarkers(markers)
+        }
         // A deleted marker leaves this time bar too.
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SceneMarkerDeleted"))) { note in
             guard let markerId = note.userInfo?["markerId"] as? String,
