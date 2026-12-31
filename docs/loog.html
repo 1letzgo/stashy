@@ -61,10 +61,23 @@
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
-        <li><a href="loog.html" aria-current="page"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
-        <li><a href="spoog.html"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
-        <li><a href="wooge.html"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
-        <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
+        <li class="nav-group">
+          <button type="button" aria-expanded="false" aria-controls="nav-travel">Travel</button>
+          <ul id="nav-travel">
+            <li><a href="loog.html" aria-current="page"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
+            <li><a href="spoog.html"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
+            <li><a href="wooge.html"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
+            <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
+          </ul>
+        </li>
+        <li class="nav-group">
+          <button type="button" aria-expanded="false" aria-controls="nav-games">Games</button>
+          <ul id="nav-games">
+            <li><a href="wattvice.html"><img src="icons/wattvice.png" alt="" width="26" height="26">wattvice</a></li>
+            <li><a href="claynite.html"><img src="icons/claynite.png" alt="" width="26" height="26">claynite</a></li>
+            <li><a href="k1te.html"><img src="icons/k1te.png" alt="" width="26" height="26">k1te</a></li>
+          </ul>
+        </li>
         <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
@@ -185,7 +198,7 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Small, native apps – no ads, no tracking.</p>
+        <p>Small apps and games – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
@@ -194,10 +207,23 @@
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Travel</h4>
+        <ul>
           <li><a href="loog.html">loog</a></li>
           <li><a href="spoog.html">spoog</a></li>
           <li><a href="wooge.html">wooge</a></li>
           <li><a href="stede.html">stede</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Games</h4>
+        <ul>
+          <li><a href="wattvice.html">wattvice</a></li>
+          <li><a href="claynite.html">claynite</a></li>
+          <li><a href="k1te.html">k1te</a></li>
         </ul>
       </div>
       <div>
@@ -226,8 +252,23 @@
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }
+      if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); openGroup(null); }
     });
+
+    // Travel and Games open as small menus on wide windows. In the narrow
+    // menu both lists are always visible and the buttons act as headings.
+    var groups = [].slice.call(document.querySelectorAll('.nav-group'));
+    function openGroup(which) {
+      groups.forEach(function (g) {
+        var on = g === which;
+        g.classList.toggle('open', on);
+        g.firstElementChild.setAttribute('aria-expanded', on);
+      });
+    }
+    groups.forEach(function (g) {
+      g.firstElementChild.addEventListener('click', function () { openGroup(g.classList.contains('open') ? null : g); });
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.nav-group')) openGroup(null); });
 
     var items = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {

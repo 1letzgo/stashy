@@ -155,6 +155,59 @@ a { color: inherit; }
 
 .nav .nav-cta a:hover { background: #2a4786; }
 
+/* Gruppen im Menü: Reise-Apps und Spiele */
+.nav-group > button {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.8rem;
+    min-height: 41px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--title);
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.nav-group > button::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.nav-group > button:hover, .nav-group.open > button { background: var(--hover); }
+.nav-group:has([aria-current="page"]) > button { background: var(--sky); color: var(--on-sky); }
+.nav-group ul { list-style: none; }
+
+@media (min-width: 1041px) {
+    .nav-group ul {
+        display: none;
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0;
+        min-width: 11rem;
+        padding: 0.5rem;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-hover);
+    }
+    .nav-group ul::before { content: ""; position: absolute; inset: -0.6rem 0 auto; height: 0.6rem; }
+    .nav-group.open ul { display: block; }
+    .nav-group li + li { margin-top: 0.15rem; }
+}
+
+@media (min-width: 1041px) and (hover: hover) {
+    .nav-group:hover ul { display: block; }
+}
+
 .menu-toggle {
     display: none;
     width: 44px;
@@ -186,7 +239,7 @@ a { color: inherit; }
 .menu-open .menu-toggle span::before { top: 0; transform: rotate(45deg); }
 .menu-open .menu-toggle span::after { top: 0; transform: rotate(-45deg); }
 
-@media (max-width: 1280px) {
+@media (max-width: 1040px) {
     .menu-toggle { display: block; }
 
     .nav {
@@ -210,6 +263,21 @@ a { color: inherit; }
     .nav a.nav-home { padding-left: 1rem; }
     .nav a img { width: 32px; height: 32px; border-radius: 8px; }
     .nav .nav-cta a { margin: 0.5rem 0 0; justify-content: center; padding: 0.8rem 1rem; }
+
+    /* Im schmalen Menü sind die Gruppen Überschriften, alles bleibt sichtbar */
+    .nav-group { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+    .nav-group > button, .nav-group:has([aria-current="page"]) > button {
+        min-height: 0;
+        padding: 0 1rem 0.35rem;
+        background: transparent;
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--sky-text);
+        pointer-events: none;
+    }
+    .nav-group > button::after { display: none; }
 }
 
 /* ---------- Streifen: die fünf Farben von Porridge ---------- */
@@ -304,7 +372,7 @@ h3 { font-size: 1.3rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.
 
 .footer-grid {
     display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr;
+    grid-template-columns: 1.6fr repeat(4, 1fr);
     gap: 2rem;
     padding: 3.5rem 0 2.5rem;
 }
@@ -486,6 +554,10 @@ h3 { font-size: 1.3rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.
     background: var(--bg-2);
 }
 .phone-shot figcaption { text-align: center; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 0.6rem; color: var(--title); }
+
+/* Spiele sind quer: breitere Bilder im selben Zuschnitt */
+.rail-wide { margin-top: 1.25rem; grid-auto-columns: clamp(260px, 34vw, 400px); }
+.rail-wide .phone-shot img { aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
 
 .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 
