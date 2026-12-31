@@ -36,6 +36,12 @@ object PlaybackFormat {
         return String.format(Locale.US, "%d:%02d:%02d", h, m, s)
     }
 
+    /** The marker editor's times: `0:01:05.120`, cut (not rounded) to the millisecond. */
+    fun exactTime(seconds: Double): String {
+        val ms = if (seconds.isFinite() && seconds > 0) Math.floor(seconds * 1000 + 1e-3).toLong() else 0L
+        return markerTime(ms / 1000.0) + String.format(Locale.US, ".%03d", ms % 1000)
+    }
+
     /** iOS: `AddMarkerSheet.parseTime` — plain seconds, `MM:SS` or `HH:MM:SS`; empty / zero → null. */
     fun parseTime(text: String): Double? {
         if (text.isEmpty()) return null

@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Vist billedhastighed</string>
   <string name="buffer">Buffer</string>
   <string name="playback_info">Afspilningsinfo</string>
+  <string name="action_edit_marker">Rediger markør</string>
+  <string name="action_start_here">Start her</string>
+  <string name="action_end_here">Slut her</string>
+  <string name="action_play_selection">Afspil markering</string>
+  <string name="previous_frame">Forrige billede</string>
+  <string name="next_frame">Næste billede</string>
+  <string name="end_time">Sluttid:</string>
+  <string name="marker_updated">Markør opdateret</string>
+  <string name="error_update_marker">Kunne ikke opdatere markør</string>
+  <string name="hint_marker_times_may_be_off">Serveren konverterer denne video. Start og slut kan afvige en smule.</string>
 </resources>

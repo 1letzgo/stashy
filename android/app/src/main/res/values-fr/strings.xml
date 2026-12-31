@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Images affichées</string>
   <string name="buffer">Mémoire tampon</string>
   <string name="playback_info">Infos de lecture</string>
+  <string name="action_edit_marker">Modifier le marqueur</string>
+  <string name="action_start_here">Début ici</string>
+  <string name="action_end_here">Fin ici</string>
+  <string name="action_play_selection">Lire la sélection</string>
+  <string name="previous_frame">Image précédente</string>
+  <string name="next_frame">Image suivante</string>
+  <string name="end_time">Heure de fin :</string>
+  <string name="marker_updated">Marqueur mis à jour</string>
+  <string name="error_update_marker">Impossible de mettre à jour le marqueur</string>
+  <string name="hint_marker_times_may_be_off">Le serveur convertit cette vidéo. Le début et la fin peuvent être légèrement décalés.</string>
 </resources>

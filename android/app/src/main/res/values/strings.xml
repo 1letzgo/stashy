@@ -2359,4 +2359,14 @@
     <string name="hint_scope_whole_library">Runs on the whole library</string>
     <string name="hint_task_folders">Without a chosen folder the task runs on the whole library. A folder includes its sub-folders.</string>
     <string name="whole_library">Whole library</string>
+    <string name="action_edit_marker">Edit Marker</string>
+    <string name="action_start_here">Start Here</string>
+    <string name="action_end_here">End Here</string>
+    <string name="action_play_selection">Play Selection</string>
+    <string name="previous_frame">Previous frame</string>
+    <string name="next_frame">Next frame</string>
+    <string name="end_time">End Time:</string>
+    <string name="marker_updated">Marker updated</string>
+    <string name="error_update_marker">Failed to update marker</string>
+    <string name="hint_marker_times_may_be_off">The server converts this video. Start and end may be slightly off.</string>
 </resources>

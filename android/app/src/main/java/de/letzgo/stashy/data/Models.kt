@@ -265,6 +265,11 @@ data class SceneMarker(
 ) {
     val displayTitle: String get() = title?.takeIf { it.isNotBlank() } ?: primaryTag?.name ?: tr(R.string.marker)
 
+    /** This marker with the edited fields of [updated]; the scene a list loaded with it stays. */
+    fun takingEdit(updated: SceneMarker): SceneMarker =
+        if (updated.id != id) this
+        else copy(title = updated.title, seconds = updated.seconds, endSeconds = updated.endSeconds, primaryTag = updated.primaryTag)
+
     /**
      * iOS: `SceneMarker.thumbnailURL` — the signed screenshot. Its URL never changes, so a new
      * marker's stamp ([ImageRefresh.markerCreated] / [ImageRefresh.markerScreenshotReady])

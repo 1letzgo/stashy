@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Taxa de quadros exibida</string>
   <string name="buffer">Buffer</string>
   <string name="playback_info">Informações da reprodução</string>
+  <string name="action_edit_marker">Editar marcador</string>
+  <string name="action_start_here">Início aqui</string>
+  <string name="action_end_here">Fim aqui</string>
+  <string name="action_play_selection">Reproduzir seleção</string>
+  <string name="previous_frame">Quadro anterior</string>
+  <string name="next_frame">Próximo quadro</string>
+  <string name="end_time">Fim:</string>
+  <string name="marker_updated">Marcador atualizado</string>
+  <string name="error_update_marker">Não foi possível atualizar o marcador</string>
+  <string name="hint_marker_times_may_be_off">O servidor converte este vídeo. O início e o fim podem ficar ligeiramente imprecisos.</string>
 </resources>

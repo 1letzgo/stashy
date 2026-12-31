@@ -661,7 +661,7 @@ private fun FeedPager(
                 resumesAfterMarkerSheet = false
             },
             // Runs after creation (and again once Stash generated the previews): idempotent.
-            onComplete = { FeedsMarkerTimes.add(draft.scene.id, draft.seconds) },
+            onComplete = { FeedsMarkerTimes.add(draft.scene.id, it.seconds) },
         )
     }
 }

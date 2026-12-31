@@ -191,6 +191,10 @@ class CatalogController<T>(
                     @Suppress("UNCHECKED_CAST")
                     (list as PagedList<SceneMarker>).patch { if (it.id == event.id) null else it }
                 }
+                if (event is LibraryEvent.SceneMarkerUpdated) {
+                    @Suppress("UNCHECKED_CAST")
+                    (list as PagedList<SceneMarker>).patch { it.takingEdit(event.marker) }
+                }
             }
         }
         // A studio moved in the hierarchy: it joins or leaves the top level ("Hide sub-studios")

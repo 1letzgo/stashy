@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Vist bildefrekvens</string>
   <string name="buffer">Buffer</string>
   <string name="playback_info">Avspillingsinfo</string>
+  <string name="action_edit_marker">Rediger markør</string>
+  <string name="action_start_here">Start her</string>
+  <string name="action_end_here">Slutt her</string>
+  <string name="action_play_selection">Spill av utvalg</string>
+  <string name="previous_frame">Forrige bilde</string>
+  <string name="next_frame">Neste bilde</string>
+  <string name="end_time">Sluttid:</string>
+  <string name="marker_updated">Markøren er oppdatert</string>
+  <string name="error_update_marker">Kunne ikke oppdatere markøren</string>
+  <string name="hint_marker_times_may_be_off">Serveren konverterer denne videoen. Start og slutt kan avvike litt.</string>
 </resources>

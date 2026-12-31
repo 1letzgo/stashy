@@ -220,6 +220,18 @@ object SceneEditing {
         GraphQL.data(SceneQueries.sceneMarkerUpdate, vars("input" to fields))
     }
 
+    /**
+     * "Edit Marker": saves the times, tag and title, and posts [LibraryEvent.SceneMarkerUpdated].
+     * A null [endSeconds] clears the end. Stash drops the marker's old still and preview itself
+     * when the times changed.
+     */
+    suspend fun editMarker(marker: SceneMarker, sceneId: String?, title: String, seconds: Double, endSeconds: Double?, tag: IdName): SceneMarker {
+        updateMarker(marker.id, title, seconds, endSeconds, tag.id)
+        val updated = marker.copy(title = title, seconds = seconds, endSeconds = endSeconds, primaryTag = tag)
+        LibraryEvents.post(LibraryEvent.SceneMarkerUpdated(updated, sceneId ?: marker.scene?.id, marker.seconds))
+        return updated
+    }
+
     /** iOS: `deleteSceneMarker` — only the marker goes, the scene stays. Posts [LibraryEvent.SceneMarkerDeleted]. */
     suspend fun deleteMarker(marker: SceneMarker, sceneId: String? = null) {
         val data = GraphQL.data(SceneQueries.sceneMarkerDestroy, vars("id" to marker.id))

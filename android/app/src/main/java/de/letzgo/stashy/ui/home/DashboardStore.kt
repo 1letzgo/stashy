@@ -144,7 +144,7 @@ object DashboardStore {
                 is LibraryEvent.StudioParentChanged -> null
                 is LibraryEvent.TagParentsChanged -> null
                 // Home rows show no markers.
-                is LibraryEvent.SceneMarkerDeleted -> null
+                is LibraryEvent.SceneMarkerDeleted, is LibraryEvent.SceneMarkerUpdated -> null
                 is LibraryEvent.GroupHierarchyChanged -> null
                 // Gallery cards show no scenes.
                 is LibraryEvent.GallerySceneLinksChanged -> null

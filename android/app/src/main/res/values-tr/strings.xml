@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Gösterilen kare hızı</string>
   <string name="buffer">Arabellek</string>
   <string name="playback_info">Oynatma bilgileri</string>
+  <string name="action_edit_marker">İşaretçiyi Düzenle</string>
+  <string name="action_start_here">Başlangıç Burası</string>
+  <string name="action_end_here">Bitiş Burası</string>
+  <string name="action_play_selection">Seçimi Oynat</string>
+  <string name="previous_frame">Önceki kare</string>
+  <string name="next_frame">Sonraki kare</string>
+  <string name="end_time">Bitiş Zamanı:</string>
+  <string name="marker_updated">İşaretçi güncellendi</string>
+  <string name="error_update_marker">İşaretçi güncellenemedi</string>
+  <string name="hint_marker_times_may_be_off">Sunucu bu videoyu dönüştürüyor. Başlangıç ve bitiş biraz kayabilir.</string>
 </resources>

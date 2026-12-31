@@ -146,6 +146,9 @@ private object SearchState {
                 if (event is de.letzgo.stashy.data.LibraryEvent.SceneMarkerDeleted && results.markers.any { it.id == event.id }) {
                     results = results.copy(markers = results.markers.filter { it.id != event.id })
                 }
+                if (event is de.letzgo.stashy.data.LibraryEvent.SceneMarkerUpdated && results.markers.any { it.id == event.marker.id }) {
+                    results = results.copy(markers = results.markers.map { it.takingEdit(event.marker) })
+                }
             }
         }
         scope.launch {
@@ -380,7 +383,7 @@ private fun PillTile(url: String?, w: Int, h: Int, pillIcon: ImageVector, title:
     }
 }
 
-/** iOS `searchMarkerCard` — 160×90 thumb with timestamp, title and primary tag below; long press offers "Delete Marker". */
+/** iOS `searchMarkerCard` — 160×90 thumb with timestamp, title and primary tag below; long press offers "Edit Marker" and "Delete Marker". */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun MarkerCard(marker: SceneMarker) {
@@ -388,8 +391,10 @@ private fun MarkerCard(marker: SceneMarker) {
     var menuOpen by androidx.compose.runtime.remember(marker.id) { mutableStateOf(false) }
     var confirmDelete by androidx.compose.runtime.remember(marker.id) { mutableStateOf(false) }
     de.letzgo.stashy.ui.components.MarkerDeleteConfirm(marker.takeIf { confirmDelete }) { confirmDelete = false }
+    var editing by androidx.compose.runtime.remember(marker.id) { mutableStateOf(false) }
+    de.letzgo.stashy.ui.components.MarkerEditSheet(marker.takeIf { editing }) { editing = false }
     Box {
-    de.letzgo.stashy.ui.components.MarkerDeleteMenu(menuOpen, onDismiss = { menuOpen = false }) { confirmDelete = true }
+    de.letzgo.stashy.ui.components.MarkerMenu(menuOpen, onDismiss = { menuOpen = false }, onEdit = { editing = true }) { confirmDelete = true }
     Column(
         Modifier.width(160.dp).combinedClickable(
             interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,

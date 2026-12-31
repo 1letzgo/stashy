@@ -56,6 +56,7 @@ import de.letzgo.stashy.data.Scene
 import de.letzgo.stashy.data.SceneEditing
 import de.letzgo.stashy.data.SceneGalleryStub
 import de.letzgo.stashy.data.SceneGroupEntry
+import de.letzgo.stashy.data.SceneMarker
 import de.letzgo.stashy.data.SceneTitleNormalizer
 import de.letzgo.stashy.data.Studio
 import de.letzgo.stashy.data.Tag
@@ -644,17 +645,26 @@ fun EditGalleryScenesSheet(galleryId: String, current: List<Scene>, onDismiss: (
  * iOS: `AddMarkerSheet` — start time, optional end time (seconds or MM:SS, quick picks
  * +30/+60/+90 s), primary tag (scene tags first, 20 shown). The marker is named after its tag.
  * After creating: refresh, then generate marker previews and screenshots (refresh again when done).
+ *
+ * "Custom" (beside the quick picks) opens [MarkerCutEditor]: start and end to the frame. With
+ * [editing] the same sheet changes that marker ("Edit Marker") and starts there. [hostPlayer] is
+ * the video below the sheet, stopped while the editor is open.
  */
 @Composable
-fun AddMarkerSheet(scene: Scene, seconds: Double, frame: android.graphics.Bitmap?, onDismiss: () -> Unit, onComplete: () -> Unit) {
+fun AddMarkerSheet(
+    scene: Scene, seconds: Double, frame: android.graphics.Bitmap?, onDismiss: () -> Unit,
+    editing: SceneMarker? = null, hostPlayer: de.letzgo.stashy.ui.player.StashPlayer? = null,
+    onComplete: (SceneMarker) -> Unit,
+) {
     val p = Theme.palette
     val scope = rememberCoroutineScope()
     val sceneTagIds = scene.tags.orEmpty().map { it.id }.toSet()
     var tags by remember { mutableStateOf<List<Tag>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var primaryTagId by remember { mutableStateOf("") }
+    var primaryTagId by remember { mutableStateOf(editing?.primaryTag?.id.orEmpty()) }
     var search by remember { mutableStateOf("") }
-    var endText by remember { mutableStateOf("") }
+    val storedEnd = editing?.endSeconds?.let { PlaybackFormat.markerTime(it) }.orEmpty()
+    var endText by remember { mutableStateOf(storedEnd) }
     var quick by remember { mutableStateOf<Int?>(null) }
     var creating by remember { mutableStateOf(false) }
     // iOS `isCompactHeight`: the window is too short for the time card, the search field and
@@ -665,27 +675,56 @@ fun AddMarkerSheet(scene: Scene, seconds: Double, frame: android.graphics.Bitmap
     val compactHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
     // The primary tag names a marker: the tags used on markers most come first.
     LaunchedEffect(Unit) { tags = runCatching { SceneEditing.allTags(TagCountContext.Markers) }.getOrDefault(emptyList()); loading = false }
-    val title = tags.firstOrNull { it.id == primaryTagId }?.name.orEmpty()
+    val tagName = tags.firstOrNull { it.id == primaryTagId }?.name ?: editing?.primaryTag?.takeIf { it.id == primaryTagId }?.name.orEmpty()
+    val canCut = scene.originalVideoURL != null
+    var cutting by remember { mutableStateOf(if (editing != null && canCut) MarkerCutState(scene, seconds, editing.endSeconds, snapsFirstFrame = false) else null) }
+    // Leaving Custom or the sheet frees the second player's decoder.
+    androidx.compose.runtime.DisposableEffect(cutting) { val open = cutting; onDispose { open?.release() } }
     val base = if (search.isEmpty()) tags else tags.filter { it.name.lowercase().contains(search.lowercase()) }
     val filtered = base.filter { it.id in sceneTagIds } + base.filter { it.id !in sceneTagIds }
     fun quickEnd(d: Int) = PlaybackFormat.markerTime(seconds + d)
 
-    SceneModalSheet(tr(R.string.action_add_marker), onDismiss, actionTitle = tr(R.string.action_add), actionEnabled = primaryTagId.isNotEmpty() && title.isNotEmpty() && !creating, actionBusy = creating, showsDragHandle = !compactHeight, onAction = {
+    SceneModalSheet(
+        tr(if (editing != null) R.string.action_edit_marker else R.string.action_add_marker), onDismiss,
+        actionTitle = tr(if (editing != null) R.string.action_save else R.string.action_add),
+        actionEnabled = primaryTagId.isNotEmpty() && tagName.isNotEmpty() && !creating, actionBusy = creating, showsDragHandle = !compactHeight, onAction = {
         creating = true
-        val end = PlaybackFormat.parseTime(endText)
+        val open = cutting
         scope.launch {
-            val created = runCatching { SceneEditing.createMarker(scene.id, title, seconds, end, primaryTagId) }
+            open?.pause()
+            val start = open?.cut?.start ?: seconds
+            val end = when {
+                open != null -> open.cut.end
+                // An end left alone keeps its fraction of a second.
+                editing != null && endText == storedEnd -> editing.endSeconds
+                else -> PlaybackFormat.parseTime(endText)
+            }
+            val unmoved = editing != null && MarkerCutMath.sameTime(start, editing.seconds) && MarkerCutMath.sameTime(end, editing.endSeconds)
+            // The picture at the chosen start stands in until Stash rendered the still.
+            val still = when { unmoved -> null; open != null -> open.captureStart(); else -> frame }
+            val saved = runCatching {
+                if (editing == null) SceneEditing.createMarker(scene.id, tagName, start, end, primaryTagId)
+                else SceneEditing.editMarker(
+                    editing, scene.id, MarkerCutMath.editedTitle(editing.title, editing.primaryTag?.name, tagName),
+                    start, end, de.letzgo.stashy.data.IdName(primaryTagId, tagName),
+                )
+            }
             creating = false
-            val marker = created.getOrNull() ?: return@launch
+            val marker = saved.getOrNull() ?: run {
+                de.letzgo.stashy.ui.tools.showToast(tr(if (editing != null) R.string.error_update_marker else R.string.error_marker_not_created))
+                return@launch
+            }
             // iOS `seedMarkerThumbnailCache`: the captured frame stands in until Stash rendered the still.
-            de.letzgo.stashy.data.ImageRefresh.markerCreated(marker, frame)
+            if (!unmoved) de.letzgo.stashy.data.ImageRefresh.markerCreated(marker, still)
+            if (editing != null) de.letzgo.stashy.ui.tools.showToast(tr(R.string.marker_updated))
             onDismiss()
-            onComplete()
+            onComplete(marker)
+            if (unmoved) return@launch
             // Not in this sheet's scope: dismissing cancelled it, so the jobs never reached Stash.
             // The screenshot URL is stable: drop the frame / any cached miss and reload (iOS `invalidateMarkerScreenshot`).
             SceneEditing.generateForNewMarker(marker, scene.id) {
                 de.letzgo.stashy.data.ImageRefresh.markerScreenshotReady(marker, scene.id)
-                onComplete()
+                onComplete(marker)
             }
         }
     }) {
@@ -695,9 +734,9 @@ fun AddMarkerSheet(scene: Scene, seconds: Double, frame: android.graphics.Bitmap
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         val markerDetails: @Composable () -> Unit = {
             FormSection(tr(R.string.marker_details)) {
-                FormRow { Text(tr(R.string.action_start_time), Modifier.weight(1f), color = p.text); Text(PlaybackFormat.markerTime(seconds), color = p.secondaryText) }
+                cutting?.let { MarkerCutEditor(it, scene, hostPlayer) } ?: FormRow { Text(tr(R.string.action_start_time), Modifier.weight(1f), color = p.text); Text(PlaybackFormat.markerTime(seconds), color = p.secondaryText) }
                 NativeDivider()
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (cutting == null) Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr(R.string.end_time_optional), color = p.text)
                     FormTextField(endText, { v -> endText = v; quick?.let { if (v != quickEnd(it)) quick = null } }, tr(R.string.seconds_or_mm_ss), Modifier.weight(1f), keyboardType = KeyboardType.Number, textAlign = TextAlign.End)
                 }
@@ -707,11 +746,24 @@ fun AddMarkerSheet(scene: Scene, seconds: Double, frame: android.graphics.Bitmap
                         Text(
                             "+${d}s",
                             Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) Appearance.tint else p.background)
-                                .clickable { if (on) { quick = null; endText = "" } else { quick = d; endText = quickEnd(d) } }.padding(vertical = 8.dp),
+                                .clickable { cutting = null; if (on) { quick = null; endText = "" } else { quick = d; endText = quickEnd(d) } }.padding(vertical = 8.dp),
                             style = IosTypography.subheadline.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
                             color = if (on) Color.White else p.text,
                         )
                     }
+                    if (canCut) Text(
+                        tr(R.string.custom),
+                        Modifier.weight(1.6f).clip(RoundedCornerShape(50)).background(if (cutting != null) Appearance.tint else p.background)
+                            .clickable {
+                                cutting = if (cutting != null) null else {
+                                    focusManager.clearFocus()
+                                    MarkerCutState(scene, seconds, PlaybackFormat.parseTime(endText), snapsFirstFrame = editing == null)
+                                }
+                                quick = null
+                            }.padding(vertical = 8.dp, horizontal = 4.dp),
+                        style = IosTypography.subheadline.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+                        color = if (cutting != null) Color.White else p.text, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -751,6 +803,8 @@ fun AddMarkerSheet(scene: Scene, seconds: Double, frame: android.graphics.Bitmap
             // is the sheet's own 16 dp side padding, so both cards keep the same distance all round.
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    // The editor needs the height the open column has at its top.
+                    if (cutting != null) markerDetails()
                     FormSection(tr(R.string.primary_tag)) {
                         searchField()
                         tags.firstOrNull { it.id == primaryTagId }?.let { picked ->
@@ -762,7 +816,7 @@ fun AddMarkerSheet(scene: Scene, seconds: Double, frame: android.graphics.Bitmap
                             }
                         }
                     }
-                    markerDetails()
+                    if (cutting == null) markerDetails()
                 }
                 // Results only, flush with the top bar (no header, no section padding), and ending
                 // above the IME. The sheet pads its own content for the IME already, which consumes

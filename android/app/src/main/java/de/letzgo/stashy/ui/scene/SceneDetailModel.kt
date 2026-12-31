@@ -299,6 +299,11 @@ class SceneDetailModel(
             if (scene.id in event.sceneIds) refreshDetails()
             return
         }
+        if (event is de.letzgo.stashy.data.LibraryEvent.SceneMarkerUpdated) {
+            val markers = scene.sceneMarkers ?: return
+            if (markers.any { it.id == event.marker.id }) scene = scene.copy(sceneMarkers = markers.map { it.takingEdit(event.marker) })
+            return
+        }
         if (event !is de.letzgo.stashy.data.LibraryEvent.SceneMarkerDeleted) return
         val markers = scene.sceneMarkers ?: return
         if (markers.any { it.id == event.id }) scene = scene.copy(sceneMarkers = markers.filter { it.id != event.id })

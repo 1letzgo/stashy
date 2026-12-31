@@ -64,4 +64,5 @@ object PlayerIcons {
     val minusCircle: ImageVector = Icons.Outlined.RemoveCircleOutline // minus.circle
     val reset: ImageVector = Icons.Filled.Undo                     // arrow.counterclockwise
     val back: ImageVector = Icons.Filled.ChevronLeft               // chevron.left
+    val forward: ImageVector = Icons.Filled.ChevronRight           // chevron.right
 }

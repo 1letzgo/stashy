@@ -151,11 +151,12 @@ fun GroupsCatalog() {
 fun MarkersCatalog() {
     val c = rememberCatalogController<SceneMarker>(FilterMode.SceneMarkers)
     var markerToDelete by remember { mutableStateOf<SceneMarker?>(null) }
+    var markerToEdit by remember { mutableStateOf<SceneMarker?>(null) }
     CatalogScaffold(
         c, CatalogTexts(tr(R.string.loading_markers), SF.bookmarkFill, tr(R.string.empty_markers_found), tr(R.string.action_load_markers)),
         CatalogSlots(), posterColumns, { it.id }, gridKey = c.listResetToken,
     ) { _, marker ->
-        // iOS: the card's context menu with "Delete Marker".
+        // iOS: the card's context menu with "Edit Marker" and "Delete Marker".
         var menuOpen by remember(marker.id) { mutableStateOf(false) }
         Box {
             MarkerCard(marker, onLongClick = { menuOpen = true }, onClick = {
@@ -163,10 +164,11 @@ fun MarkersCatalog() {
                 // (also at 0 s) and over a mini player that still runs this scene elsewhere.
                 marker.scene?.let { scene -> Nav.push(SceneDetailScreen(scene.id, scene.copy(resumeTime = marker.seconds), autoPlay = true, startAt = marker.seconds)) }
             })
-            de.letzgo.stashy.ui.components.MarkerDeleteMenu(menuOpen, onDismiss = { menuOpen = false }) { markerToDelete = marker }
+            de.letzgo.stashy.ui.components.MarkerMenu(menuOpen, onDismiss = { menuOpen = false }, onEdit = { markerToEdit = marker }) { markerToDelete = marker }
         }
     }
     de.letzgo.stashy.ui.components.MarkerDeleteConfirm(markerToDelete) { markerToDelete = null }
+    de.letzgo.stashy.ui.components.MarkerEditSheet(markerToEdit) { markerToEdit = null }
     CatalogFilterSortSheet(c)
 }
 

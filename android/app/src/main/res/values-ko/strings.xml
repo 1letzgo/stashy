@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">실제 표시 프레임 레이트</string>
   <string name="buffer">버퍼</string>
   <string name="playback_info">재생 정보</string>
+  <string name="action_edit_marker">마커 편집</string>
+  <string name="action_start_here">여기서 시작</string>
+  <string name="action_end_here">여기서 종료</string>
+  <string name="action_play_selection">선택 구간 재생</string>
+  <string name="previous_frame">이전 프레임</string>
+  <string name="next_frame">다음 프레임</string>
+  <string name="end_time">종료 시간:</string>
+  <string name="marker_updated">마커 업데이트됨</string>
+  <string name="error_update_marker">마커를 업데이트할 수 없음</string>
+  <string name="hint_marker_times_may_be_off">서버가 이 비디오를 변환합니다. 시작과 끝이 약간 어긋날 수 있습니다.</string>
 </resources>

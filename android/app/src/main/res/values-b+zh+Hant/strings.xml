@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">實際顯示影格速率</string>
   <string name="buffer">緩衝</string>
   <string name="playback_info">播放資訊</string>
+  <string name="action_edit_marker">編輯標記</string>
+  <string name="action_start_here">從此處開始</string>
+  <string name="action_end_here">到此處結束</string>
+  <string name="action_play_selection">播放所選片段</string>
+  <string name="previous_frame">上一格</string>
+  <string name="next_frame">下一格</string>
+  <string name="end_time">結束時間：</string>
+  <string name="marker_updated">已更新標記</string>
+  <string name="error_update_marker">無法更新標記</string>
+  <string name="hint_marker_times_may_be_off">伺服器正在轉換此影片，開始和結束時間可能略有偏差。</string>
 </resources>

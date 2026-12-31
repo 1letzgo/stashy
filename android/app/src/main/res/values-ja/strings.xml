@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">実際の表示フレームレート</string>
   <string name="buffer">バッファ</string>
   <string name="playback_info">再生情報</string>
+  <string name="action_edit_marker">マーカーを編集</string>
+  <string name="action_start_here">ここを開始点にする</string>
+  <string name="action_end_here">ここを終了点にする</string>
+  <string name="action_play_selection">選択範囲を再生</string>
+  <string name="previous_frame">前のフレーム</string>
+  <string name="next_frame">次のフレーム</string>
+  <string name="end_time">終了時刻：</string>
+  <string name="marker_updated">マーカーを更新しました</string>
+  <string name="error_update_marker">マーカーを更新できませんでした</string>
+  <string name="hint_marker_times_may_be_off">この動画はサーバーで変換されています。開始点と終了点がわずかにずれることがあります。</string>
 </resources>

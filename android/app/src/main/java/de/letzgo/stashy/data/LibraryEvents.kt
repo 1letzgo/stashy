@@ -27,6 +27,11 @@ sealed class LibraryEvent {
     data class GalleryDeleted(val id: String) : LibraryEvent()
     /** A scene marker was deleted (iOS `SceneMarkerDeleted`): marker lists, the scene page's strip and time bar and Feeds drop it. */
     data class SceneMarkerDeleted(val id: String, val sceneId: String?, val seconds: Double) : LibraryEvent()
+    /**
+     * A scene marker got new times, a new tag or a new title: the same lists take over [marker].
+     * [marker] may come without its `scene`; [previousSeconds] is where it started before.
+     */
+    data class SceneMarkerUpdated(val marker: SceneMarker, val sceneId: String?, val previousSeconds: Double) : LibraryEvent()
     /** Something was created or deleted, or an O count changed: the statistics are stale. */
     data object StatsChanged : LibraryEvent()
 }

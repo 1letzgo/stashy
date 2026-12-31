@@ -24,20 +24,32 @@ import kotlinx.coroutines.launch
 private val markerDeleteScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 /**
- * iOS: `MarkerDeleteMenuButton` in a marker's `.contextMenu` — opened by a long press. Never
- * opens while Settings › Design › Editing hides Delete ([DeleteActions]).
+ * iOS: `MarkerDeleteMenuButton` in a marker's `.contextMenu` — opened by a long press:
+ * "Edit Marker", and "Delete Marker" unless Settings › Design › Editing hides it ([DeleteActions]).
  */
 @Composable
-fun MarkerDeleteMenu(expanded: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
-    // A long press while hidden still sets the caller's flag: reset it, so the menu does not
-    // pop up later when the switch goes back on.
-    if (expanded && !DeleteActions.isShown) androidx.compose.runtime.LaunchedEffect(Unit) { onDismiss() }
-    DropdownMenu(expanded = expanded && DeleteActions.isShown, onDismissRequest = onDismiss, containerColor = Theme.palette.secondaryBackground) {
+fun MarkerMenu(expanded: Boolean, onDismiss: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = Theme.palette.secondaryBackground) {
         DropdownMenuItem(
+            text = { Text(tr(R.string.action_edit_marker), color = Theme.palette.text) },
+            leadingIcon = { Icon(de.letzgo.stashy.ui.player.PlayerIcons.edit, null, tint = Theme.palette.text) },
+            onClick = { onDismiss(); onEdit() },
+        )
+        if (DeleteActions.isShown) DropdownMenuItem(
             text = { Text(tr(R.string.action_delete_marker), color = StashyColors.systemRed) },
             leadingIcon = { Icon(SF.trash, null, tint = StashyColors.systemRed) },
             onClick = { onDismiss(); onDelete() },
         )
+    }
+}
+
+/** "Edit Marker" for [marker] (null = closed): the Add Marker sheet, filled in and in "Custom". */
+@Composable
+fun MarkerEditSheet(marker: SceneMarker?, scene: de.letzgo.stashy.data.Scene? = marker?.scene, hostPlayer: de.letzgo.stashy.ui.player.StashPlayer? = null, onDismiss: () -> Unit) {
+    if (marker == null || scene == null) return
+    // The lists follow through `SceneMarkerUpdated`.
+    androidx.compose.runtime.key(marker.id) {
+        de.letzgo.stashy.ui.scene.AddMarkerSheet(scene, marker.seconds, frame = null, onDismiss = onDismiss, editing = marker, hostPlayer = hostPlayer) {}
     }
 }
 

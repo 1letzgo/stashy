@@ -135,8 +135,10 @@ fun SceneVideoPlayerCard(model: SceneDetailModel, extraMenuItems: () -> List<Pla
                 }
             }
         }
+        var markerToEdit by remember { mutableStateOf<SceneMarker?>(null) }
+        de.letzgo.stashy.ui.components.MarkerEditSheet(markerToEdit, scene, hostPlayer = player) { markerToEdit = null }
         var markerToDelete by remember { mutableStateOf<SceneMarker?>(null) }
-        MarkerStrip(scene.sceneMarkers.orEmpty(), playing = model.isPlaybackStarted && player != null, onSeek = model::seekTo, onDelete = { markerToDelete = it })
+        MarkerStrip(scene.sceneMarkers.orEmpty(), playing = model.isPlaybackStarted && player != null, onSeek = model::seekTo, onEdit = { markerToEdit = it }, onDelete = { markerToDelete = it })
         de.letzgo.stashy.ui.components.MarkerDeleteConfirm(markerToDelete, sceneId = scene.id) { markerToDelete = null }
     }
 }
@@ -251,10 +253,10 @@ private fun CoverInfoPill(text: String, icon: androidx.compose.ui.graphics.vecto
     }
 }
 
-/** iOS: `markerScrollView` — 80×45 thumbnails with the time, title below; tap seeks, long press offers "Delete Marker". */
+/** iOS: `markerScrollView` — 80×45 thumbnails with the time, title below; tap seeks, long press offers "Edit Marker" and "Delete Marker". */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun MarkerStrip(markers: List<SceneMarker>, playing: Boolean, onSeek: (Double) -> Unit, onDelete: (SceneMarker) -> Unit) {
+private fun MarkerStrip(markers: List<SceneMarker>, playing: Boolean, onSeek: (Double) -> Unit, onEdit: (SceneMarker) -> Unit, onDelete: (SceneMarker) -> Unit) {
     if (markers.isEmpty()) return
     val p = Theme.palette
     LazyRow(
@@ -265,7 +267,7 @@ private fun MarkerStrip(markers: List<SceneMarker>, playing: Boolean, onSeek: (D
         uniqueItems(markers.sortedBy { it.seconds }, { it.id }) { marker ->
             var menuOpen by remember(marker.id) { mutableStateOf(false) }
             Box {
-            de.letzgo.stashy.ui.components.MarkerDeleteMenu(menuOpen, onDismiss = { menuOpen = false }) { onDelete(marker) }
+            de.letzgo.stashy.ui.components.MarkerMenu(menuOpen, onDismiss = { menuOpen = false }, onEdit = { onEdit(marker) }) { onDelete(marker) }
             Column(
                 Modifier.width(80.dp).combinedClickable(
                     interactionSource = remember { MutableInteractionSource() }, indication = null,

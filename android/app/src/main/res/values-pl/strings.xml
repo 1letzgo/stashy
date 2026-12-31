@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Wyświetlane klatki na sekundę</string>
   <string name="buffer">Bufor</string>
   <string name="playback_info">Informacje o odtwarzaniu</string>
+  <string name="action_edit_marker">Edytuj znacznik</string>
+  <string name="action_start_here">Początek tutaj</string>
+  <string name="action_end_here">Koniec tutaj</string>
+  <string name="action_play_selection">Odtwórz zaznaczenie</string>
+  <string name="previous_frame">Poprzednia klatka</string>
+  <string name="next_frame">Następna klatka</string>
+  <string name="end_time">Czas zakończenia:</string>
+  <string name="marker_updated">Zaktualizowano znacznik</string>
+  <string name="error_update_marker">Nie można zaktualizować znacznika</string>
+  <string name="hint_marker_times_may_be_off">Serwer konwertuje ten film. Początek i koniec mogą być nieco przesunięte.</string>
 </resources>

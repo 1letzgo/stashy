@@ -359,7 +359,7 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
         EditSheet.Galleries -> EditGalleriesSheet(scene, { sheet = null }) { model.applyEdit(model.scene.copy(galleries = it)) }
         null -> {}
     }
-    if (model.showAddMarker) AddMarkerSheet(scene, model.capturedMarkerTime, model.capturedMarkerFrame, { model.showAddMarker = false; model.capturedMarkerFrame = null }) { model.refreshDetails() }
+    if (model.showAddMarker) AddMarkerSheet(scene, model.capturedMarkerTime, model.capturedMarkerFrame, { model.showAddMarker = false; model.capturedMarkerFrame = null }, hostPlayer = model.player) { model.refreshDetails() }
     model.tagImageDataURL?.let { url -> SetTagImageFromFrameSheet(url, scene.tags.orEmpty()) { model.tagImageDataURL = null } }
     if (model.showReplaceCoverConfirm) NativeConfirmDialog(
         tr(R.string.confirm_replace_scene_cover), tr(R.string.hint_current_video_frame_will_replace),

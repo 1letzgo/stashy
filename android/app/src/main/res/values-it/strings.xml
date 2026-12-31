@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Frame rate visualizzato</string>
   <string name="buffer">Buffer</string>
   <string name="playback_info">Info sulla riproduzione</string>
+  <string name="action_edit_marker">Modifica marcatore</string>
+  <string name="action_start_here">Inizio qui</string>
+  <string name="action_end_here">Fine qui</string>
+  <string name="action_play_selection">Riproduci selezione</string>
+  <string name="previous_frame">Fotogramma precedente</string>
+  <string name="next_frame">Fotogramma successivo</string>
+  <string name="end_time">Ora di fine:</string>
+  <string name="marker_updated">Marcatore aggiornato</string>
+  <string name="error_update_marker">Impossibile aggiornare il marcatore</string>
+  <string name="hint_marker_times_may_be_off">Il server converte questo video. Inizio e fine possono essere leggermente imprecisi.</string>
 </resources>

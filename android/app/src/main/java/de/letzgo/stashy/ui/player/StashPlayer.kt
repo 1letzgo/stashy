@@ -154,6 +154,8 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
 
     /** Set by [VideoSurface]; used for frame capture. */
     internal var textureView: TextureView? = null
+    /** Whether the picture has somewhere to go already. */
+    internal val hasSurface: Boolean get() = textureView?.isAvailable == true
 
     /** The original of the loaded title. */
     private var originalURL: String? = null
@@ -251,13 +253,15 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     /**
      * Loads the title whose original is [url]; Settings › Playback decides whether it starts there
      * or on the server's transcode. Resets the ladder; [startAt] in seconds.
+     * [prefersOriginal]: starts on the original whatever the settings say (only it is frame exact).
      */
-    fun load(url: String, startAt: Double? = null, autoplay: Boolean = true) {
+    fun load(url: String, startAt: Double? = null, autoplay: Boolean = true, prefersOriginal: Boolean = false) {
         switching = false
         hasPresentedFrame = false
         originalURL = url
         resetTracks()
         planLadder(TabManager.playerSourceMode, TabManager.streamQuality)
+        if (prefersOriginal) rung = -1
         performLoad(ladder.getOrNull(rung) ?: url, startAt, autoplay, kindOf(rung))
     }
 
@@ -599,6 +603,21 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
         refreshDuration()
         if (activeSubtitleTrackId?.startsWith("ext:") == true) updateSubtitleText()
         onTime?.invoke(currentTime, duration)
+    }
+
+    // MARK: Frame times
+
+    /** The clock right now; [currentTime] follows it five times a second. */
+    val positionNow: Double get() = if (released) currentTime else exo.currentPosition / 1000.0 + sourceTimeOffset
+
+    /**
+     * Reports the time of every frame about to be shown, in seconds of the title and on the main
+     * thread — the exact picture on screen, where [currentTime] is only the clock.
+     */
+    fun observeFrameTimes(onFrame: (Double) -> Unit) {
+        exo.setVideoFrameMetadataListener { presentationTimeUs, _, _, _ ->
+            scope.launch(Dispatchers.Main) { if (!released) onFrame(presentationTimeUs / 1_000_000.0 + sourceTimeOffset) }
+        }
     }
 
     // MARK: Frame capture

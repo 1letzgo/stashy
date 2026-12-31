@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Getoonde framesnelheid</string>
   <string name="buffer">Buffer</string>
   <string name="playback_info">Afspeelinfo</string>
+  <string name="action_edit_marker">Bewerk markering</string>
+  <string name="action_start_here">Start hier</string>
+  <string name="action_end_here">Einde hier</string>
+  <string name="action_play_selection">Speel selectie af</string>
+  <string name="previous_frame">Vorig beeld</string>
+  <string name="next_frame">Volgend beeld</string>
+  <string name="end_time">Eindtijd:</string>
+  <string name="marker_updated">Markering bijgewerkt</string>
+  <string name="error_update_marker">Kan markering niet bijwerken</string>
+  <string name="hint_marker_times_may_be_off">De server converteert deze video. Start en einde kunnen iets afwijken.</string>
 </resources>

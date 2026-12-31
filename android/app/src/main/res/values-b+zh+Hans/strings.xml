@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">实际显示帧率</string>
   <string name="buffer">缓冲</string>
   <string name="playback_info">播放信息</string>
+  <string name="action_edit_marker">编辑标记</string>
+  <string name="action_start_here">从此处开始</string>
+  <string name="action_end_here">到此处结束</string>
+  <string name="action_play_selection">播放所选片段</string>
+  <string name="previous_frame">上一帧</string>
+  <string name="next_frame">下一帧</string>
+  <string name="end_time">结束时间：</string>
+  <string name="marker_updated">已更新标记</string>
+  <string name="error_update_marker">无法更新标记</string>
+  <string name="hint_marker_times_may_be_off">服务器正在转换此视频，开始和结束时间可能略有偏差。</string>
 </resources>

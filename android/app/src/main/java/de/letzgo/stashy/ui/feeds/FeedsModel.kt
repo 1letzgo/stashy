@@ -898,6 +898,18 @@ object FeedsModel {
                     lists.values.forEach { l -> l.items.removeAll { it is FeedItem.MarkerItem && it.marker.id == event.id } }
                     event.sceneId?.let { FeedsMarkerTimes.remove(it, event.seconds) }
                 }
+                if (event is de.letzgo.stashy.data.LibraryEvent.SceneMarkerUpdated) {
+                    lists.values.forEach { l ->
+                        for (i in l.items.indices) {
+                            val item = l.items[i]
+                            if (item is FeedItem.MarkerItem && item.marker.id == event.marker.id) l.items[i] = FeedItem.MarkerItem(item.marker.takingEdit(event.marker))
+                        }
+                    }
+                    event.sceneId?.let {
+                        FeedsMarkerTimes.remove(it, event.previousSeconds)
+                        FeedsMarkerTimes.add(it, event.marker.seconds)
+                    }
+                }
             }
         }
         scope.launch {

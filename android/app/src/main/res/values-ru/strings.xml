@@ -2358,4 +2358,14 @@
   <string name="shown_frame_rate">Показываемая частота кадров</string>
   <string name="buffer">Буфер</string>
   <string name="playback_info">Сведения о воспроизведении</string>
+  <string name="action_edit_marker">Изменить маркер</string>
+  <string name="action_start_here">Начало здесь</string>
+  <string name="action_end_here">Конец здесь</string>
+  <string name="action_play_selection">Воспроизвести выбранное</string>
+  <string name="previous_frame">Предыдущий кадр</string>
+  <string name="next_frame">Следующий кадр</string>
+  <string name="end_time">Время окончания:</string>
+  <string name="marker_updated">Маркер обновлен</string>
+  <string name="error_update_marker">Не удалось обновить маркер</string>
+  <string name="hint_marker_times_may_be_off">Сервер преобразует это видео. Начало и конец могут немного отличаться.</string>
 </resources>
