@@ -57,7 +57,7 @@ extension StashDBViewModel {
     /// Every tag in name order (the parent tag picker).
     func fetchAllTagsByName(completion: @escaping ([Tag]) -> Void) {
         let variables: [String: Any] = ["filter": ["per_page": -1, "sort": "name", "direction": "ASC"], "tag_filter": [:]]
-        guard let bodyString = Self.requestBody(GraphQLQueries.queryWithFragments("findTags"), variables) else {
+        guard let bodyString = Self.requestBody(GraphQLQueries.findTagsQuery(fields: "id name child_count"), variables) else {
             completion([]); return
         }
         performGraphQLQuery(query: bodyString) { (response: TagsResponse?) in

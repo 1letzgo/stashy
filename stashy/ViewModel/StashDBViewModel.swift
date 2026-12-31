@@ -527,7 +527,7 @@ class StashDBViewModel: ObservableObject {
     @Published var isLoadingMoreStudios = false
     @Published var hasMoreStudios = true
     var currentStudioPage = 1
-    let studiosPerPage = 500
+    let studiosPerPage = 100
     var currentStudioSortOption: StudioSortOption = .nameAsc
     @Published var currentStudioFilter: SavedFilter? = nil
     var currentStudioLiveFilter: [String: Any] = [:]
@@ -870,7 +870,7 @@ class StashDBViewModel: ObservableObject {
     @Published var currentTagFilter: SavedFilter? = nil
     var currentTagLiveFilter: [String: Any] = [:]
     var currentTagPage = 1
-    let tagsPerPage = 500
+    let tagsPerPage = 100
     var currentTagSortOption: TagSortOption = .nameAsc
     var currentTagSearchQuery: String = ""
     

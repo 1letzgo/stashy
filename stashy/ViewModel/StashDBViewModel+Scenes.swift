@@ -316,9 +316,12 @@ extension StashDBViewModel {
             return
         }
         
+        let customFields = Task { await SceneRepository.customFields(sceneId: sceneId) }
         performGraphQLQuery(query: bodyString) { (response: SingleSceneResponse?) in
-            DispatchQueue.main.async {
-                completion(response?.data?.findScene)
+            let scene = response?.data?.findScene
+            Task { @MainActor in
+                guard let scene else { return completion(nil) }
+                completion(scene.withCustomFields(await customFields.value ?? scene.customFields))
             }
         }
     }

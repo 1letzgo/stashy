@@ -1650,7 +1650,10 @@ final class AITagSuggestionManager: ObservableObject {
     }
 
     private func fetchAllTags() async throws -> [Tag] {
-        let query = GraphQLQueries.queryWithFragments("findTags")
+        // The counts feed the tag picker, which shows this list instead of asking again.
+        let query = GraphQLQueries.findTagsQuery(
+            fields: "id name scene_count image_count gallery_count scene_marker_count performer_count"
+        )
         let variables: [String: Any] = [
             "filter": ["per_page": -1, "sort": "name", "direction": "ASC"]
         ]

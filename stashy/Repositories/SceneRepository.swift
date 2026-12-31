@@ -53,9 +53,6 @@ protocol SceneRepositoryProtocol {
     /// Updates resume time and/or adds watched seconds via `sceneSaveActivity`
     func updateResumeTime(sceneId: String, resumeTime: Double, playDuration: Double) async throws -> Bool
     
-    /// Increments the play count for a scene
-    func addPlay(sceneId: String) async throws -> Bool
-    
     /// Deletes a scene
     func deleteScene(sceneId: String) async throws -> Bool
 }
@@ -230,8 +227,31 @@ class SceneRepository: SceneRepositoryProtocol {
         let query = GraphQLQueries.queryWithFragments("findScene")
         let variables: [String: Any] = ["id": sceneId]
         
+        async let customFields = Self.customFields(sceneId: sceneId)
         let response: SingleSceneResponse = try await graphQLClient.execute(query: query, variables: variables)
-        return response.data?.findScene
+        guard let scene = response.data?.findScene else { return nil }
+        return scene.withCustomFields(await customFields ?? scene.customFields)
+    }
+
+    /// The scene's custom fields (its spoken language). Asked for on their own: Stash before 0.31
+    /// does not know the field and would reject the whole scene over it. nil without an answer.
+    static func customFields(sceneId: String) async -> [String: StashJSONValue]? {
+        struct Response: Decodable {
+            struct DataBlock: Decodable {
+                struct Row: Decodable { let custom_fields: [String: StashJSONValue]? }
+                let findScene: Row?
+            }
+            let data: DataBlock?
+        }
+        #if os(tvOS)
+        return nil // Nothing on Apple TV reads them.
+        #else
+        let response: Response? = try? await GraphQLClient.shared.execute(
+            query: GraphQLQueries.loadQuery(named: "findSceneCustomFields"),
+            variables: ["id": sceneId]
+        )
+        return response?.data?.findScene?.custom_fields
+        #endif
     }
     
     // MARK: - Update Resume Time
@@ -255,29 +275,6 @@ class SceneRepository: SceneRepositoryProtocol {
             let response = try await graphQLClient.performMutation(mutation: mutation, variables: variables)
             if let data = response["data"]?.value as? [String: Any],
                data["sceneSaveActivity"] != nil {
-                return true
-            }
-            return false
-        } catch {
-            return false
-        }
-    }
-    
-    // MARK: - Add Play Count
-    
-    func addPlay(sceneId: String) async throws -> Bool {
-        let mutation = """
-        mutation SceneAddPlay($id: ID!) {
-            sceneAddPlay(id: $id)
-        }
-        """
-        
-        let variables: [String: Any] = ["id": sceneId]
-        
-        do {
-            let response = try await graphQLClient.performMutation(mutation: mutation, variables: variables)
-            if let data = response["data"]?.value as? [String: Any],
-               data["sceneAddPlay"] != nil {
                 return true
             }
             return false

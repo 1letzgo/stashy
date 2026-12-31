@@ -766,7 +766,7 @@ private struct StudiosViewContent: View {
                     }
 
                     // Same sentinel as TagsView — without it the list stopped at the first
-                    // page (500 studios) with no way to reach the rest.
+                    // page with no way to reach the rest.
                     if viewModel.isLoadingMoreStudios {
                         ProgressView()
                             .frame(maxWidth: .infinity)

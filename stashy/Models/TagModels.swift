@@ -147,9 +147,16 @@ enum TagCountContext {
         }
     }
 
-    /// `group_count` stays out of `TagFields`; the group picker's query adds it.
-    var extraCountField: String? {
-        self == .groups ? "group_count" : nil
+    /// The `Tag` count the picker's query asks for.
+    var countField: String {
+        switch self {
+        case .scenes: return "scene_count"
+        case .performers: return "performer_count"
+        case .galleries: return "gallery_count"
+        case .images: return "image_count"
+        case .groups: return "group_count"
+        case .markers: return "scene_marker_count"
+        }
     }
 
     func count(of tag: Tag) -> Int? {

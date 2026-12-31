@@ -20,7 +20,6 @@ class GraphQLQueries {
     private static var hasLoggedAllResources = false
     #endif
     private static var _composedQueryCache: [String: String] = [:]
-    private static var __sceneRelatedFragments: String?
     
     // Thread-safe accessors
     private static func getCachedQuery(_ key: String) -> String? {
@@ -37,14 +36,6 @@ class GraphQLQueries {
     
     private static func setComposedQuery(_ key: String, value: String) {
         cacheQueue.async(flags: .barrier) { _composedQueryCache[key] = value }
-    }
-    
-    private static func getSceneRelatedFragments() -> String? {
-        cacheQueue.sync { __sceneRelatedFragments }
-    }
-    
-    private static func setSceneRelatedFragments(_ value: String) {
-        cacheQueue.async(flags: .barrier) { __sceneRelatedFragments = value }
     }
     
     // MARK: - Generic Loading (with caching)
@@ -130,86 +121,55 @@ class GraphQLQueries {
         return content
     }
     
-    // MARK: - Cached Fragment Composition
-    
-    static var sceneRelatedFragments: String {
-        if let cached = getSceneRelatedFragments() { return cached }
-        let result = "\(loadQuery(named: "fragment_SceneFields"))\n\(loadQuery(named: "fragment_PerformerFields"))\n\(loadQuery(named: "fragment_StudioFields"))\n\(loadQuery(named: "fragment_TagFields"))"
-        setSceneRelatedFragments(result)
-        return result
-    }
-    
     // MARK: - Query Composition (with caching)
-    
-    /// Helper to combine a main query with ONLY the necessary fragments (cached)
+
+    /// A query with exactly the fragments it spreads (cached). They come from the text itself:
+    /// a server rejects a missing fragment and an unused one alike.
     static func queryWithFragments(_ queryName: String) -> String {
-        // Check composed query cache (thread-safe)
         if let cached = getComposedQuery(queryName) {
             return cached
         }
-        
-        let query = loadQuery(named: queryName)
-        var fragments = ""
-        
-        // Append only required fragments based on query name
-        switch queryName {
-        case "findScenes":
-            // List: schlankes Fragment (ohne Marker/Tags/Galleries/Groups und ohne riesige PerformerFields-Streuung).
-            fragments = loadQuery(named: "fragment_SceneListFields")
-        case "findScenesFeed":
-            // Feeds › Scenes: list fragment plus the marker times the query adds itself.
-            fragments = loadQuery(named: "fragment_SceneListFields")
-        case "findScenesSimilar":
-            // Same slim list fragment; the query itself adds `tags` for the ranking.
-            fragments = loadQuery(named: "fragment_SceneListFields")
-        case "findScenesByCode":
-            // Main search: scenes whose studio code contains the query (`q` does not cover `code`).
-            fragments = loadQuery(named: "fragment_SceneListFields")
-        case "findScenesByIds":
-            // Watchlist / Now Playing check against the server: list fields are enough.
-            fragments = loadQuery(named: "fragment_SceneListFields")
-
-        case "findScene":
-            fragments = sceneRelatedFragments
-            
-        case "findPerformers":
-            fragments = loadQuery(named: "fragment_PerformerFields")
-            
-        case "hotOrNotFindPerformers":
-            fragments = loadQuery(named: "fragment_HotOrNotPerformerFields")
-            
-        case "findStudios", "findStudio":
-            fragments = loadQuery(named: "fragment_StudioFields")
-            
-        case "findGalleries":
-            fragments = loadQuery(named: "fragment_GalleryFields")
-            
-        case "findTags", "findTag":
-            fragments = loadQuery(named: "fragment_TagFields")
-            
-        case "findImages", "findImagesList":
-            fragments = loadQuery(named: "fragment_ImageFields")
-            
-        case "findSceneMarkers":
-            fragments = loadQuery(named: "fragment_PerformerFields")
-            
-        case "findGroups", "findGroup":
-            // Groups don't have a dedicated fragment yet, they use inline fields in findGroups.graphql
-            fragments = ""
-
-        case "findTagPickerOptions":
-            // Inline fields only: id, name and the aliases the filter pickers match against.
-            fragments = ""
-            
-        default:
-            AppLog.error("⚠️ Warning: No explicit fragment mapping for \(queryName)")
+        var parts = [loadQuery(named: queryName)]
+        var added = Set<String>()
+        var next = 0
+        while next < parts.count {
+            for name in spreadFragmentNames(in: parts[next]) where added.insert(name).inserted {
+                parts.append(loadQuery(named: "fragment_\(name)"))
+            }
+            next += 1
         }
-        
-        let composed = "\(query)\n\(fragments)"
+        let composed = parts.joined(separator: "\n")
         setComposedQuery(queryName, value: composed)
         return composed
     }
-    
+
+    /// The `...Name` spreads of a query, comments and inline fragments (`... on Type`) left out.
+    private static func spreadFragmentNames(in text: String) -> [String] {
+        text.split(separator: "\n").flatMap { line in
+            line.prefix { $0 != "#" }
+                .matches(of: #/\.\.\.\s*([A-Za-z_][A-Za-z0-9_]*)/#)
+                .map { String($0.output.1) }
+        }
+        .filter { $0 != "on" }
+    }
+
+    // MARK: - Slim picker lists
+
+    /// `findTags` with only the fields a picker shows.
+    static func findTagsQuery(fields: String) -> String {
+        """
+        query FindTagsSlim($filter: FindFilterType, $tag_filter: TagFilterType) {
+            findTags(filter: $filter, tag_filter: $tag_filter) { count tags { \(fields) } }
+        }
+        """
+    }
+
+    static let findGroupPickerOptionsQuery = """
+        query FindGroupPickerOptions($filter: FindFilterType, $group_filter: GroupFilterType) {
+            findGroups(filter: $filter, group_filter: $group_filter) { count groups { id name } }
+        }
+        """
+
     // MARK: - Inline Queries/Mutations (extracted from StashDBViewModel)
 
     static let findSavedFiltersQuery = """
@@ -365,7 +325,7 @@ class GraphQLQueries {
 
     static let sceneUpdatePerformersMutation = """
         mutation SceneUpdate($input: SceneUpdateInput!) {
-            sceneUpdate(input: $input) { id performers { id name scene_count gallery_count o_counter updated_at } }
+            sceneUpdate(input: $input) { id performers { id name updated_at } }
         }
         """
 
@@ -381,20 +341,26 @@ class GraphQLQueries {
         }
         """
 
-    /// Compact census queries for the AI Tags statistics model — ids only, so a
-    /// 250-item page stays small even across a whole library.
-    /// The statistics census of scenes. Each row is the list fragment (what a card shows) plus
-    /// galleries: the statistics count from it, and For You / Similar Scenes keep it on the device.
-    static var statsScenesQuery: String {
-        """
+    /// The statistics census of scenes. For You and Similar Scenes keep each row on the device and
+    /// show, rank and play from it, so it has what a card and the player read; nothing the server
+    /// has to count per performer.
+    static let statsScenesQuery = """
         query StatsScenes($filter: FindFilterType, $scene_filter: SceneFilterType) {
             findScenes(filter: $filter, scene_filter: $scene_filter) {
                 count
-                scenes { ...SceneListFields gallery_refs: galleries { id } }
+                scenes {
+                    id title code date organized resume_time play_count play_duration last_played_at o_counter rating100 created_at updated_at interactive
+                    studio { id name image_path updated_at }
+                    performers { id name birthdate updated_at }
+                    tags { id name }
+                    files { id path format width height duration video_codec audio_codec bit_rate frame_rate }
+                    paths { screenshot preview stream webp vtt sprite funscript interactive_heatmap caption }
+                    captions { language_code caption_type }
+                    gallery_refs: galleries { id }
+                }
             }
         }
-        """ + "\n" + loadQuery(named: "fragment_SceneListFields")
-    }
+        """
 
     static let statsImagesQuery = """
         query StatsImages($filter: FindFilterType, $image_filter: ImageFilterType) {

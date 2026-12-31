@@ -6,7 +6,7 @@
 import Foundation
 
 extension StashDBViewModel {
-    /// Which studios to list in live-filter dropdowns (`findStudios` + count filter + client sort).
+    /// Which studios to list in live-filter dropdowns (count filter, sorted by the server).
     enum LiveFilterStudioPickerMode {
         /// Studios with at least one scene; sorted by scene count (desc).
         case scenesHasScenes
@@ -17,7 +17,7 @@ extension StashDBViewModel {
     }
     
     func fetchAllPerformers(completion: @escaping ([Performer]) -> Void) {
-        let query = GraphQLQueries.queryWithFragments("findPerformers")
+        let query = GraphQLQueries.queryWithFragments("findPerformerPickerOptions")
         let variables: [String: Any] = [
             "filter": ["per_page": 1000, "sort": "scenes_count", "direction": "DESC"],
             "performer_filter": [:]
@@ -33,7 +33,7 @@ extension StashDBViewModel {
     /// `allByName`: every studio in name order (the parent studio picker) instead of the
     /// 1000 with the most scenes.
     func fetchAllStudios(allByName: Bool = false, completion: @escaping ([Studio]) -> Void) {
-        let query = GraphQLQueries.queryWithFragments("findStudios")
+        let query = GraphQLQueries.queryWithFragments("findStudioPickerOptions")
         let variables: [String: Any] = [
             "filter": allByName
                 ? ["per_page": -1, "sort": "name", "direction": "ASC"]
@@ -53,7 +53,7 @@ extension StashDBViewModel {
 
     /// Studios suitable for live-filter dropdowns (has scenes / images / galleries); top ``sceneLiveFilterPickerMaxResults`` by the relevant count.
     func fetchStudiosForLiveFilterPicker(mode: LiveFilterStudioPickerMode, completion: @escaping ([Studio]) -> Void) {
-        let query = GraphQLQueries.queryWithFragments("findStudios")
+        let query = GraphQLQueries.queryWithFragments("findStudioPickerOptions")
         let studioFilter: [String: Any]
         let sortField: String
         switch mode {
@@ -81,66 +81,27 @@ extension StashDBViewModel {
             return
         }
         performGraphQLQuery(query: bodyString) { (response: StudiosResponse?) in
-            var list = response?.data?.findStudios.studios ?? []
-            switch mode {
-            case .scenesHasScenes:
-                list.sort { $0.sceneCount > $1.sceneCount }
-            case .imagesHasImages:
-                list.sort { ($0.imageCount ?? 0) > ($1.imageCount ?? 0) }
-            case .galleriesHasGalleries:
-                list.sort { ($0.galleryCount ?? 0) > ($1.galleryCount ?? 0) }
-            }
+            let list = response?.data?.findStudios.studios ?? []
             Task { @MainActor in completion(list) }
         }
     }
 
-    /// Tags that appear on at least one scene — for scene live-filter pickers; sorted by `scene_count` desc.
+    /// Tags that appear on at least one scene — for scene live-filter pickers; most used first.
     func fetchTagsForSceneLiveFilterPicker(completion: @escaping ([Tag]) -> Void) {
-        let query = GraphQLQueries.queryWithFragments("findTags")
-        let variables: [String: Any] = [
-            "filter": [
-                "page": 1,
-                "per_page": Self.sceneLiveFilterPickerMaxResults,
-                "sort": "scenes_count",
-                "direction": "DESC"
-            ],
-            "tag_filter": sanitizeFilter([
-                "scene_count": ["value": 0, "modifier": "GREATER_THAN"]
-            ])
-        ]
-        guard let bodyString = Self.requestBody(query, variables) else {
-            Task { @MainActor in completion([]) }
-            return
-        }
-        performGraphQLQuery(query: bodyString) { (response: TagsResponse?) in
-            let list = response?.data?.findTags.tags ?? []
-            Task { @MainActor in completion(list) }
-        }
+        fetchTagsForFilterPicker(
+            countField: "scene_count",
+            sortField: "scenes_count",
+            completion: completion
+        )
     }
 
-    /// Tags that appear on at least one image — for image live-filter pickers; sorted by `image_count` desc.
+    /// Tags that appear on at least one image — for image live-filter pickers; most used first.
     func fetchTagsForImageLiveFilterPicker(completion: @escaping ([Tag]) -> Void) {
-        let query = GraphQLQueries.queryWithFragments("findTags")
-        let variables: [String: Any] = [
-            "filter": [
-                "page": 1,
-                "per_page": Self.sceneLiveFilterPickerMaxResults,
-                "sort": "images_count",
-                "direction": "DESC"
-            ],
-            "tag_filter": sanitizeFilter([
-                "image_count": ["value": 0, "modifier": "GREATER_THAN"]
-            ])
-        ]
-        guard let bodyString = Self.requestBody(query, variables) else {
-            Task { @MainActor in completion([]) }
-            return
-        }
-        performGraphQLQuery(query: bodyString) { (response: TagsResponse?) in
-            var list = response?.data?.findTags.tags ?? []
-            list.sort { ($0.imageCount ?? 0) > ($1.imageCount ?? 0) }
-            Task { @MainActor in completion(list) }
-        }
+        fetchTagsForFilterPicker(
+            countField: "image_count",
+            sortField: "images_count",
+            completion: completion
+        )
     }
 
     /// Tags hanging off at least one entity of a given kind — for the criteria-editor pickers.
@@ -151,7 +112,7 @@ extension StashDBViewModel {
         direction: String = "DESC",
         completion: @escaping ([Tag]) -> Void
     ) {
-        let query = GraphQLQueries.queryWithFragments("findTags")
+        let query = GraphQLQueries.findTagsQuery(fields: "id name")
         var variables: [String: Any] = [
             "filter": [
                 "page": 1,
@@ -255,8 +216,7 @@ extension StashDBViewModel {
 
         let findFilter: [String: Any] = ["page": 1, "per_page": limit, "q": term]
 
-        func run<R: Decodable>(_ queryName: String, _ extract: @escaping (R) -> [FilterEntityOption]) {
-            let query = GraphQLQueries.queryWithFragments(queryName)
+        func run<R: Decodable>(_ query: String, _ extract: @escaping (R) -> [FilterEntityOption]) {
             guard let bodyData = try? JSONSerialization.data(
                     withJSONObject: ["query": query, "variables": ["filter": findFilter]]),
                   let bodyString = String(data: bodyData, encoding: .utf8) else {
@@ -279,21 +239,21 @@ extension StashDBViewModel {
         // search exists for.
         case .tags, .imageTags, .performerTags, .studioTags, .galleryTags, .markerTags, .groupTags, .allTags:
             // Stash's `q` also matches tag aliases, so the hits need them for the local filter.
-            run("findTagPickerOptions") { (r: TagsResponse) in
+            run(GraphQLQueries.queryWithFragments("findTagPickerOptions")) { (r: TagsResponse) in
                 (r.data?.findTags.tags ?? []).map {
                     FilterEntityOption(id: $0.id, name: $0.name, aliases: $0.aliases ?? [])
                 }
             }
         case .studios, .imageStudios, .galleryStudios:
-            run("findStudios") { (r: StudiosResponse) in
+            run(GraphQLQueries.queryWithFragments("findStudioPickerOptions")) { (r: StudiosResponse) in
                 (r.data?.findStudios.studios ?? []).map { FilterEntityOption(id: $0.id, name: $0.name) }
             }
         case .groups:
-            run("findGroups") { (r: GroupsResponse) in
+            run(GraphQLQueries.findGroupPickerOptionsQuery) { (r: GroupsResponse) in
                 (r.data?.findGroups.groups ?? []).map { FilterEntityOption(id: $0.id, name: $0.name) }
             }
         case .performers:
-            run("findPerformers") { (r: PerformersResponse) in
+            run(GraphQLQueries.queryWithFragments("findPerformerPickerOptions")) { (r: PerformersResponse) in
                 (r.data?.findPerformers.performers ?? []).map { FilterEntityOption(id: $0.id, name: $0.name) }
             }
         case .folders:
@@ -343,7 +303,7 @@ extension StashDBViewModel {
 
     /// Groups with at least one scene — for scene live-filter pickers (no 50-cap; large `per_page` like catalog).
     func fetchGroupsForSceneLiveFilterPicker(completion: @escaping ([StashGroup]) -> Void) {
-        let query = GraphQLQueries.queryWithFragments("findGroups")
+        let query = GraphQLQueries.findGroupPickerOptionsQuery
         let variables: [String: Any] = [
             "filter": [
                 "page": 1,
@@ -360,8 +320,7 @@ extension StashDBViewModel {
             return
         }
         performGraphQLQuery(query: bodyString) { (response: GroupsResponse?) in
-            var list = response?.data?.findGroups.groups ?? []
-            list.sort { ($0.scene_count ?? 0) > ($1.scene_count ?? 0) }
+            let list = response?.data?.findGroups.groups ?? []
             Task { @MainActor in completion(list) }
         }
     }
@@ -409,10 +368,7 @@ extension StashDBViewModel {
     /// from scenes would fall outside a scene-sorted page. A server that rejects the group count
     /// or sort gets the tags by name without a count instead of an empty picker.
     func fetchAllTags(for context: TagCountContext, completion: @escaping ([Tag]) -> Void) {
-        var query = GraphQLQueries.queryWithFragments("findTags")
-        if let extra = context.extraCountField {
-            query = query.replacingOccurrences(of: "...TagFields", with: "...TagFields\n      \(extra)")
-        }
+        let query = GraphQLQueries.findTagsQuery(fields: "id name updated_at \(context.countField)")
         let variables: [String: Any] = [
             "filter": [
                 "per_page": 1000,
@@ -430,7 +386,7 @@ extension StashDBViewModel {
         performGraphQLQuery(query: bodyString) { (response: TagsResponse?) in
             if let tags = response?.data?.findTags.tags {
                 completion(tags)
-            } else if context.extraCountField != nil {
+            } else if context == .groups {
                 self.fetchAllTagsByName { completion($0) }
             } else {
                 completion([])

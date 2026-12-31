@@ -158,21 +158,22 @@ extension StashDBViewModel {
 
         // 1) Fetch file IDs for the image (so we can delete files like scenes do).
         //    Stash rescans will re-import the file if we only destroy the DB entity.
-        let fileIdsQuery = """
-        {
-          "query": "query { findImage(id: \\"\(imageId)\\") { visual_files { ... on BaseFile { id } } } }"
-        }
-        """
+        let variables: [String: Any] = ["id": imageId]
+        let fileIdsRequest = Self.requestBody(
+            "query ImageFiles($id: ID!) { findImage(id: $id) { visual_files { ... on BaseFile { id } } } }", variables
+        )
 
         // 2) Destroy the image record
-        let destroyMutation = """
-        {
-          "query": "mutation { imageDestroy(input: { id: \\"\(imageId)\\" }) }"
+        let destroyRequest = Self.requestBody(
+            "mutation ImageDestroy($id: ID!) { imageDestroy(input: { id: $id }) }", variables
+        )
+        guard let fileIdsRequest, let destroyRequest else {
+            completion(false)
+            return
         }
-        """
 
         AppLog.debug("🗑️ IMAGE DELETE: Deleting image + files \(imageId)")
-        performGraphQLMutationSilent(query: fileIdsQuery) { [weak self] preResult in
+        performGraphQLMutationSilent(query: fileIdsRequest) { [weak self] preResult in
             let fileIds: [String] = {
                 guard
                     let preResult,
@@ -184,7 +185,7 @@ extension StashDBViewModel {
                 return visualFiles.compactMap { $0["id"] as? String }
             }()
 
-            self?.performGraphQLMutationSilent(query: destroyMutation) { [weak self] result in
+            self?.performGraphQLMutationSilent(query: destroyRequest) { [weak self] result in
                 guard
                     let result,
                     let data = result["data"]?.value as? [String: Any],

@@ -1581,7 +1581,9 @@ extension ScenePerformer {
             birthdate: self.birthdate,
             country: nil,
             imagePath: nil,
-            sceneCount: self.sceneCount ?? 0,
+            // Scene queries leave the counts out. The performer is in this scene, so there is at
+            // least one: their page opens on Scenes and loads the real count itself.
+            sceneCount: self.sceneCount ?? 1,
             galleryCount: self.galleryCount ?? 0,
             gender: nil,
             ethnicity: nil,
