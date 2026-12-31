@@ -2447,7 +2447,7 @@
 			repositoryURL = "https://github.com/superuser404notfound/AetherEngine";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 7.86.0;
+				minimumVersion = 8.0.0;
 			};
 		};
 		EC0000000000000000000001 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
