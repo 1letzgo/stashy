@@ -20,15 +20,17 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 enum class TagCountContext(
     val sortField: String,
+    /** This kind's count in a tag query. */
+    val countField: String,
     @androidx.annotation.StringRes private val one: Int,
     @androidx.annotation.StringRes private val many: Int,
 ) {
-    Scenes("scenes_count", R.string.arg_count_scene, R.string.arg_count_scenes),
-    Performers("performers_count", R.string.arg_count_performer, R.string.arg_count_performers),
-    Galleries("galleries_count", R.string.arg_count_gallery, R.string.arg_count_galleries),
-    Images("images_count", R.string.arg_count_image, R.string.arg_count_images),
-    Markers("scene_markers_count", R.string.arg_count_marker, R.string.arg_count_markers),
-    Groups("groups_count", R.string.arg_count_group, R.string.arg_count_groups);
+    Scenes("scenes_count", "scene_count", R.string.arg_count_scene, R.string.arg_count_scenes),
+    Performers("performers_count", "performer_count", R.string.arg_count_performer, R.string.arg_count_performers),
+    Galleries("galleries_count", "gallery_count", R.string.arg_count_gallery, R.string.arg_count_galleries),
+    Images("images_count", "image_count", R.string.arg_count_image, R.string.arg_count_images),
+    Markers("scene_markers_count", "scene_marker_count", R.string.arg_count_marker, R.string.arg_count_markers),
+    Groups("groups_count", "group_count", R.string.arg_count_group, R.string.arg_count_groups);
 
     fun count(tag: Tag): Int? = when (this) {
         Scenes -> tag.sceneCount
@@ -403,22 +405,23 @@ object SceneEditing {
 
     // MARK: - Pickers (edit sheets)
 
-    /** iOS: `fetchAllTags(for:)` — the 1000 tags used most on the kind [context] edits. */
-    suspend fun allTags(context: TagCountContext): List<Tag> =
-        // `group_count` stays out of `TagFields` like on iOS, so this list has its own query.
-        if (context == TagCountContext.Groups) {
-            val data = GraphQL.data("query GroupTagPicker { findTags(filter: { per_page: 1000, sort: \"groups_count\", direction: DESC }) { tags { id name group_count } } }")
-            val tags = (data["findTags"] as? JsonObject)?.get("tags") as? JsonArray
-            tags.orEmpty().map { GraphQL.decode(Tag.serializer(), it) }
-        } else findPage("findTags", "findTags", "tags", Tag.serializer(), FindFilter(1, 1000, sort = context.sortField), "tag_filter", JsonObject(emptyMap())).items
+    /**
+     * iOS: `fetchAllTags(for:)` — the 1000 tags used most on the kind [context] edits, with only
+     * that kind's count; [withImage] adds the picture.
+     */
+    suspend fun allTags(context: TagCountContext, withImage: Boolean = false): List<Tag> =
+        PickerQueries.Tags.load(
+            Tag.serializer(), FindFilter(1, 1000, sort = context.sortField),
+            "id name ${context.countField}" + if (withImage) " image_path updated_at" else "",
+        )
 
-    /** Every tag in name order, with `parents` and `child_count` (the parent tag picker). */
+    /** Every tag in name order, with `child_count` (the parent tag picker). */
     suspend fun allTagsByName(): List<Tag> =
-        findPage("findTags", "findTags", "tags", Tag.serializer(), FindFilter(1, -1, sort = "name", direction = "ASC"), "tag_filter", JsonObject(emptyMap())).items
+        PickerQueries.Tags.load(Tag.serializer(), FindFilter(1, -1, sort = "name", direction = "ASC"), "id name child_count")
 
     /** iOS: `fetchAllPerformers`. */
     suspend fun allPerformers(): List<Performer> =
-        findPage("findPerformers", "findPerformers", "performers", Performer.serializer(), FindFilter(1, 1000, sort = "scenes_count"), "performer_filter", JsonObject(emptyMap())).items
+        findPage("findPerformerPickerOptions", "findPerformers", "performers", Performer.serializer(), FindFilter(1, 1000, sort = "scenes_count"), "performer_filter", JsonObject(emptyMap())).items
 
     /**
      * One page of performers for an add picker: the most used ones without [query], else the
@@ -427,16 +430,16 @@ object SceneEditing {
     suspend fun findPerformers(query: String?, limit: Int = 40): List<Performer> {
         val term = query?.trim()?.takeIf { it.isNotEmpty() }
         val filter = if (term == null) FindFilter(1, limit, sort = "scenes_count") else FindFilter(1, limit, sort = null, q = term)
-        return findPage("findPerformers", "findPerformers", "performers", Performer.serializer(), filter, "performer_filter", JsonObject(emptyMap())).items
+        return findPage("findPerformerPickerOptions", "findPerformers", "performers", Performer.serializer(), filter, "performer_filter", JsonObject(emptyMap())).items
     }
 
     /** iOS: `fetchAllStudios`. */
     suspend fun allStudios(): List<Studio> =
-        findPage("findStudios", "findStudios", "studios", Studio.serializer(), FindFilter(1, 1000, sort = "scenes_count"), "studio_filter", JsonObject(emptyMap())).items
+        findPage("findStudioPickerOptions", "findStudios", "studios", Studio.serializer(), FindFilter(1, 1000, sort = "scenes_count"), "studio_filter", JsonObject(emptyMap())).items
 
     /** Every studio in name order (the parent studio picker). */
     suspend fun allStudiosByName(): List<Studio> =
-        findPage("findStudios", "findStudios", "studios", Studio.serializer(), FindFilter(1, -1, sort = "name", direction = "ASC"), "studio_filter", JsonObject(emptyMap())).items
+        PickerQueries.Studios.load(Studio.serializer(), FindFilter(1, -1, sort = "name", direction = "ASC"), "id name image_path updated_at child_studios { id }")
 
     /** iOS: `fetchAllGroupsForScene` (all, by name). */
     suspend fun allGroups(): List<StashGroup> {

@@ -273,15 +273,38 @@ class SceneDetailModel(
 
     /** iOS: `refreshSceneDetails` — keeps a local resume time and the newer `updated_at`. */
     fun refreshDetails() {
+        refreshCustomFields()
         scope.launch {
             val updated = runCatching { ScenesRepository.scene(scene.id) }.getOrNull() ?: return@launch
             val preserved = scene.resumeTime
             var next = updated
             if (preserved != null && preserved > 0) next = next.copy(resumeTime = preserved)
-            next = next.copy(updatedAt = newerUpdatedAt(next.updatedAt, scene.updatedAt))
+            next = next.copy(updatedAt = newerUpdatedAt(next.updatedAt, scene.updatedAt), customFields = scene.customFields)
             scene = next
             player?.nowPlaying = SceneNowPlaying.of(next)
             refreshScrubSprites()
+        }
+    }
+
+    private var customFieldsJob: kotlinx.coroutines.Job? = null
+
+    /** The server answered which spoken language the scene has; until then "none" is not known. */
+    var customFieldsLoaded = false
+        private set
+    val customFieldsLoading: Boolean get() = customFieldsJob?.isActive == true
+
+    suspend fun awaitCustomFields() { customFieldsJob?.join() }
+
+    /** The spoken language for the subtitles; the scene itself never waits for it. */
+    private fun refreshCustomFields() {
+        val id = scene.id
+        val before = scene.customFields
+        customFieldsJob?.cancel()
+        customFieldsJob = scope.launch {
+            val fields = ScenesRepository.customFields(id) ?: return@launch
+            customFieldsLoaded = true
+            // A language picked meanwhile wins.
+            if (scene.id == id && scene.customFields == before) scene = scene.copy(customFields = fields)
         }
     }
 
@@ -643,7 +666,7 @@ class SceneDetailModel(
             val (ok, jobMessage) = SceneEditing.waitForJob(jobId)
             val updated = runCatching { ScenesRepository.scene(scene.id) }.getOrNull()
             if (updated != null) {
-                var next: Scene = updated
+                var next: Scene = updated.copy(customFields = scene.customFields)
                 scene.resumeTime?.takeIf { it > 0 }?.let { next = next.copy(resumeTime = it) }
                 if (ok) {
                     // Identify usually replaces the cover: bust like "Set as cover".

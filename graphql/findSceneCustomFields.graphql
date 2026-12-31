@@ -1,0 +1,7 @@
+# Stash 0.31+. Loaded apart from findScene: an older server rejects the whole query.
+query FindSceneCustomFields($id: ID!) {
+  findScene(id: $id) {
+    id
+    custom_fields
+  }
+}

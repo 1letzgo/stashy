@@ -1463,11 +1463,21 @@ object AITagSuggestions {
 
     // MARK: - GraphQL
 
+    /** Reads the whole library: `SceneListFields` without `stash_ids`, which nothing here shows. */
     private val STATS_SCENES = """
         query StatsScenes(${'$'}filter: FindFilterType, ${'$'}scene_filter: SceneFilterType) {
             findScenes(filter: ${'$'}filter, scene_filter: ${'$'}scene_filter) {
                 count
-                scenes { ...SceneListFields gallery_refs: galleries { id } }
+                scenes {
+                    id title code date organized resume_time play_count play_duration last_played_at o_counter rating100 created_at updated_at interactive
+                    studio { id name image_path updated_at }
+                    performers { id name birthdate updated_at }
+                    tags { id name }
+                    files { id path format width height duration video_codec audio_codec bit_rate frame_rate }
+                    paths { screenshot preview stream webp vtt sprite funscript interactive_heatmap caption }
+                    captions { language_code caption_type }
+                    gallery_refs: galleries { id }
+                }
             }
         }
     """
@@ -1501,7 +1511,11 @@ object AITagSuggestions {
     )
 
     private suspend fun fetchAllTags(): List<Tag> {
-        val data = GraphQL.named("findTags", vars("filter" to mapOf("per_page" to -1, "sort" to "name", "direction" to "ASC")))
+        // The counts order and label the tag picker, which reuses this list.
+        val data = GraphQL.data(
+            "query TagVocabulary(${'$'}filter: FindFilterType) { findTags(filter: ${'$'}filter) { tags { id name scene_count image_count gallery_count scene_marker_count performer_count } } }",
+            vars("filter" to mapOf("per_page" to -1, "sort" to "name", "direction" to "ASC")),
+        )
         val list = data["findTags"].obj?.get("tags") ?: return emptyList()
         return GraphQL.decode(ListSerializer(Tag.serializer()), list)
     }
@@ -1526,7 +1540,7 @@ object AITagSuggestions {
     private suspend fun fetchStatsPage(source: String, page: Int, index: IndexCollector? = null): Pair<List<AITagStatsItem>, Int> {
         val filter = mapOf("page" to page, "per_page" to AITagStatsMath.PAGE_SIZE, "sort" to "id", "direction" to "ASC")
         val scopeFilter = mapOf("tag_count" to mapOf("value" to 0, "modifier" to "GREATER_THAN"))
-        val (query, field, list, filterVar) = if (source == "scenes") listOf(STATS_SCENES + "\n" + de.letzgo.stashy.data.GraphQLQueries.load("fragment_SceneListFields"), "findScenes", "scenes", "scene_filter")
+        val (query, field, list, filterVar) = if (source == "scenes") listOf(STATS_SCENES, "findScenes", "scenes", "scene_filter")
         else listOf(STATS_IMAGES, "findImages", "images", "image_filter")
         val variables = if (source == "scenes") vars("filter" to filter) else vars("filter" to filter, filterVar to scopeFilter)
         val obj = GraphQL.data(query, variables)[field].obj

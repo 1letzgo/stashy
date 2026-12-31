@@ -110,7 +110,7 @@ class TagDetailScreen(val tagId: String, val preview: Tag? = null, private val f
 
     private var tab by mutableStateOf(
         when {
-            preview == null -> DetailTab.Scenes
+            preview?.sceneCount == null -> DetailTab.Scenes
             (preview.sceneCount ?: 0) > 0 -> DetailTab.Scenes
             (preview.galleryCount ?: 0) > 0 -> DetailTab.Galleries
             (preview.performerCount ?: 0) > 0 -> DetailTab.Performers

@@ -56,4 +56,16 @@ object ScenesRepository {
         val data = GraphQL.named("findScene", vars("id" to id))
         return data["findScene"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.let { GraphQL.decode(Scene.serializer(), it) }
     }
+
+    /**
+     * The scene's `custom_fields` (Stash 0.31+). A query of its own, so an older server that does
+     * not know the field still answers [scene]. Null when the server has none or the query failed.
+     */
+    suspend fun customFields(id: String): JsonObject? = try {
+        GraphQL.named("findSceneCustomFields", vars("id" to id))["findScene"].obj?.get("custom_fields").obj
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 }

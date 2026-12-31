@@ -1,14 +1,16 @@
+# Scene page. Studio, performers and tags carry only what the page shows; counts cost the server
+# one query per entry, and the detail pages load the full entry themselves.
+# custom_fields: see findSceneCustomFields.graphql (scenes only have them since Stash 0.31).
 fragment SceneFields on Scene {
   id title code details director date organized resume_time play_count play_duration last_played_at o_counter rating100 created_at updated_at interactive
-  studio { ...StudioFields }
-  performers { ...PerformerFields }
+  studio { id name image_path updated_at }
+  performers { id name disambiguation birthdate image_path updated_at }
   files { id path format width height duration video_codec audio_codec bit_rate frame_rate }
-  tags { ...TagFields }
+  tags { id name }
   galleries { id title date image_count updated_at cover { id paths { thumbnail } } }
   groups { group { id name updated_at front_image_path } scene_index }
   paths { screenshot preview stream webp vtt sprite funscript interactive_heatmap caption }
   captions { language_code caption_type }
-  custom_fields
   stash_ids { endpoint stash_id }
   scene_markers {
     id

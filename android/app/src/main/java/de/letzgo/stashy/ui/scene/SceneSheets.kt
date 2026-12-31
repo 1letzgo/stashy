@@ -353,7 +353,10 @@ fun PerformersPickerSheet(
         multiple = true,
         load = {
             val head = own.map { if (addOnly) it.copy(subtitle = tr(R.string.added)) else it }
-            head + (if (addOnly) SceneEditing.findPerformers(null, 60) else SceneEditing.allPerformers()).map(::entry)
+            val loaded = (if (addOnly) SceneEditing.findPerformers(null, 60) else SceneEditing.allPerformers()).map(::entry)
+            // The scene sends its performers without a scene count; the loaded page has it.
+            val subtitles = loaded.associate { it.id to it.subtitle }
+            head.map { if (it.subtitle == null) it.copy(subtitle = subtitles[it.id]) else it } + loaded
         },
         create = { name -> entry(SceneEditing.createPerformer(name)) },
         createFailedText = tr(R.string.error_create_performer),
@@ -850,7 +853,7 @@ fun SetTagImageFromFrameSheet(imageDataURL: String, sceneTags: List<Tag>, onDism
     var allTags by remember { mutableStateOf<List<Tag>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var search by remember { mutableStateOf("") }
-    var selectedId by remember { mutableStateOf(sortedByFrequency(sceneTags).firstOrNull()?.id) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val preview = remember(imageDataURL) {
         runCatching {
@@ -860,7 +863,7 @@ fun SetTagImageFromFrameSheet(imageDataURL: String, sceneTags: List<Tag>, onDism
     }
     LaunchedEffect(Unit) {
         // A tag image from this scene's frame: ranked by scene use (`sortedByFrequency`).
-        val ranked = sortedByFrequency(runCatching { SceneEditing.allTags(TagCountContext.Scenes) }.getOrDefault(emptyList()))
+        val ranked = sortedByFrequency(runCatching { SceneEditing.allTags(TagCountContext.Scenes, withImage = true) }.getOrDefault(emptyList()))
         allTags = ranked; loading = false
         if (selectedId == null) {
             val byId = ranked.associateBy { it.id }

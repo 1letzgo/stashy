@@ -1,0 +1,9 @@
+query FindStudioPickerOptions($filter: FindFilterType, $studio_filter: StudioFilterType) {
+  findStudios(filter: $filter, studio_filter: $studio_filter) {
+    count
+    studios {
+      id name aliases image_path scene_count updated_at
+      child_studios { id }
+    }
+  }
+}

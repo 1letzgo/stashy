@@ -111,6 +111,9 @@ object GraphQL {
 
     private class DatabaseLocked : Exception()
 
+    private val operation = Regex("""\b(?:query|mutation)\s+(\w+)""")
+    internal fun operationName(query: String): String = operation.find(query)?.groupValues?.get(1) ?: "unnamed"
+
     private suspend fun perform(query: String, variables: JsonObject?): JsonObject = withContext(Dispatchers.IO) {
         // A running endpoint probe decides the address first (local vs external).
         ServerEndpointSelector.settle()
@@ -145,6 +148,8 @@ object GraphQL {
                 if (errors.any { it.contains("Cannot query field") }) throw GraphQLError.Query(tr(R.string.error_graphql_schema_not_compatible), errors)
                 throw GraphQLError.Query(errors.firstOrNull() ?: tr(R.string.error_query_failed), errors)
             }
+            // Data and errors together: the field the server failed on is missing from the answer.
+            if (errors.isNotEmpty()) android.util.Log.w("StashyGraphQL", "${operationName(query)}: partial answer, ${errors.take(3).joinToString("; ")}")
             data
         }
     }

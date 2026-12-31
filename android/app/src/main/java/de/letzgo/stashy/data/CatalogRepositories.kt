@@ -83,8 +83,8 @@ object CatalogRepository {
     private fun <T> spec(mode: FilterMode): Spec<T> = when (mode) {
         FilterMode.Scenes -> Spec("findScenes", "scenes", "scene_filter", Scene.serializer(), 20)
         FilterMode.Performers -> Spec("findPerformers", "performers", "performer_filter", Performer.serializer(), 50)
-        FilterMode.Studios -> Spec("findStudios", "studios", "studio_filter", Studio.serializer(), 500)
-        FilterMode.Tags -> Spec("findTags", "tags", "tag_filter", Tag.serializer(), 500)
+        FilterMode.Studios -> Spec("findStudios", "studios", "studio_filter", Studio.serializer(), 100)
+        FilterMode.Tags -> Spec("findTags", "tags", "tag_filter", Tag.serializer(), 100)
         FilterMode.Galleries -> Spec("findGalleries", "galleries", "gallery_filter", Gallery.serializer(), 20)
         FilterMode.Images -> Spec("findImages", "images", "image_filter", StashImage.serializer(), 100)
         FilterMode.Groups -> Spec("findGroups", "groups", "group_filter", StashGroup.serializer(), 20)
@@ -272,23 +272,18 @@ object FilterPickerRepository {
 
     private fun countFilter(field: String) = buildJsonObject { put(field, criterion(0, "GREATER_THAN")) }
 
-    private suspend fun names(document: String, listField: String, filterVar: String?, filter: FindFilter, entity: JsonObject?): List<FilterEntityOption> {
-        val variables = buildJsonObject {
-            put("filter", filter.json())
-            if (filterVar != null && entity != null) put(filterVar, entity)
+    private suspend fun names(query: PickerQueries, filter: FindFilter, entity: JsonObject? = null): List<FilterEntityOption> =
+        query.rows(filter.json(), entity).mapNotNull { el ->
+            el.obj?.let { o -> o["id"].primitiveContent?.let { FilterEntityOption(it, o["name"].primitiveContent ?: "") } }
         }
-        val data = GraphQL.named(document, variables)
-        val list = (data[document].obj?.get(listField) as? JsonArray) ?: return emptyList()
-        return list.mapNotNull { el -> el.obj?.let { o -> o["id"].primitiveContent?.let { FilterEntityOption(it, o["name"].primitiveContent ?: "") } } }
-    }
 
     private suspend fun tags(countField: String?, sort: String, direction: String = "DESC") =
-        names("findTags", "tags", "tag_filter", FindFilter(1, MAX, sort, direction), countField?.let { countFilter(it) })
+        names(PickerQueries.Tags, FindFilter(1, MAX, sort, direction), countField?.let { countFilter(it) })
 
     suspend fun load(kind: PickerKind): List<FilterEntityOption> = when (kind) {
-        PickerKind.Studios -> names("findStudios", "studios", "studio_filter", FindFilter(1, MAX, "scenes_count", "DESC"), countFilter("scene_count"))
-        PickerKind.ImageStudios -> names("findStudios", "studios", "studio_filter", FindFilter(1, MAX, "images_count", "DESC"), countFilter("image_count"))
-        PickerKind.GalleryStudios -> names("findStudios", "studios", "studio_filter", FindFilter(1, MAX, "galleries_count", "DESC"), countFilter("gallery_count"))
+        PickerKind.Studios -> names(PickerQueries.Studios, FindFilter(1, MAX, "scenes_count", "DESC"), countFilter("scene_count"))
+        PickerKind.ImageStudios -> names(PickerQueries.Studios, FindFilter(1, MAX, "images_count", "DESC"), countFilter("image_count"))
+        PickerKind.GalleryStudios -> names(PickerQueries.Studios, FindFilter(1, MAX, "galleries_count", "DESC"), countFilter("gallery_count"))
         PickerKind.Tags -> tags("scene_count", "scenes_count")
         PickerKind.ImageTags -> tags("image_count", "images_count")
         PickerKind.PerformerTags -> tags("performer_count", "performers_count")
@@ -297,8 +292,8 @@ object FilterPickerRepository {
         PickerKind.GroupTags -> tags("group_count", "groups_count")
         PickerKind.StudioTags -> tags("studio_count", "name", "ASC")
         PickerKind.AllTags -> tags(null, "name", "ASC")
-        PickerKind.Groups -> names("findGroups", "groups", "group_filter", FindFilter(1, 1000, "scenes_count", "DESC"), countFilter("scene_count"))
-        PickerKind.Performers -> names("findPerformers", "performers", "performer_filter", FindFilter(1, 1000, "scenes_count", "DESC"), null)
+        PickerKind.Groups -> names(PickerQueries.Groups, FindFilter(1, 1000, "scenes_count", "DESC"), countFilter("scene_count"))
+        PickerKind.Performers -> names(PickerQueries.Performers, FindFilter(1, 1000, "scenes_count", "DESC"))
         PickerKind.Folders -> folders(null, 300)
     }
 
@@ -323,11 +318,11 @@ object FilterPickerRepository {
         if (term.isEmpty()) return emptyList()
         val filter = FindFilter(1, limit, sort = null, q = term)
         return when (kind) {
-            PickerKind.Studios, PickerKind.ImageStudios, PickerKind.GalleryStudios -> names("findStudios", "studios", null, filter, null)
-            PickerKind.Groups -> names("findGroups", "groups", null, filter, null)
-            PickerKind.Performers -> names("findPerformers", "performers", null, filter, null)
+            PickerKind.Studios, PickerKind.ImageStudios, PickerKind.GalleryStudios -> names(PickerQueries.Studios, filter)
+            PickerKind.Groups -> names(PickerQueries.Groups, filter)
+            PickerKind.Performers -> names(PickerQueries.Performers, filter)
             PickerKind.Folders -> folders(term, limit)
-            else -> names("findTags", "tags", null, filter, null)
+            else -> names(PickerQueries.Tags, filter)
         }
     }
 }

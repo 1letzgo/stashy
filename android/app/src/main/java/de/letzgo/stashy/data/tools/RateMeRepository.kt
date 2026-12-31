@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.letzgo.stashy.data.GraphQL
+import de.letzgo.stashy.data.PickerQueries
 import de.letzgo.stashy.data.GraphQLError
 import de.letzgo.stashy.data.IdName
 import de.letzgo.stashy.data.ImagePaths
@@ -410,10 +411,8 @@ object RateMePickerOptions {
         put("direction", JsonPrimitive("DESC"))
     }
 
-    private suspend fun run(document: String, field: String, listField: String, variables: JsonObject): List<RateMeOption> {
-        val data = GraphQL.named(document, variables)
-        val arr = data[field].obj?.get(listField) as? JsonArray ?: return emptyList()
-        return arr.mapNotNull { e ->
+    private suspend fun run(query: PickerQueries, filter: JsonObject, entity: JsonObject? = null): List<RateMeOption> {
+        return query.rows(filter, entity).mapNotNull { e ->
             val o = e as? JsonObject ?: return@mapNotNull null
             val id = o["id"].stringOrNull ?: return@mapNotNull null
             RateMeOption(id, o["name"].stringOrNull ?: "")
@@ -422,39 +421,22 @@ object RateMePickerOptions {
 
     /** iOS: `fetchPerformersForFilterPicker` / `fetchStudiosForLiveFilterPicker` / `fetchTagsFor…LiveFilterPicker`. */
     private suspend fun fetch(kind: RateMePickerKind): List<RateMeOption> = when (kind) {
-        RateMePickerKind.Performers -> run("findPerformers", "findPerformers", "performers", buildJsonObject {
-            put("filter", findFilter(1000, "scenes_count", page = null))
-            put("performer_filter", JsonObject(emptyMap()))
-        })
-        RateMePickerKind.Studios -> run("findStudios", "findStudios", "studios", buildJsonObject {
-            put("filter", findFilter(PICKER_MAX, "scenes_count"))
-            put("studio_filter", countFilter("scene_count"))
-        })
-        RateMePickerKind.ImageStudios -> run("findStudios", "findStudios", "studios", buildJsonObject {
-            put("filter", findFilter(PICKER_MAX, "images_count"))
-            put("studio_filter", countFilter("image_count"))
-        })
-        RateMePickerKind.Tags -> run("findTags", "findTags", "tags", buildJsonObject {
-            put("filter", findFilter(PICKER_MAX, "scenes_count"))
-            put("tag_filter", countFilter("scene_count"))
-        })
-        RateMePickerKind.ImageTags -> run("findTags", "findTags", "tags", buildJsonObject {
-            put("filter", findFilter(PICKER_MAX, "images_count"))
-            put("tag_filter", countFilter("image_count"))
-        })
+        RateMePickerKind.Performers -> run(PickerQueries.Performers, findFilter(1000, "scenes_count", page = null))
+        RateMePickerKind.Studios -> run(PickerQueries.Studios, findFilter(PICKER_MAX, "scenes_count"), countFilter("scene_count"))
+        RateMePickerKind.ImageStudios -> run(PickerQueries.Studios, findFilter(PICKER_MAX, "images_count"), countFilter("image_count"))
+        RateMePickerKind.Tags -> run(PickerQueries.Tags, findFilter(PICKER_MAX, "scenes_count"), countFilter("scene_count"))
+        RateMePickerKind.ImageTags -> run(PickerQueries.Tags, findFilter(PICKER_MAX, "images_count"), countFilter("image_count"))
     }
 
     /** iOS: `searchFilterPickerOptions` — name search over the full list (limit 60). */
     private suspend fun searchServer(kind: RateMePickerKind, term: String): List<RateMeOption> {
-        val vars = buildJsonObject {
-            put("filter", buildJsonObject {
-                put("page", JsonPrimitive(1)); put("per_page", JsonPrimitive(60)); put("q", JsonPrimitive(term))
-            })
+        val filter = buildJsonObject {
+            put("page", JsonPrimitive(1)); put("per_page", JsonPrimitive(60)); put("q", JsonPrimitive(term))
         }
         return when (kind) {
-            RateMePickerKind.Performers -> run("findPerformers", "findPerformers", "performers", vars)
-            RateMePickerKind.Studios, RateMePickerKind.ImageStudios -> run("findStudios", "findStudios", "studios", vars)
-            RateMePickerKind.Tags, RateMePickerKind.ImageTags -> run("findTags", "findTags", "tags", vars)
+            RateMePickerKind.Performers -> run(PickerQueries.Performers, filter)
+            RateMePickerKind.Studios, RateMePickerKind.ImageStudios -> run(PickerQueries.Studios, filter)
+            RateMePickerKind.Tags, RateMePickerKind.ImageTags -> run(PickerQueries.Tags, filter)
         }
     }
 }

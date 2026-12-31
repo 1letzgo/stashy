@@ -1,0 +1,8 @@
+query FindPerformerPickerOptions($filter: FindFilterType, $performer_filter: PerformerFilterType) {
+  findPerformers(filter: $filter, performer_filter: $performer_filter) {
+    count
+    performers {
+      id name disambiguation alias_list birthdate image_path scene_count updated_at
+    }
+  }
+}

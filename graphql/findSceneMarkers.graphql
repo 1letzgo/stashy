@@ -32,7 +32,7 @@ query FindSceneMarkers($filter: FindFilterType, $scene_marker_filter: SceneMarke
           frame_rate
         }
         performers {
-          ...PerformerFields
+          id name disambiguation birthdate image_path updated_at
         }
       }
       primary_tag {

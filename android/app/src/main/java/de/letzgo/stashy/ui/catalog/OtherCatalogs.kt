@@ -76,7 +76,7 @@ fun PerformersList(c: CatalogController<Performer>, topPadding: androidx.compose
     CatalogFilterSortSheet(c)
 }
 
-/** iOS: `StudiosView` — logo cards, 500 per page. */
+/** iOS: `StudiosView` — logo cards, 100 per page. */
 @Composable
 fun StudiosCatalog() {
     val c = rememberCatalogController<Studio>(FilterMode.Studios)

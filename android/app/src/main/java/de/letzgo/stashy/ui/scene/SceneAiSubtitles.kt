@@ -193,11 +193,21 @@ class SceneAiSubtitles(private val model: SceneDetailModel) {
             return
         }
         val scene = model.scene
-        // No language on the scene yet: take the one the file declares on its audio track and save it.
         var sceneLanguage = scene.spokenLanguageCode
+        // The scene's language arrives after the scene; playback can start before it.
+        if (sceneLanguage == null && model.customFieldsLoading) {
+            startJob?.cancel()
+            startJob = model.scope.launch {
+                model.awaitCustomFields()
+                setTeleprompterMode(mode, userInitiated)
+            }
+            return
+        }
+        // No language on the scene yet: take the one the file declares on its audio track and save it.
+        // Not saved when the server's own value is unknown, it would be overwritten.
         if (sceneLanguage == null) {
             AudioTrackLanguage.tag(player.audioTracks, player.activeAudioTrackId)?.let { fromFile ->
-                applySceneLanguage(fromFile, detected = true)
+                if (model.customFieldsLoaded) applySceneLanguage(fromFile, detected = true)
                 sceneLanguage = fromFile
             }
         }
