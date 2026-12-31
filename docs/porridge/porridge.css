@@ -169,7 +169,8 @@
 .btn.pg-ghost:hover { background: var(--hover); }
 
 /* ---------- footer: one more column for Porridge's own pages ---------- */
-.footer-grid.pg-footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+.footer-grid.pg-footer-grid { grid-template-columns: 1.4fr repeat(5, 1fr); }
+@media (max-width: 1040px) { .footer-grid.pg-footer-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 760px) { .footer-grid.pg-footer-grid { grid-template-columns: 1fr 1fr; } }
 
 /* ---------- document pages (privacy, press, changelog) ---------- */

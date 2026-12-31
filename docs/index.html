@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KommSchon — small apps, no tracking</title>
-  <meta name="description" content="KommSchon builds small native apps without ads or tracking, close to your own server, your home network and your town.">
+  <title>KommSchon — small apps and games, no tracking</title>
+  <meta name="description" content="KommSchon builds small native apps and browser games without ads or tracking, close to your own server, your home network and your town.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f131b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icons/kommschon.svg">
@@ -61,10 +61,23 @@
         <li><a href="stashy.html"><img src="icons/stashy.png" alt="" width="26" height="26">stashy</a></li>
         <li><a href="abstand.html"><img src="icons/abstand.png" alt="" width="26" height="26">abstand</a></li>
         <li><a href="tasmoty.html"><img src="icons/tasmoty.png" alt="" width="26" height="26">tasmoty</a></li>
-        <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
-        <li><a href="spoog.html"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
-        <li><a href="wooge.html"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
-        <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
+        <li class="nav-group">
+          <button type="button" aria-expanded="false" aria-controls="nav-travel">Travel</button>
+          <ul id="nav-travel">
+            <li><a href="loog.html"><img src="icons/loog.png" alt="" width="26" height="26">loog</a></li>
+            <li><a href="spoog.html"><img src="icons/spoog.png" alt="" width="26" height="26">spoog</a></li>
+            <li><a href="wooge.html"><img src="icons/wooge.png" alt="" width="26" height="26">wooge</a></li>
+            <li><a href="stede.html"><img src="icons/stede.png" alt="" width="26" height="26">stede</a></li>
+          </ul>
+        </li>
+        <li class="nav-group">
+          <button type="button" aria-expanded="false" aria-controls="nav-games">Games</button>
+          <ul id="nav-games">
+            <li><a href="wattvice.html"><img src="icons/wattvice.png" alt="" width="26" height="26">wattvice</a></li>
+            <li><a href="claynite.html"><img src="icons/claynite.png" alt="" width="26" height="26">claynite</a></li>
+            <li><a href="k1te.html"><img src="icons/k1te.png" alt="" width="26" height="26">k1te</a></li>
+          </ul>
+        </li>
         <li class="nav-cta"><a href="mailto:stashy@letzgo.me">Contact</a></li>
       </ul>
     </div>
@@ -75,11 +88,11 @@
     <section class="home-hero">
       <div class="wrap">
         <div class="home-hero-text" id="hero-text">
-          <p class="home-eyebrow">KommSchon · app workshop</p>
-          <h1 class="home-title">Small apps.<br><span>Zero tracking.</span></h1>
-          <p class="home-lead">Native apps that talk straight to your server, your home network or your town – no ads, no analytics, no detour.</p>
+          <p class="home-eyebrow">KommSchon · apps and games</p>
+          <h1 class="home-title">Apps and games.<br><span>Zero tracking.</span></h1>
+          <p class="home-lead">Small native apps that talk straight to your server, your home network or your town. And games that start right in your browser. No ads, no trackers.</p>
         </div>
-        <nav class="orbit" id="orbit" aria-label="Apps">
+        <nav class="orbit" id="orbit" aria-label="Apps and games">
           <a class="orbit-item" href="porridge.html" style="--i:0"><img src="icons/porridge.png" alt="" width="96" height="96"><span>porridge</span></a>
           <a class="orbit-item" href="stashy.html" style="--i:1"><img src="icons/stashy.png" alt="" width="96" height="96"><span>stashy</span></a>
           <a class="orbit-item" href="abstand.html" style="--i:2"><img src="icons/abstand.png" alt="" width="96" height="96"><span>abstand</span></a>
@@ -88,6 +101,9 @@
           <a class="orbit-item" href="spoog.html" style="--i:5"><img src="icons/spoog.png" alt="" width="96" height="96"><span>spoog</span></a>
           <a class="orbit-item" href="wooge.html" style="--i:6"><img src="icons/wooge.png" alt="" width="96" height="96"><span>wooge</span></a>
           <a class="orbit-item" href="stede.html" style="--i:7"><img src="icons/stede.png" alt="" width="96" height="96"><span>stede</span></a>
+          <a class="orbit-item" href="wattvice.html" style="--i:8"><img src="icons/wattvice.png" alt="" width="96" height="96"><span>wattvice</span></a>
+          <a class="orbit-item" href="claynite.html" style="--i:9"><img src="icons/claynite.png" alt="" width="96" height="96"><span>claynite</span></a>
+          <a class="orbit-item" href="k1te.html" style="--i:10"><img src="icons/k1te.png" alt="" width="96" height="96"><span>k1te</span></a>
         </nav>
       </div>
     </section>
@@ -96,9 +112,9 @@
       <div class="wrap">
         <h2 class="reveal">Native. Private. Local.</h2>
         <div class="cols">
-          <div class="reveal"><h3>Native</h3><p>Built with each platform’s own tools: real apps instead of web wrappers. Fast, fluid and the way the system is meant to feel.</p></div>
-          <div class="reveal"><h3>Private</h3><p>No analytics tools, no ad SDKs, no tracking. What you watch, hear, write or say is yours and not our business.</p></div>
-          <div class="reveal"><h3>Local</h3><p>A self-hosted server, your own home network, your own town: built for what lies right outside your door.</p></div>
+          <div class="reveal"><h3>Native</h3><p>Our apps are built with each platform’s own tools and feel the way the system is meant to feel. Only the games live in the browser, so you can play without installing anything.</p></div>
+          <div class="reveal"><h3>Private</h3><p>No third-party analytics, no ad SDKs, no tracking. What you watch, hear, write or say is yours and not our business.</p></div>
+          <div class="reveal"><h3>Local</h3><p>A self-hosted server, your own home network, your own town: built for what lies right outside your door. Even the streets in wattvice are real ones.</p></div>
         </div>
       </div>
     </section>
@@ -113,7 +129,7 @@
         <article class="feature reveal" style="--c: var(--rot)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-server"/></svg>
           <h3>Straight to the source</h3>
-          <p>An app talks to your own server, your network or a public source. Where one needs a server of ours, its privacy policy says exactly what that server sees.</p>
+          <p>An app talks to your own server, your network or a public source. Where an app or a game needs a server of ours, its privacy policy says exactly what that server sees.</p>
         </article>
         <article class="feature reveal" style="--c: var(--lila)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-shield"/></svg>
@@ -123,7 +139,7 @@
         <article class="feature reveal" style="--c: var(--gruen)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-star"/></svg>
           <h3>Free at the core</h3>
-          <p>The core of an app is free. Where there is something to buy, it is a clear extra, once or as a subscription, and never ads.</p>
+          <p>The core of an app is free, and so are the games in your browser. Where there is something to buy, it is a clear extra, once or as a subscription, and never ads.</p>
         </article>
         <article class="feature reveal" style="--c: var(--gelb)">
           <svg class="f-ico" aria-hidden="true"><use href="#i-code"/></svg>
@@ -157,7 +173,7 @@
     <div class="wrap footer-grid">
       <div>
         <a class="brand" href="index.html"><span>kommschon</span></a>
-        <p>Small, native apps – no ads, no tracking.</p>
+        <p>Small apps and games – no ads, no tracking.</p>
       </div>
       <div>
         <h4>Apps</h4>
@@ -166,10 +182,23 @@
           <li><a href="stashy.html">stashy</a></li>
           <li><a href="abstand.html">abstand</a></li>
           <li><a href="tasmoty.html">tasmoty</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Travel</h4>
+        <ul>
           <li><a href="loog.html">loog</a></li>
           <li><a href="spoog.html">spoog</a></li>
           <li><a href="wooge.html">wooge</a></li>
           <li><a href="stede.html">stede</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Games</h4>
+        <ul>
+          <li><a href="wattvice.html">wattvice</a></li>
+          <li><a href="claynite.html">claynite</a></li>
+          <li><a href="k1te.html">k1te</a></li>
         </ul>
       </div>
       <div>
@@ -198,8 +227,23 @@
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); }
+      if (e.key === 'Escape') { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); openGroup(null); }
     });
+
+    // Travel and Games open as small menus on wide windows. In the narrow
+    // menu both lists are always visible and the buttons act as headings.
+    var groups = [].slice.call(document.querySelectorAll('.nav-group'));
+    function openGroup(which) {
+      groups.forEach(function (g) {
+        var on = g === which;
+        g.classList.toggle('open', on);
+        g.firstElementChild.setAttribute('aria-expanded', on);
+      });
+    }
+    groups.forEach(function (g) {
+      g.firstElementChild.addEventListener('click', function () { openGroup(g.classList.contains('open') ? null : g); });
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.nav-group')) openGroup(null); });
 
     // App icons travel on a rounded rectangle around the headline. Where the
     // window is too narrow for its sides, they run off screen: one row passes
