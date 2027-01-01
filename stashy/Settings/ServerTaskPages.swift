@@ -50,12 +50,20 @@ enum ServerTaskEntry: String, CaseIterable, Identifiable {
 // MARK: - Direct start from the overview
 
 extension ServerTaskEntry {
-    /// Scan and Identify also start from their row in the overview.
-    var runsDirectly: Bool { self == .scan || self == .identify }
+    /// Every task but Maintenance also starts from its row in the overview.
+    var runsDirectly: Bool { self != .maintenance }
+
+    /// Auto Tag asks first, as on its page: what to run once confirmed, and for which server.
+    struct PendingAutoTag {
+        let selection: [String: Bool]
+        let serverID: UUID?
+    }
 
     enum DirectRunResult {
         case started(String)
         case failed(String)
+        /// Nothing was started yet: `runConfirmed` does it after the user agreed.
+        case needsConfirmation(PendingAutoTag)
         /// The server was switched while its setup was loading: nothing was started.
         case cancelled
     }
@@ -66,8 +74,8 @@ extension ServerTaskEntry {
     func runDirectly(viewModel: StashDBViewModel) async -> DirectRunResult {
         let serverID = ServerConfigManager.shared.activeConfig?.id
         switch self {
-        case .scan:
-            let kind = ServerTaskKind.scan
+        case .scan, .generate, .autoTag:
+            let kind: ServerTaskKind = self == .scan ? .scan : (self == .generate ? .generate : .autoTag)
             var selection = ServerTaskOptionsStore.saved(kind)
             if selection == nil {
                 selection = await ServerTaskOptionsStore.fetchServerDefaults()?[kind]
@@ -75,10 +83,10 @@ extension ServerTaskEntry {
             guard ServerConfigManager.shared.activeConfig?.id == serverID else { return .cancelled }
             let options = kind.selection(selection ?? kind.fallbackSelection, in: .library)
             guard kind.canStart(options) else { return .failed(tr("hint_turn_on_one_option_to_start")) }
-            let result = await viewModel.startServerTask(kind, input: kind.input(for: options), scope: .library)
-            return result.ok
-                ? .started(tr("hint_added_to_servers_job_queue"))
-                : .failed(result.error ?? tr("hint_server_did_not_start_task"))
+            if kind == .autoTag {
+                return .needsConfirmation(PendingAutoTag(selection: options, serverID: serverID))
+            }
+            return await Self.start(kind, options: options, viewModel: viewModel)
 
         case .identify:
             let loaded = await IdentifySelectionStore.fetchSetup()
@@ -94,9 +102,25 @@ extension ServerTaskEntry {
                 ? .started(tr("action_identify_started_using_arg", setup.names(for: selection).joined(separator: ", ")))
                 : .failed(result.error ?? tr("error_start_identify_please_check_your"))
 
-        case .generate, .autoTag, .maintenance:
+        case .maintenance:
             return .cancelled
         }
+    }
+
+    @MainActor
+    static func runConfirmed(_ pending: PendingAutoTag, viewModel: StashDBViewModel) async -> DirectRunResult {
+        guard ServerConfigManager.shared.activeConfig?.id == pending.serverID else { return .cancelled }
+        return await start(.autoTag, options: pending.selection, viewModel: viewModel)
+    }
+
+    @MainActor
+    private static func start(
+        _ kind: ServerTaskKind, options: [String: Bool], viewModel: StashDBViewModel
+    ) async -> DirectRunResult {
+        let result = await viewModel.startServerTask(kind, input: kind.input(for: options), scope: .library)
+        return result.ok
+            ? .started(tr("hint_added_to_servers_job_queue"))
+            : .failed(result.error ?? tr("hint_server_did_not_start_task"))
     }
 }
 
@@ -269,7 +293,7 @@ struct ServerTaskOptionsView: View {
             Button(tr("auto_tag")) { start() }
             Button(tr("action_cancel"), role: .cancel) { }
         } message: {
-            Text(tr("hint_auto_tag_confirm_arg", autoTagTargetList))
+            Text(tr("hint_auto_tag_confirm_arg", kind.tickedTitles(in: selection)))
         }
         .alert(kind.title, isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button(tr("ok"), role: .cancel) { }
@@ -351,15 +375,6 @@ struct ServerTaskOptionsView: View {
                 .frame(width: 24, alignment: .center)
         }
         .padding(.vertical, 2)
-    }
-
-    /// The ticked Auto Tag targets, one per line, for the confirmation (a list, not a sentence
-    /// built from keys, so every language reads it the same way).
-    private var autoTagTargetList: String {
-        kind.options
-            .filter { selection[$0.key] == true }
-            .map { "• " + tr($0.titleKey) }
-            .joined(separator: "\n")
     }
 
     private func optionRow(_ option: ServerTaskOption) -> some View {

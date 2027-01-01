@@ -142,6 +142,15 @@ enum ServerTaskKind: String, CaseIterable, Identifiable {
         return options.contains { !$0.isModifier && selection[$0.key] == true }
     }
 
+    /// The ticked options, one per line, for Auto Tag's confirmation (a list, not a sentence
+    /// built from keys, so every language reads it the same way).
+    func tickedTitles(in selection: [String: Bool]) -> String {
+        options
+            .filter { selection[$0.key] == true }
+            .map { "• " + tr($0.titleKey) }
+            .joined(separator: "\n")
+    }
+
     /// Applies a toggle with its coupling: an option that renders inside another one turns
     /// that one on, and turning the other one off turns it off.
     func toggled(_ selection: [String: Bool], key: String, isOn: Bool) -> [String: Bool] {

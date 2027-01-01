@@ -888,6 +888,9 @@ struct ToolsServerView: View {
     @State private var cleanupKind: CleanupKind = .tags
     @State private var cleanupCandidates: [LibraryCleanupCandidate] = []
     @State private var showCleanupConfirmation = false
+    /// Auto Tag from its row in the overview, waiting for the confirmation.
+    @State private var pendingAutoTag: ServerTaskEntry.PendingAutoTag?
+    @State private var showAutoTagConfirmation = false
     /// Server-Job-Queue, alle 2 s aktualisiert, solange die Seite sichtbar ist.
     @State private var jobs: [StashQueuedJob] = []
     @State private var jobsLoaded = false
@@ -1047,6 +1050,12 @@ struct ToolsServerView: View {
             Button(tr("action_cancel"), role: .cancel) { runningTask = nil }
         } message: {
             Text(cleanupConfirmationMessage)
+        }
+        .alert(tr("confirm_auto_tag_whole_library"), isPresented: $showAutoTagConfirmation, presenting: pendingAutoTag) { pending in
+            Button(tr("auto_tag")) { runConfirmed(pending) }
+            Button(tr("action_cancel"), role: .cancel) { runningTask = nil }
+        } message: { pending in
+            Text(tr("hint_auto_tag_confirm_arg", ServerTaskKind.autoTag.tickedTitles(in: pending.selection)))
         }
         .onAppear {
             if activeServer != nil {
@@ -1230,8 +1239,8 @@ struct ToolsServerView: View {
         .stashyGroupedBlockRow(index: index, count: count)
     }
     
-    /// Starts Scan or Identify right from the overview, like Start on its page (the row itself
-    /// still opens the page).
+    /// Starts a task right from the overview, like Start on its page (the row itself still opens
+    /// the page).
     @ViewBuilder
     private func directRunButton(_ entry: ServerTaskEntry) -> some View {
         if runningTask == entry.id {
@@ -1255,16 +1264,31 @@ struct ToolsServerView: View {
         guard runningTask == nil else { return }
         runningTask = entry.id
         Task {
-            switch await entry.runDirectly(viewModel: viewModel) {
-            case .started(let message):
-                runningTask = nil
-                ToastManager.shared.show(message)
-                await refreshJobs()
-            case .failed(let message):
-                showResult(title: entry.title, message: message)
-            case .cancelled:
-                runningTask = nil
-            }
+            await finish(entry, with: entry.runDirectly(viewModel: viewModel))
+        }
+    }
+
+    private func runConfirmed(_ pending: ServerTaskEntry.PendingAutoTag) {
+        runningTask = ServerTaskEntry.autoTag.id
+        Task {
+            await finish(.autoTag, with: ServerTaskEntry.runConfirmed(pending, viewModel: viewModel))
+        }
+    }
+
+    private func finish(_ entry: ServerTaskEntry, with result: ServerTaskEntry.DirectRunResult) async {
+        switch result {
+        case .started(let message):
+            runningTask = nil
+            ToastManager.shared.show(message)
+            await refreshJobs()
+        case .failed(let message):
+            showResult(title: entry.title, message: message)
+        case .needsConfirmation(let pending):
+            // The row keeps its spinner until the answer.
+            pendingAutoTag = pending
+            showAutoTagConfirmation = true
+        case .cancelled:
+            runningTask = nil
         }
     }
 
