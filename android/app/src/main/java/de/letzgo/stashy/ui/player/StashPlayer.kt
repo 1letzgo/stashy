@@ -27,7 +27,6 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
@@ -80,7 +79,7 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val exo: ExoPlayer = ExoPlayer.Builder(appContext)
-        .setRenderersFactory(DefaultRenderersFactory(appContext).setEnableDecoderFallback(true))
+        .setRenderersFactory(StashRenderersFactory(appContext).setEnableDecoderFallback(true))
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(appContext, OkHttpDataSource.Factory(Net.client))))
         // No focus at build time: [audioFocus] takes it only once playback is audible.
         .setAudioAttributes(AudioFocusCoordinator.MEDIA_ATTRIBUTES, false)
@@ -106,6 +105,8 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     var errorMessage by mutableStateOf<String?>(null); private set
     /** Display size of the picture (pixel aspect applied), null until known. */
     var videoSize by mutableStateOf<Pair<Int, Int>?>(null); private set
+    /** Where the picture lies in the decoded frame; [VideoSurface] cuts off what is not picture. */
+    internal var picture by mutableStateOf<VideoPicture?>(null); private set
     var sourceKind by mutableStateOf(SourceKind.Original); private set
     val isUsingTranscodeFallback: Boolean get() = sourceKind.isTranscode
     /** Size of the transcode rungs of this title: the setting, or what [switchStream] picked. */
@@ -195,12 +196,12 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
             watchdog?.cancel()
             // The picture size can lag behind the first frame when a handed-over player moves to a
             // title with another aspect ratio: take it from ExoPlayer now so the surface matches.
-            exo.videoSize.let { if (it.width > 0 && it.height > 0) videoSize = (it.width * it.pixelWidthHeightRatio).toInt() to it.height }
+            applyVideoSize(exo.videoSize)
             if (!hasFirstFrame) { hasFirstFrame = true; hasPresentedFrame = true; onFirstFrame?.invoke() }
         }
 
         override fun onVideoSizeChanged(size: VideoSize) {
-            if (size.width > 0 && size.height > 0) videoSize = (size.width * size.pixelWidthHeightRatio).toInt() to size.height
+            applyVideoSize(size)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -246,6 +247,14 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
                 delay(if (role == Role.Main) 200 else 500)
             }
         }
+    }
+
+    private fun applyVideoSize(size: VideoSize) {
+        if (size.width <= 0 || size.height <= 0) return
+        val coded = VideoPicture.codedSize(exo.videoFormat)
+        val p = VideoPicture.of(size.width, size.height, size.pixelWidthHeightRatio, coded?.first, coded?.second)
+        picture = p
+        videoSize = p.width to p.height
     }
 
     // MARK: Loading
@@ -625,7 +634,17 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     /** iOS: `captureFrame(at:maxSize:)` — the frame on screen, scaled into [maxSize]². */
     fun captureFrame(maxSize: Int = 1920): Bitmap? {
         val view = textureView ?: return null
-        return captureFrame(view, videoSize, maxSize)
+        if (!view.isAvailable) return null
+        val (w, h) = videoSize ?: (view.width to view.height)
+        if (w <= 0 || h <= 0) return null
+        val scale = min(1.0, maxSize.toDouble() / maxOf(w, h))
+        val outW = (w * scale).toInt().coerceAtLeast(1)
+        val outH = (h * scale).toInt().coerceAtLeast(1)
+        val p = picture?.takeIf { !it.fillsFrame }
+        return runCatching {
+            if (p == null) view.getBitmap(outW, outH)
+            else view.getBitmap((outW / p.shareX).toInt(), (outH / p.shareY).toInt())?.let { Bitmap.createBitmap(it, 0, 0, outW, outH) }
+        }.getOrNull()
     }
 
     companion object {

@@ -144,6 +144,10 @@ object TabManager {
         if (Prefs.has("feedsSkipSeconds")) Prefs.float("feedsSkipSeconds").toDouble().takeIf { v -> playerSkipOptions.any { it == v } } else null
     )
     var feedsSkipSeconds: Double get() = _feedsSkipSecondsStored.value ?: playerSkipSeconds; set(v) { _feedsSkipSecondsStored.value = v; Prefs.setFloat("feedsSkipSeconds", v.toFloat()) }
+    /** Play / pause, skip and marker jumps in the middle of the picture instead of beside the time bar. */
+    private val _playerCenterControls = bool("playerCenterControls", false)
+    var playerCenterControls: Boolean get() = _playerCenterControls.value; set(v) { _playerCenterControls.value = v; Prefs.setBool("playerCenterControls", v) }
+    /** The skip buttons of the centre group; without it there is no place for them. */
     private val _showsPlayerSkipButtons = bool("showsPlayerSkipButtons", true)
     var showsPlayerSkipButtons: Boolean get() = _showsPlayerSkipButtons.value; set(v) { _showsPlayerSkipButtons.value = v; Prefs.setBool("showsPlayerSkipButtons", v) }
     /** Settings › Playback › Player › "Start muted without headphones" (read by `PlayerMute`). */

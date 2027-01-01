@@ -17,6 +17,13 @@ object PreloadWindow {
     /** iOS `mediaProbeLookahead`. */
     const val MEDIA_PROBE_LOOKAHEAD = 4
 
+    /** Feeds › Pics: posts below the screen whose picture is loaded ahead. */
+    const val IMAGE_LOOKAHEAD = 4
+
+    /** The [IMAGE_LOOKAHEAD] posts after [lastVisible], nearest first. */
+    fun imagesAhead(lastVisible: Int, count: Int): IntRange =
+        (lastVisible + 1).coerceAtLeast(0)..minOf(lastVisible + IMAGE_LOOKAHEAD, count - 1)
+
     /**
      * Indices whose media should be prepared, in priority order: current, next, previous, then
      * further ahead, capped at [poolSize]. [skip] excludes rows that have nothing to play

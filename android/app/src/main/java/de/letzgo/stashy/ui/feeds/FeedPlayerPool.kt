@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import de.letzgo.stashy.data.Net
 import de.letzgo.stashy.ui.player.AudioFocusCoordinator
 import de.letzgo.stashy.ui.player.ScreenAwakeCoordinator
+import de.letzgo.stashy.ui.player.StashRenderersFactory
 
 /** What one feed row wants played (iOS: `ReelItemData.videoURL` + engine options). */
 data class FeedMediaRequest(
@@ -145,6 +146,7 @@ class FeedPlayerPool(context: Context, val size: Int = 3) {
         // Feeds rows are short-lived: small buffers keep three players cheap.
         val loadControl = DefaultLoadControl.Builder().setBufferDurationsMs(2_000, 20_000, 500, 1_000).build()
         return ExoPlayer.Builder(appContext)
+            .setRenderersFactory(StashRenderersFactory(appContext))
             .setMediaSourceFactory(mediaSourceFactory)
             .setLoadControl(loadControl)
             .setAudioAttributes(AudioFocusCoordinator.MEDIA_ATTRIBUTES, false)

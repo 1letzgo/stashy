@@ -1802,6 +1802,7 @@
   <string name="placeholder_search_studios">Stüdyolarda ara…</string>
   <string name="placeholder_search_tags">Etiketlerde Ara…</string>
   <string name="places">Yerler</string>
+  <string name="play_button_in_center">Oynat düğmesi ortada</string>
   <string name="playback">Oynatma</string>
   <string name="playback_activity">Oynatma etkinliği</string>
   <string name="playback_engine_unavailable">Oynatma motoru kullanılamıyor</string>

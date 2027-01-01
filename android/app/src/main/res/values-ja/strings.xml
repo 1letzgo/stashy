@@ -1802,6 +1802,7 @@
   <string name="placeholder_search_studios">スタジオを検索…</string>
   <string name="placeholder_search_tags">タグを検索…</string>
   <string name="places">場所</string>
+  <string name="play_button_in_center">再生ボタンを中央に表示</string>
   <string name="playback">再生</string>
   <string name="playback_activity">再生アクティビティ</string>
   <string name="playback_engine_unavailable">再生エンジンを利用できません</string>

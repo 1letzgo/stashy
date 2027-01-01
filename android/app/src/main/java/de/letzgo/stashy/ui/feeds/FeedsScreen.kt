@@ -226,8 +226,8 @@ fun FeedsScreen() {
                     shownTabBarOverlap = FeedsTabBarPolicy.overlayInset(true, barShown, tabBarHeight().value, navBottom.value).dp,
                     overlayOpen = overlayOpen,
                     onToggleUI = {
-                        if (FeedsChromeAutoHide.tapReveals(chromeScrollHidden)) chromeScrollHidden = false
-                        else isUIVisible = !isUIVisible
+                        isUIVisible = FeedsChromeAutoHide.tapReveals(isUIVisible, chromeScrollHidden)
+                        chromeScrollHidden = false
                     },
                     onDragStarted = {
                         if (FeedsChromeAutoHide.hidesOnDrag(mode, overlayOpen, isZoomed)) chromeScrollHidden = true

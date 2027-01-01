@@ -1802,6 +1802,7 @@
   <string name="placeholder_search_studios">Søg i studier…</string>
   <string name="placeholder_search_tags">Søg i tags…</string>
   <string name="places">Steder</string>
+  <string name="play_button_in_center">Afspil-knap i midten</string>
   <string name="playback">Afspilning</string>
   <string name="playback_activity">Afspilningsaktivitet</string>
   <string name="playback_engine_unavailable">Afspilningsmotor ikke tilgængelig</string>

@@ -73,8 +73,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
+import coil3.request.Disposable
+import coil3.request.ImageRequest
 import de.letzgo.stashy.data.FeedsRepository
 import de.letzgo.stashy.data.IdName
 import de.letzgo.stashy.data.ImageFeedPost
@@ -97,6 +101,7 @@ import de.letzgo.stashy.ui.detail.AddImagePerformersSheet
 import de.letzgo.stashy.ui.detail.GalleryDetailScreen
 import de.letzgo.stashy.ui.detail.ImagePerformerAdd
 import de.letzgo.stashy.ui.feeds.AddPerformerButton
+import de.letzgo.stashy.ui.feeds.PreloadWindow
 import de.letzgo.stashy.ui.detail.ImageViewerScreen
 import de.letzgo.stashy.ui.detail.PerformerDetailScreen
 import de.letzgo.stashy.ui.noRippleClickable
@@ -110,6 +115,7 @@ import de.letzgo.stashy.ui.components.TagChipStyle
 import de.letzgo.stashy.ui.components.TagChips
 import de.letzgo.stashy.ui.components.showsTagRow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -190,6 +196,8 @@ fun ImageFeedList(
 
     fun open(image: StashImage) = openFeedImage(images, flattened, image, onLoadMore)
 
+    PrefetchFeedImages(posts, visibleIds, state, headerCount = if (header != null) 1 else 0)
+
     LazyColumn(
         modifier.fillMaxSize(),
         state = state,
@@ -198,7 +206,8 @@ fun ImageFeedList(
     ) {
         if (header != null) item(key = "header") { header() }
         itemsIndexed(posts, key = { _, p -> p.id }) { index, post ->
-            LaunchedEffect(index, posts.size) { if (index >= posts.size - 3) onLoadMore() }
+            // Keyed by the images too: a page that only extends the last set adds no post.
+            LaunchedEffect(index, posts.size, images.size) { if (index >= posts.size - LOAD_MORE_DISTANCE) onLoadMore() }
             ImageFeedPostCard(
                 post = post,
                 visibleId = visibleIds[post.id],
@@ -212,6 +221,40 @@ fun ImageFeedList(
         }
         if (isLoading && posts.isNotEmpty()) item(key = "loading") {
             Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator(color = Theme.palette.secondaryText) }
+        }
+    }
+}
+
+/** Posts left below when the next page is asked for: early enough to arrive before they are read. */
+private const val LOAD_MORE_DISTANCE = 6
+
+/**
+ * Loads the pictures of the next posts while the reader is still on the current one, so a post
+ * scrolled into view shows its picture instead of a spinner. A post left behind or jumped over
+ * gives its request up.
+ */
+@Composable
+private fun PrefetchFeedImages(posts: List<ImageFeedPost>, visibleIds: Map<String, String>, state: LazyListState, headerCount: Int) {
+    val context = LocalPlatformContext.current
+    LaunchedEffect(posts, state) {
+        val running = HashMap<String, Disposable>()
+        try {
+            snapshotFlow { state.layoutInfo.let { info -> info.visibleItemsInfo.lastOrNull()?.index to info.viewportSize.width } }
+                .distinctUntilChanged()
+                .collect { (last, width) ->
+                    if (last == null || width <= 0) return@collect
+                    val urls = PreloadWindow.imagesAhead(last - headerCount, posts.size).mapNotNull { i ->
+                        val post = posts[i]
+                        (post.images.firstOrNull { it.id == visibleIds[post.id] } ?: post.images.first()).thumbnailURL
+                    }
+                    (running.keys - urls.toSet()).forEach { running.remove(it)?.dispose() }
+                    for (url in urls) if (url !in running) {
+                        // At the screen's width, so the card finds it decoded in memory.
+                        running[url] = SingletonImageLoader.get(context).enqueue(ImageRequest.Builder(context).data(url).size(width).build())
+                    }
+                }
+        } finally {
+            running.values.forEach { it.dispose() }
         }
     }
 }
@@ -349,6 +392,9 @@ fun ImageFeedPostCard(
     /** The add-only performer picker of the visible image ("+" in the header); previews pause while it is open. */
     var performerEditor by remember { mutableStateOf<StashImage?>(null) }
     val previewsAllowed = performerEditor == null
+    // The picture first: the strip and the portraits (Stash serves them in full size only) share
+    // its few connections and, for thumbnails not generated yet, the server's encoder.
+    var heroSettled by remember(post.id) { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth().cardShadow(cardShape).clip(cardShape).background(p.secondaryBackground)) {
         Box(Modifier.fillMaxWidth().aspectRatio(ratio)) {
@@ -358,12 +404,12 @@ fun ImageFeedPostCard(
                 LaunchedEffect(visibleIndex) { if (pager.currentPage != visibleIndex && !pager.isScrollInProgress) pager.animateScrollToPage(visibleIndex) }
                 HorizontalPager(pager, Modifier.fillMaxSize(), key = { images.getOrNull(it)?.id ?: it }) { page ->
                     val img = images[page]
-                    FeedHero(img, autoplay = previewsAllowed && img.id == visible.id && autoplayImageId == img.id, fitRequested = img.oneColumnFeedAspectRatio > ratio + 0.01f) { onOpen(img) }
+                    FeedHero(img, autoplay = previewsAllowed && img.id == visible.id && autoplayImageId == img.id, fitRequested = img.oneColumnFeedAspectRatio > ratio + 0.01f, onSettled = { heroSettled = true }) { onOpen(img) }
                 }
             } else {
-                FeedHero(visible, autoplay = previewsAllowed && autoplayImageId == visible.id) { onOpen(visible) }
+                FeedHero(visible, autoplay = previewsAllowed && autoplayImageId == visible.id, onSettled = { heroSettled = true }) { onOpen(visible) }
             }
-            FeedHeader(visible, currentGalleryId, onAddPerformers = if (ImagePerformerAdd.canAdd(visible)) ({ performerEditor = visible }) else null)
+            FeedHeader(visible, currentGalleryId, loadsPortraits = heroSettled, onAddPerformers = if (ImagePerformerAdd.canAdd(visible)) ({ performerEditor = visible }) else null)
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp),
                 verticalAlignment = Alignment.Bottom,
@@ -391,7 +437,7 @@ fun ImageFeedPostCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 itemsIndexed(images, key = { _, it -> it.id }) { i, img ->
-                    GroupThumb(img, selected = i == visibleIndex) { onVisibleChange(img.id) }
+                    GroupThumb(img, selected = i == visibleIndex, loads = heroSettled) { onVisibleChange(img.id) }
                 }
             }
         }
@@ -400,7 +446,7 @@ fun ImageFeedPostCard(
 
 /** iOS: `ImageThumbnailCard(showsOverlayChrome: false, allowsVideoAutoplay:)` — top-cropped hero with muted autoplay. */
 @Composable
-private fun FeedHero(image: StashImage, autoplay: Boolean, fitRequested: Boolean = false, onClick: () -> Unit) {
+private fun FeedHero(image: StashImage, autoplay: Boolean, fitRequested: Boolean = false, onSettled: () -> Unit, onClick: () -> Unit) {
     // `images_grid_fit` shows the whole image over the backdrop colour in every case.
     val gridFit = de.letzgo.stashy.data.ImageViewing.gridFit
     val fit = fitRequested || gridFit
@@ -425,6 +471,8 @@ private fun FeedHero(image: StashImage, autoplay: Boolean, fitRequested: Boolean
             contentScale = if (fit) ContentScale.Fit else ContentScale.Crop, alignment = if (fit) Alignment.Center else Alignment.TopCenter,
             loading = { Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Theme.palette.secondaryText, modifier = Modifier.size(24.dp)) } },
             error = { Box(Modifier.fillMaxSize(), Alignment.Center) { Icon(SF.photo, null, tint = Theme.palette.secondaryText) } },
+            onSuccess = { onSettled() },
+            onError = { onSettled() },
             modifier = Modifier.fillMaxSize(),
         )
         AnimatedVisibility(previewing && preview.hasFirstFrame, Modifier.fillMaxSize(), enter = fadeIn(tween(200)), exit = fadeOut(tween(0))) {
@@ -440,7 +488,7 @@ private fun FeedHero(image: StashImage, autoplay: Boolean, fitRequested: Boolean
 
 /** iOS: `ImageCatalogFeedHeader` — avatars · performer names / studio · date over a top gradient. */
 @Composable
-private fun FeedHeader(image: StashImage, currentGalleryId: String?, onAddPerformers: (() -> Unit)? = null) {
+private fun FeedHeader(image: StashImage, currentGalleryId: String?, loadsPortraits: Boolean, onAddPerformers: (() -> Unit)? = null) {
     val performers = image.performers.orEmpty()
     val gallery = image.galleries?.let { gs -> if (currentGalleryId != null) gs.firstOrNull { it.id != currentGalleryId } else gs.firstOrNull() }
     val openGallery: (() -> Unit)? = gallery?.let { g -> { Nav.push(GalleryDetailScreen(g.id, Gallery(id = g.id, title = g.title ?: g.name ?: tr(R.string.gallery)), forceOneColumnFeed = true)) } }
@@ -462,7 +510,7 @@ private fun FeedHeader(image: StashImage, currentGalleryId: String?, onAddPerfor
             // Avatar → performer, like every Feeds mode (the name filters). Only an image without
             // performers leads to its gallery. iOS the same.
             if (performers.isEmpty()) Avatar(null, null, onClick = openGallery)
-            else performers.forEach { pf -> Avatar(pf, performerImageURL(pf.id), onClick = { openPerformer(pf) }) }
+            else performers.forEach { pf -> Avatar(pf, if (loadsPortraits) performerImageURL(pf.id) else null, onClick = { openPerformer(pf) }) }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             // "+" right after the names (after the title without performers), like the Feeds overlay.
@@ -554,7 +602,7 @@ private fun TagRow(image: StashImage, bottomPadding: androidx.compose.ui.unit.Dp
 
 /** iOS: `ImageGroupThumbView` — 56 pt square, tint border when selected, play badge for videos. */
 @Composable
-private fun GroupThumb(image: StashImage, selected: Boolean, onClick: () -> Unit) {
+private fun GroupThumb(image: StashImage, selected: Boolean, loads: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Tokens.Radius.small)
     Box(
         Modifier.size(56.dp).clip(shape).background(Theme.palette.studioHeader)
@@ -562,7 +610,7 @@ private fun GroupThumb(image: StashImage, selected: Boolean, onClick: () -> Unit
             .noRippleClickable(onClick),
         contentAlignment = Alignment.Center,
     ) {
-        AsyncImage(image.thumbnailURL, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().padding(if (selected) 2.dp else 0.dp).clip(shape))
+        if (loads) AsyncImage(image.thumbnailURL, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().padding(if (selected) 2.dp else 0.dp).clip(shape))
         if (image.isVideo) Box(Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)).padding(4.dp)) {
             Icon(SF.playFill, null, tint = Color.White, modifier = Modifier.size(12.dp))
         }

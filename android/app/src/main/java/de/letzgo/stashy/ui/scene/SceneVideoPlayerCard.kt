@@ -212,7 +212,7 @@ private fun CoverWithOverlay(model: SceneDetailModel) {
                 }
             }
             // iOS: resolution pill, then the frame rate ("30 fps") in its own pill after it.
-            val resolutionLabel = PlaybackFormat.resolutionLabel(scene.files?.firstOrNull()?.height)
+            val resolutionLabel = PlaybackFormat.resolutionLabel(scene.files?.firstOrNull()?.width, scene.files?.firstOrNull()?.height)
             val frameRateLabel = coverFrameRateLabel(scene.files?.firstOrNull()?.frameRate)
             if (resolutionLabel != null || frameRateLabel != null) {
                 Row(

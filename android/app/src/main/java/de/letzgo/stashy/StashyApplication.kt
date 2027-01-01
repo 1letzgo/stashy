@@ -65,6 +65,8 @@ class StashyApplication : Application(), SingletonImageLoader.Factory {
                 add(de.letzgo.stashy.data.MarkerFrames.interceptor)
                 // Per-server keys without apikey (iOS ImageCacheManager).
                 add(de.letzgo.stashy.data.ImageCacheKeys.interceptor)
+                // One download per image at a time.
+                add(de.letzgo.stashy.data.ImageRequestGate.interceptor)
                 add(SvgDecoder.Factory())
                 // Android 8 has no ImageDecoder yet.
                 add(if (android.os.Build.VERSION.SDK_INT >= 28) AnimatedImageDecoder.Factory() else coil3.gif.GifDecoder.Factory())

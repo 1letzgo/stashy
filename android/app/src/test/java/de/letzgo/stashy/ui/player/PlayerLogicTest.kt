@@ -117,11 +117,17 @@ class PlaybackFormatTest {
     }
 
     @Test fun resolutionLabels() {
-        assertEquals("4K", PlaybackFormat.resolutionLabel(2160))
-        assertEquals("1080p", PlaybackFormat.resolutionLabel(1080))
-        assertEquals("720p", PlaybackFormat.resolutionLabel(818))
-        assertEquals("480p", PlaybackFormat.resolutionLabel(480))
-        assertNull(PlaybackFormat.resolutionLabel(0))
+        listOf(
+            Triple(7680, 4320, "8K"), Triple(8192, 6144, "8K+"), Triple(7168, 3584, "7K"), Triple(6144, 3160, "6K"),
+            Triple(5120, 2880, "5K"), Triple(3840, 2160, "4K"), Triple(3840, 1920, "4K"), Triple(2560, 1440, "1440p"),
+            Triple(1920, 1080, "1080p"), Triple(1920, 818, "720p"), Triple(854, 480, "480p"),
+            // Portrait counts like landscape.
+            Triple(1080, 1920, "1080p"), Triple(4320, 7680, "8K"),
+        ).forEach { (width, height, label) -> assertEquals("$width×$height", label, PlaybackFormat.resolutionLabel(width, height)) }
+        assertEquals("8K", PlaybackFormat.resolutionLabel(null, 4320))
+        assertEquals("4K", PlaybackFormat.resolutionLabel(0, 2160))
+        assertNull(PlaybackFormat.resolutionLabel(7680, null))
+        assertNull(PlaybackFormat.resolutionLabel(null, 0))
     }
 
     @Test fun markerLabelWindow() {

@@ -209,7 +209,7 @@ class TvSceneDetailRoute(private val sceneId: String, initial: Scene? = null) : 
                 val meta = TvType.headline
                 val tint = Color.White.copy(alpha = 0.9f)
                 s.sceneDuration?.takeIf { it > 0 }?.let { MetaItem(TvIcons.clock, TvFormat.time(it)) }
-                TvFormat.resolution(s.files?.firstOrNull()?.height)?.let { MetaItem(TvIcons.tv, it) }
+                de.letzgo.stashy.ui.player.PlaybackFormat.resolutionLabel(s.files?.firstOrNull()?.width, s.files?.firstOrNull()?.height)?.let { MetaItem(TvIcons.tv, it) }
                 s.rating100?.takeIf { it > 0 }?.let { r ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(pt(8))) {
                         Icon(TvIcons.star, null, Modifier.size(pt(30)), tint = TvColors.star)

@@ -208,7 +208,7 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
             }
             add(PlayerMenuItem.Action("extras.sceneCover", tr(R.string.action_use_frame_as_scene_cover), PlayerIcons.photo, isDisabled = model.isCapturing) { model.showReplaceCoverConfirm = true })
             add(PlayerMenuItem.Action("extras.tagImage", tr(R.string.action_use_frame_as_tag_image), PlayerIcons.tag, isDisabled = model.isCapturing) { model.captureTagImage() })
-            de.letzgo.stashy.ui.player.PlaybackFormat.resolutionLabel(model.scene.files?.firstOrNull()?.height)?.let {
+            de.letzgo.stashy.ui.player.PlaybackFormat.resolutionLabel(model.scene.files?.firstOrNull()?.width, model.scene.files?.firstOrNull()?.height)?.let {
                 add(PlayerMenuItem.Separator("extras.section.info"))
                 add(PlayerMenuItem.Info("extras.resolution", it, PlayerIcons.video))
             }

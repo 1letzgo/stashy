@@ -1802,6 +1802,7 @@
   <string name="placeholder_search_studios">Studios suchen…</string>
   <string name="placeholder_search_tags">Tags suchen…</string>
   <string name="places">Orte</string>
+  <string name="play_button_in_center">Play-Taste in der Mitte</string>
   <string name="playback">Wiedergabe</string>
   <string name="playback_activity">Wiedergabeaktivität</string>
   <string name="playback_engine_unavailable">Wiedergabe-Engine nicht verfügbar</string>

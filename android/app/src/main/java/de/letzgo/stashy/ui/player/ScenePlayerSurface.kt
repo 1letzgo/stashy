@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -72,6 +74,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import de.letzgo.stashy.data.TabManager
 import de.letzgo.stashy.ui.stashyGlass
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -85,7 +88,9 @@ import kotlin.math.min
  * controls): poster + spinner until the first frame, error label, subtitle overlay, top row
  * (fullscreen / close, rotate, PiP · options menu, volume capsule / mute), bottom (Transcode tag,
  * fill button, add marker, [TimeBar] with sprite scrub preview and marker dots, and beside it the
- * transport pill: previous marker · play/pause · next marker). The centre stays free. Single tap toggles the controls, double tap
+ * transport pill: previous marker · play/pause · next marker). The centre stays free, unless
+ * "Play button in the center" moves the transport there (marker jumps · skip · play/pause · skip ·
+ * marker jumps) and drops the pill. Single tap toggles the controls, double tap
  * on the outer thirds skips ±`playerSkipSeconds`, holding runs `hold_speed_player` forward (or
  * backwards on the left third), a sideways swipe seeks (SwipeScrub.kt). Controls hide after 5 s while playing.
  *
@@ -330,7 +335,9 @@ fun ScenePlayerSurface(
         if (!player.hasPresentedFrame) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (posterURL != null) AsyncImage(posterURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
+                // Below a centred play button instead of behind it.
+                val spinnerOffset = if (TabManager.playerCenterControls) (if (isCompact) 52.dp else 68.dp) else 0.dp
+                CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.offset(y = spinnerOffset).size(32.dp))
             }
         }
 
@@ -394,6 +401,25 @@ fun ScenePlayerSurface(
         val controlsAlpha by animateFloatAsState(if (controlsVisible) 1f else 0f, tween(200), label = "controls")
         val hidden = controlsAlpha == 0f && !controlsVisible
         if (!hidden) Box(Modifier.fillMaxSize().alpha(controlsAlpha).padding(horizontal = horizontalInset)) {
+            val markerSeconds = markers.map { it.seconds }.sorted()
+            val previous = markerSeconds.lastOrNull { it < displayedTime - 1 }
+            val next = markerSeconds.firstOrNull { it > displayedTime + 0.5 }
+            fun jump(seconds: Double) { tick(); seek(seconds); reveal() }
+            val transport = TimeBarTransport(
+                isPlaying = isFastForwarding || playing || (player.playWhenReady && player.isBuffering),
+                toggle = { tick(); player.togglePlayPause(); reveal() },
+                showsMarkerJumps = markerSeconds.isNotEmpty() && player.hasPresentedFrame,
+                previousMarker = previous?.let { { jump(it) } },
+                nextMarker = next?.let { { jump(it) } },
+            )
+            val centersTransport = TabManager.playerCenterControls
+            // Out of the way while the scrub still floats above the bar (inline it reaches the middle).
+            if (centersTransport && !isScrubbing) {
+                // Next to the marker jumps the skip buttons need 300 dp; on a narrower picture they give way.
+                val showsSkips = TabManager.showsPlayerSkipButtons && (!transport.showsMarkerJumps || surfaceW - horizontalInset * 2 >= 300.dp)
+                CenterTransport(transport, isCompact, showsSkips, Modifier.align(Alignment.Center)) { forward -> skip(if (forward) PlayerSettings.skipSeconds else -PlayerSettings.skipSeconds) }
+            }
+
             // Top row.
             Row(
                 Modifier.fillMaxWidth().align(Alignment.TopStart).padding(start = 16.dp, end = 16.dp, top = 12.dp),
@@ -465,10 +491,6 @@ fun ScenePlayerSurface(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onAddMarker != null) GlassCircle(PlayerIcons.addMarker, chrome, glyph, tr(R.string.action_add_marker)) { tick(); onAddMarker(); reveal() }
-                    val markerSeconds = markers.map { it.seconds }.sorted()
-                    val previous = markerSeconds.lastOrNull { it < displayedTime - 1 }
-                    val next = markerSeconds.firstOrNull { it > displayedTime + 0.5 }
-                    fun jump(seconds: Double) { tick(); seek(seconds); reveal() }
                     TimeBar(
                         currentTime = displayedTime,
                         duration = maxOf(player.duration, 0.0),
@@ -479,13 +501,7 @@ fun ScenePlayerSurface(
                         markers = markers,
                         isCompact = isCompact,
                         modifier = Modifier.weight(1f),
-                        transport = TimeBarTransport(
-                            isPlaying = isFastForwarding || playing || (player.playWhenReady && player.isBuffering),
-                            toggle = { tick(); player.togglePlayPause(); reveal() },
-                            showsMarkerJumps = markerSeconds.isNotEmpty() && player.hasPresentedFrame,
-                            previousMarker = previous?.let { { jump(it) } },
-                            nextMarker = next?.let { { jump(it) } },
-                        ),
+                        transport = if (centersTransport) null else transport,
                         onScrubChanged = { s -> scrubTo(s) },
                         onScrubEnded = { s ->
                             scrubSeconds = s
@@ -570,12 +586,53 @@ fun SubtitleOverlay(text: String?, scale: Float, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun GlassCircle(icon: ImageVector, size: Dp, glyph: Dp, description: String, onClick: () -> Unit) {
+private fun GlassCircle(icon: ImageVector, size: Dp, glyph: Dp, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.size(size).stashyGlass(CircleShape)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Dimmed by tint: an alpha modifier that comes and goes lost the disc behind the glyph.
+        Icon(icon, description, tint = Color.White.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(glyph))
+    }
+}
+
+/** The transport in the middle of the picture (Settings › Playback › "Play button in the center"). */
+@Composable
+private fun CenterTransport(transport: TimeBarTransport, isCompact: Boolean, showsSkips: Boolean, modifier: Modifier, onSkip: (forward: Boolean) -> Unit) {
+    val side = if (isCompact) 44.dp else 66.dp
+    val markerGlyph = if (isCompact) 18.dp else 24.dp
+    val spacing = if (isCompact) 24.dp else 70.dp
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(if (transport.showsMarkerJumps) spacing * 0.6f else spacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (transport.showsMarkerJumps) GlassCircle(PlayerIcons.previousMarker, side, markerGlyph, tr(R.string.previous_marker), enabled = transport.previousMarker != null) { transport.previousMarker?.invoke() }
+        if (showsSkips) SkipButton(false, side, isCompact) { onSkip(false) }
+        GlassCircle(
+            if (transport.isPlaying) PlayerIcons.pause else PlayerIcons.play, if (isCompact) 64.dp else 96.dp, if (isCompact) 30.dp else 44.dp,
+            if (transport.isPlaying) tr(R.string.action_pause) else tr(R.string.action_play), onClick = transport.toggle,
+        )
+        if (showsSkips) SkipButton(true, side, isCompact) { onSkip(true) }
+        if (transport.showsMarkerJumps) GlassCircle(PlayerIcons.nextMarker, side, markerGlyph, tr(R.string.next_marker), enabled = transport.nextMarker != null) { transport.nextMarker?.invoke() }
+    }
+}
+
+@Composable
+private fun SkipButton(forward: Boolean, size: Dp, compact: Boolean, onClick: () -> Unit) {
+    val label = TabManager.playerSkipLabel(PlayerSettings.skipSeconds)
     Box(
         Modifier.size(size).stashyGlass(CircleShape)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = Color.White, modifier = Modifier.size(glyph)) }
+    ) {
+        Icon(
+            PlayerIcons.skip, if (forward) tr(R.string.forward_arg, label) else tr(R.string.back_arg, label), tint = Color.White,
+            modifier = Modifier.size(if (compact) 30.dp else 40.dp).scale(scaleX = if (forward) -1f else 1f, scaleY = 1f),
+        )
+        Text(TabManager.playerSkipShortLabel(PlayerSettings.skipSeconds), Modifier.offset(y = 1.dp), color = Color.White, style = TextStyle(fontSize = if (compact) 11.sp else 12.sp, fontWeight = FontWeight.Bold))
+    }
 }
 
 @Composable

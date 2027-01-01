@@ -27,8 +27,15 @@ class FeedsChromeAutoHideTest {
     }
 
     @Test
-    fun tapRevealsOnlyHiddenChrome() {
-        assertTrue(FeedsChromeAutoHide.tapReveals(scrollHidden = true))
-        assertFalse(FeedsChromeAutoHide.tapReveals(scrollHidden = false))
+    fun oneTapBringsBackWhateverIsHidden() {
+        assertTrue(FeedsChromeAutoHide.tapReveals(uiVisible = true, scrollHidden = true))
+        assertTrue(FeedsChromeAutoHide.tapReveals(uiVisible = false, scrollHidden = false))
+        // Hidden by a tap, then swiped on: still one tap.
+        assertTrue(FeedsChromeAutoHide.tapReveals(uiVisible = false, scrollHidden = true))
+    }
+
+    @Test
+    fun tapHidesOnlyWhenAllShows() {
+        assertFalse(FeedsChromeAutoHide.tapReveals(uiVisible = true, scrollHidden = false))
     }
 }

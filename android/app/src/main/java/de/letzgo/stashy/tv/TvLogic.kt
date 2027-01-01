@@ -116,15 +116,6 @@ object TvFormat {
         return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
     }
 
-    /** iOS: `resolutionString(for:)` of `TVSceneDetailView`. */
-    fun resolution(height: Int?): String? = when {
-        height == null -> null
-        height >= 2160 -> "4K"
-        height >= 1080 -> "HD"
-        height >= 720 -> "720p"
-        else -> "SD"
-    }
-
     /** `rating100` → stars 0…5 (rounded). */
     fun stars(rating100: Int?): Int = if (rating100 == null || rating100 <= 0) 0 else (rating100 / 20.0).roundToInt()
 
