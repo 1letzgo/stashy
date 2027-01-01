@@ -92,6 +92,7 @@ struct SettingsView: View {
 
     enum SettingsSection: String, CaseIterable, Identifiable {
         case main = "Settings"
+        case player = "Player"
         case design = "Design"
         case actions = "Server"
         case stashyPlus = "stashy+"
@@ -102,6 +103,7 @@ struct SettingsView: View {
         var title: String {
             switch self {
             case .main: return tr("settings")
+            case .player: return tr("player")
             case .design: return tr("design")
             case .actions: return tr("server")
             case .stashyPlus: return "stashy+"
@@ -111,6 +113,7 @@ struct SettingsView: View {
         var icon: String {
             switch self {
             case .main: return "gearshape.fill"
+            case .player: return "play.rectangle.fill"
             case .stashyPlus: return "sparkles"
             case .actions: return "server.rack"
             case .design: return "paintbrush.fill"
@@ -120,14 +123,21 @@ struct SettingsView: View {
 
     private var chromeSections: [SettingsSection] {
         if stashyPlusOnly { return [.stashyPlus] }
-        if stashyPlus.isUnlocked { return Array(SettingsSection.allCases) }
-        return SettingsSection.allCases.filter { $0 != .stashyPlus }
+        return SettingsSection.allCases.filter(isAvailable)
     }
 
     private var activeSection: SettingsSection {
         if stashyPlusOnly { return .stashyPlus }
-        if selectedSection == .stashyPlus && !stashyPlus.isUnlocked { return .main }
-        return selectedSection
+        return isAvailable(selectedSection) ? selectedSection : .main
+    }
+
+    /// stashy+ needs the unlock; the player settings need a server to play from.
+    private func isAvailable(_ section: SettingsSection) -> Bool {
+        switch section {
+        case .stashyPlus: return stashyPlus.isUnlocked
+        case .player: return configManager.activeConfig != nil
+        case .main, .design, .actions: return true
+        }
     }
 
     var body: some View {
@@ -139,6 +149,8 @@ struct SettingsView: View {
                     switch activeSection {
                     case .main:
                         mainSettings
+                    case .player:
+                        PlayerSettingsSections()
                     case .design:
                         designSettings
                     case .stashyPlus:

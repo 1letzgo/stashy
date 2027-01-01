@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// Playback cards on the main settings page: the way to the player page, activity and downloads.
+/// Playback cards on the main settings page: activity and downloads.
 struct PlaybackSettingsSection: View {
     @ObservedObject var appearanceManager = AppearanceManager.shared
     @ObservedObject var tabManager = TabManager.shared
@@ -15,7 +15,6 @@ struct PlaybackSettingsSection: View {
     var body: some View {
         Group {
             #if !os(tvOS)
-            playerLinkSection
             activitySection
             downloadsSection
             #endif
@@ -23,16 +22,6 @@ struct PlaybackSettingsSection: View {
     }
 
     #if !os(tvOS)
-    private var playerLinkSection: some View {
-        Section {
-            stashyScrollingSectionHeader(tr("playback"))
-            NavigationLink(destination: PlayerSettingsView()) {
-                Label(tr("player"), systemImage: "play.rectangle")
-            }
-            .stashyGroupedSettingsRow()
-        }
-    }
-
     /// Stash web "Track activity": play count, history, resume point, watch time.
     private var activitySection: some View {
         Section {
@@ -74,8 +63,8 @@ struct PlaybackSettingsSection: View {
 }
 
 #if !os(tvOS)
-/// Settings → Player: the scene player, Feeds playback and subtitles on one page.
-struct PlayerSettingsView: View {
+/// Settings → Player (own entry in the section menu): the scene player, Feeds playback and subtitles.
+struct PlayerSettingsSections: View {
     @ObservedObject var appearanceManager = AppearanceManager.shared
     @ObservedObject var tabManager = TabManager.shared
 
@@ -83,14 +72,11 @@ struct PlayerSettingsView: View {
     private var verticalsAvailable: Bool { tabManager.enabledReelsModes.contains(.verticals) }
 
     var body: some View {
-        List {
+        Group {
             playerSection
             feedsSection
             subtitlesSection
         }
-        .stashySettingsList()
-        .applyAppBackground()
-        .stashySettingsDetailChrome(tr("player"))
     }
 
     /// The scene player (scene detail, fullscreen, PiP).
