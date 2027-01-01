@@ -104,10 +104,7 @@ fun LazyListScope.playbackSections() {
         SettingsToggleRow(tr(R.string.double_tap_jumps_to_markers), de.letzgo.stashy.data.FeedsConfig.doubleTapJumpsToMarkers, de.letzgo.stashy.ui.player.PlayerIcons.bookmark) { de.letzgo.stashy.data.FeedsConfig.updateDoubleTapJumpsToMarkers(it) }
     }
     // Stash web "Track activity": play count, history, resume point, watch time.
-    settingsSection(
-        header = tr(R.string.activity), key = "activity",
-        footer = tr(R.string.hint_play_count_history_resume_point),
-    ) {
+    settingsSection(header = tr(R.string.activity), key = "activity") {
         SettingsToggleRow(tr(R.string.playback_activity), TabManager.tracksPlaybackActivity, Icons.Outlined.History) { TabManager.tracksPlaybackActivity = it }
     }
     settingsSection(header = tr(R.string.downloads), key = "downloads") {
