@@ -2137,11 +2137,14 @@ struct AddMarkerSheet: View {
     private func parseTime(_ timeString: String) -> Double? {
         if timeString.isEmpty { return nil }
         
+        // Many keyboards and languages write the decimals with a comma.
+        let typed = timeString.replacingOccurrences(of: ",", with: ".").filter { !$0.isWhitespace }
+
         // Try direct double first
-        if let s = Double(timeString) { return s }
+        if let s = Double(typed) { return s }
         
         // Try MM:SS or HH:MM:SS
-        let components = timeString.split(separator: ":").compactMap { Double($0) }.reversed()
+        let components = typed.split(separator: ":").compactMap { Double($0) }.reversed()
         var total: Double = 0
         var multiplier: Double = 1
         
