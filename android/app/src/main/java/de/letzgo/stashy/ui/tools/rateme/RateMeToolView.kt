@@ -205,7 +205,7 @@ fun RateMeToolView() {
             crumb = {
                 ToolsCrumbPickerMenu(
                     title = tr(R.string.rateme_section),
-                    options = RateMeMode.entries.map { ToolsRowMenuOption(it, it.label, ModeIcons.getValue(it)) },
+                    options = model.availableModes.map { ToolsRowMenuOption(it, it.label, ModeIcons.getValue(it)) },
                     selection = model.mode,
                     label = model.mode.label,
                     enabled = !model.isSubmitting,
@@ -231,8 +231,8 @@ fun RateMeToolView() {
 
     if (showDeleteConfirmation) {
         StashyAlert(
-            title = RateMeLogic.deleteConfirmationTitle(model.mode),
-            message = RateMeLogic.deleteConfirmationMessage(model.mode, model.item?.title),
+            title = RateMeLogic.deleteConfirmationTitle(model.mode, model.item?.keepsFile == true),
+            message = RateMeLogic.deleteConfirmationMessage(model.mode, model.item?.title, model.item?.keepsFile == true),
             onDismiss = { showDeleteConfirmation = false },
             confirmLabel = tr(R.string.action_delete),
             destructive = true,
@@ -482,7 +482,7 @@ private fun RatingRow(model: RateMeViewModel, item: RateMeItem, onDelete: () -> 
             )
         }
         // Settings › Design › Editing › Show Delete Button.
-        if (de.letzgo.stashy.data.DeleteActions.isShown) IconButton(
+        if (if (item.mode == RateMeMode.Scenes) de.letzgo.stashy.data.DeleteActions.isShownForScenes else de.letzgo.stashy.data.DeleteActions.isShown) IconButton(
             onClick = {
                 view.performRateMeHaptic(RateMeHaptic.Light)
                 onDelete()

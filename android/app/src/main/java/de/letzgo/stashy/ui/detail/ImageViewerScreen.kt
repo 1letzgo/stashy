@@ -479,9 +479,9 @@ class ImageViewerScreen(
             TopBarAction(SF.squareAndArrowUp, tr(R.string.action_share)) { image?.let { scope.launch { share(context, it) } } }
             // iOS: per-image download (`downloadManager.downloadImage`, entry `image-<id>`) — check in the
             // accent when stored, arrow while downloading (both disabled), else the download glyph.
-            if (image != null) {
+            val isDownloaded = image != null && Downloads.isGalleryDownloaded("image-${image.id}")
+            if (image != null && (isDownloaded || de.letzgo.stashy.data.ServerAccess.canDownload)) {
                 val entryId = "image-${image.id}"
-                val isDownloaded = Downloads.isGalleryDownloaded(entryId)
                 val isDownloading = Downloads.activeDownloads[entryId] != null
                 TopBarAction(
                     when {
@@ -499,8 +499,9 @@ class ImageViewerScreen(
                 ) { Downloads.downloadImage(image) }
             }
             // Delete sits in the overflow like everywhere else.
-            val galleries = image?.galleries.orEmpty()
-            val performers = image?.performers.orEmpty()
+            val canEdit = de.letzgo.stashy.data.ServerAccess.canEdit
+            val galleries = image?.galleries.orEmpty().takeIf { canEdit }.orEmpty()
+            val performers = image?.performers.orEmpty().takeIf { canEdit }.orEmpty()
             val showsDelete = image != null && de.letzgo.stashy.data.DeleteActions.isShown
             if (galleries.isNotEmpty() || performers.isNotEmpty() || showsDelete) TopBarOverflowMenu { dismiss ->
                 if (galleries.isNotEmpty()) OverflowItem(tr(R.string.action_set_as_gallery_cover), SF.photoStack, dismiss) { galleryCoverTargets = galleries }
@@ -556,8 +557,11 @@ class ImageViewerScreen(
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OCounterButton(image)
-                    RatingButton(image)
+                    // Shared by every account of the server: only for editors.
+                    if (de.letzgo.stashy.data.ServerAccess.canEdit) {
+                        OCounterButton(image)
+                        RatingButton(image)
+                    }
                     // Same buttons as the Feeds control stack ([FeedsInfoOverlay]).
                     Column(Modifier.chromePart(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChromePillIconButton(if (isMuted) SF.speakerSlashFill else SF.speakerWave2Fill, if (isMuted) tr(R.string.unmute) else tr(R.string.mute), enabled = isVideo) {

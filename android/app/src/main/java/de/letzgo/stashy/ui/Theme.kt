@@ -33,8 +33,11 @@ object Appearance {
         private set
     var glassTransparency by mutableStateOf(if (Prefs.has("kGlassTransparency")) Prefs.float("kGlassTransparency").coerceIn(0.2f, 1f) else 1f)
         private set
-    var isEditModeEnabled by mutableStateOf(Prefs.bool("kEditModeEnabled", true))
+    /** The stored switch (Settings › Design › Editing); what the UI follows is [isEditModeEnabled]. */
+    var editModePreference by mutableStateOf(Prefs.bool("kEditModeEnabled", true))
         private set
+    /** Edit mode is on and the account may edit on this server. */
+    val isEditModeEnabled: Boolean get() = editModePreference && de.letzgo.stashy.data.ServerAccess.canEdit
 
     /** Re-reads everything from the preferences (after a settings import). */
     fun reload() {
@@ -42,7 +45,7 @@ object Appearance {
         tint = loadTint()
         oCounterIcon = Prefs.string("kOCounterIcon") ?: "heart"
         glassTransparency = if (Prefs.has("kGlassTransparency")) Prefs.float("kGlassTransparency").coerceIn(0.2f, 1f) else 1f
-        isEditModeEnabled = Prefs.bool("kEditModeEnabled", true)
+        editModePreference = Prefs.bool("kEditModeEnabled", true)
     }
 
     fun updateTheme(value: AppTheme) { theme = value; Prefs.setString("kPreferredTheme", value.raw) }
@@ -53,7 +56,7 @@ object Appearance {
     }
     fun updateOCounterIcon(value: String) { oCounterIcon = value; Prefs.setString("kOCounterIcon", value) }
     fun updateGlassTransparency(value: Float) { glassTransparency = value; Prefs.setFloat("kGlassTransparency", value) }
-    fun updateEditMode(value: Boolean) { isEditModeEnabled = value; Prefs.setBool("kEditModeEnabled", value) }
+    fun updateEditMode(value: Boolean) { editModePreference = value; Prefs.setBool("kEditModeEnabled", value) }
 
     private fun loadTint(): Color =
         if (Prefs.has("kTintColorRed")) Color(Prefs.float("kTintColorRed"), Prefs.float("kTintColorGreen"), Prefs.float("kTintColorBlue"), Prefs.float("kTintColorAlpha", 1f))

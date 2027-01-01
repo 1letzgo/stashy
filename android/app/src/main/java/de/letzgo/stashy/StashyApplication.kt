@@ -27,11 +27,16 @@ class StashyApplication : Application(), SingletonImageLoader.Factory {
         ServerConfigManager.init()
         // Local address of the active server: probe at start; requests wait for it (settle()).
         de.letzgo.stashy.data.ServerEndpointSelector.refresh(blocking = true)
+        // Stasharr: what the account may do, the stored answer at once and then the server's.
+        de.letzgo.stashy.data.ServerCapabilities.serverActivated(ServerConfigManager.activeConfig)
         registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
             private var started = 0
             override fun onActivityStarted(activity: android.app.Activity) {
                 // Back in the foreground (first started activity, not the cold start): re-check quietly.
-                if (started++ == 0 && coldStartDone) de.letzgo.stashy.data.ServerEndpointSelector.refresh(blocking = false)
+                if (started++ == 0 && coldStartDone) {
+                    de.letzgo.stashy.data.ServerEndpointSelector.refresh(blocking = false)
+                    de.letzgo.stashy.data.ServerCapabilities.rereadRights()
+                }
                 coldStartDone = true
             }
             override fun onActivityStopped(activity: android.app.Activity) { started-- }

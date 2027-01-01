@@ -107,6 +107,8 @@ object MagazineReadingStore {
     }
 
     private suspend fun pushIfNeeded(galleryId: String) {
+        // The position is a field of the gallery, which a viewer may not write: it stays on the device.
+        if (!de.letzgo.stashy.data.ServerAccess.canEdit) return
         ensureLoaded()
         val entry = entries[galleryId]?.takeUnless { it.isSynced } ?: return
         val startedOn = suffix

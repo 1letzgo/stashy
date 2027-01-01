@@ -100,7 +100,7 @@ fun FeedsFilterSortSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = p.background) {
         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             // iOS `CatalogSettingsSheetChromeBar`.
-            de.letzgo.stashy.ui.filter.SheetChromeBar(onReset = onReset, onSave = { showSaveChoice = true }, onDone = onDismiss)
+            de.letzgo.stashy.ui.filter.SheetChromeBar(onReset = onReset, onSave = if (de.letzgo.stashy.ui.filter.canSavePreset(presetRow)) ({ showSaveChoice = true }) else null, onDone = onDismiss)
             Spacer(Modifier.height(8.dp))
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Column {

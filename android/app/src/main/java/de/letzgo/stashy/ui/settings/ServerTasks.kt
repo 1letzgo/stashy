@@ -154,9 +154,10 @@ fun ServerTasksContent(topPadding: Dp) {
         // Scan, Generate, Auto Tag and Identify each have a page that starts one job with the
         // chosen options; Maintenance holds the cleanup tasks.
         settingsSection(header = tr(R.string.tasks), key = "tasks") {
-            ServerTaskEntry.entries.forEachIndexed { i, entry ->
+            val entries = ServerTaskEntry.available
+            entries.forEachIndexed { i, entry ->
                 NativeListItem(entry.title, supporting = entry.hint, icon = entry.icon, onClick = { entry.open() })
-                if (i < ServerTaskEntry.entries.lastIndex) SettingsDivider()
+                if (i < entries.lastIndex) SettingsDivider()
             }
         }
         settingsSection(header = tr(R.string.library_cleanup), key = "cleanup") {

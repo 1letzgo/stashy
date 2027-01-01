@@ -238,7 +238,7 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
                 onToggleFullscreen = { model.isFullscreen = false },
                 isFullscreen = true,
                 markers = scene.timeBarMarkers,
-                onAddMarker = model::beginAddMarker,
+                onAddMarker = if (de.letzgo.stashy.ui.components.canOpenMarkerMenu) model::beginAddMarker else null,
                 extraMenuItems = extraMenuItems,
                 subtitleMenuExtras = model.aiSubtitles::menuItems,
                 onHostSubtitleOff = model.aiSubtitles::turnOffAISubtitles,
@@ -366,7 +366,9 @@ private fun SceneDetailContent(model: SceneDetailModel, openedFromMiniPlayer: Bo
         onDismiss = { model.showReplaceCoverConfirm = false }, confirmLabel = tr(R.string.action_replace), destructive = true,
     ) { model.showReplaceCoverConfirm = false; model.captureAndSetSceneCover() }
     if (model.showDeleteConfirmation) NativeConfirmDialog(
-        tr(R.string.confirm_really_delete_scene_and_files), tr(R.string.hint_scene_arg_and_all_associated, scene.displayTitle),
+        // The file of a part stays.
+        tr(if (scene.part != null) R.string.confirm_delete_scene else R.string.confirm_really_delete_scene_and_files),
+        tr(if (scene.part != null) R.string.hint_are_you_sure_you_want else R.string.hint_scene_arg_and_all_associated, scene.displayTitle),
         onDismiss = { model.showDeleteConfirmation = false }, confirmLabel = tr(R.string.action_delete), destructive = true,
     ) { model.showDeleteConfirmation = false; model.deleteSceneWithFiles { Nav.pop() } }
     model.rescanError?.let { SimpleAlert(tr(R.string.rescan), it) { model.rescanError = null } }
@@ -384,7 +386,8 @@ private fun SceneDetailNavBar(model: SceneDetailModel, openedFromMiniPlayer: Boo
     NativeTopBar(model.scene.displayTitle) {
         // iOS: the cover's "chevron.down" — leaving hands a playing video back to the mini player.
         if (openedFromMiniPlayer) TopBarAction(de.letzgo.stashy.ui.SF.chevronDown, tr(R.string.minimize)) { Nav.pop() }
-        if (!model.scene.hasStashID) {
+        val canEdit = de.letzgo.stashy.data.ServerAccess.canEdit
+        if (!model.scene.hasStashID && canEdit) {
             TopBarAction(PlayerIcons.identify, tr(R.string.action_identify_scene), busy = model.isIdentifying) { model.identify() }
         }
         // stashy+ and switched on: the watchlist belongs to the mini player.
@@ -407,8 +410,9 @@ private fun SceneDetailNavBar(model: SceneDetailModel, openedFromMiniPlayer: Boo
         SceneDownloadNavButton(model.scene)
         // Delete sits in the overflow like everywhere else (opens the confirmation), unless
         // Settings › Design › Editing hides it.
-        val showsDelete = de.letzgo.stashy.data.DeleteActions.isShown
-        TopBarOverflowMenu { dismiss ->
+        val showsDelete = de.letzgo.stashy.data.DeleteActions.isShownForScenes
+        // Everything in here needs the editor role: no menu for a viewer.
+        if (canEdit) TopBarOverflowMenu { dismiss ->
             if (Appearance.isEditModeEnabled) OverflowItem(tr(R.string.action_edit_title_and_details), de.letzgo.stashy.ui.SF.pencil, dismiss, onClick = onEditTitle)
             OverflowItem(tr(R.string.rescan), de.letzgo.stashy.ui.SF.arrowClockwise, dismiss, enabled = !model.isStartingRescan) { model.rescan() }
             OverflowItem(tr(R.string.action_generate), de.letzgo.stashy.ui.SF.wand, dismiss) {

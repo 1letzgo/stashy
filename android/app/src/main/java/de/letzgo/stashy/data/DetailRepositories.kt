@@ -419,7 +419,8 @@ object DetailRepository {
 
     /** iOS `deleteImage`: destroy the record, then delete its files (best effort). */
     suspend fun deleteImage(id: String): Boolean {
-        val fileIds = runCatching {
+        // Without the right to delete files only the entry goes.
+        val fileIds = if (!ServerAccess.canAdminister) emptyList() else runCatching {
             val data = GraphQL.data("query FindImageFiles(\$id: ID!) { findImage(id: \$id) { visual_files { ... on BaseFile { id } } } }", vars("id" to id))
             (data["findImage"].obj?.get("visual_files").arr ?: JsonArray(emptyList())).mapNotNull { it.obj?.get("id").stringOrNull }
         }.getOrDefault(emptyList())

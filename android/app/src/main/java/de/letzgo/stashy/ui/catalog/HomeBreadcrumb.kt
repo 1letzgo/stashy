@@ -117,7 +117,8 @@ internal fun HomeBreadcrumbStrip(tabs: List<CatalogTab>) {
                 }
             }
             // iOS `HomeDownloadsButton`: dashboard only, stashy+ only, right edge.
-            if (onDashboard && de.letzgo.stashy.data.StashyPlus.isUnlocked) {
+            // Without the right to download only while something is stored.
+            if (onDashboard && de.letzgo.stashy.data.StashyPlus.isUnlocked && de.letzgo.stashy.data.Downloads.isOffered) {
                 IconButton(onClick = { Nav.push(de.letzgo.stashy.ui.tools.downloads.DownloadsScreen()) }) {
                     Icon(SF.squareAndArrowDown, tr(R.string.downloads), tint = p.secondaryText)
                 }

@@ -49,7 +49,8 @@ fun TvDiscover(memory: TvFocusMemory) {
     ) {
         Text(tr(R.string.discover), style = TvType.largeTitle.copy(fontWeight = FontWeight.Bold), color = Color.White)
         Row(horizontalArrangement = Arrangement.spacedBy(pt(48))) {
-            Tile(tr(R.string.match), TvIcons.flame, Modifier.tvFocusMemory(memory, "match")) { TvMatchRoute() }
+            // Match writes the ratings of performers, which a viewer may not.
+            if (de.letzgo.stashy.data.ServerAccess.canEdit) Tile(tr(R.string.match), TvIcons.flame, Modifier.tvFocusMemory(memory, "match")) { TvMatchRoute() }
             Tile("RateMe", TvIcons.star, Modifier.tvFocusMemory(memory, "rateMe")) { TvRateMeRoute() }
         }
         if (!StashyPlus.isUnlocked) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(pt(12))) {

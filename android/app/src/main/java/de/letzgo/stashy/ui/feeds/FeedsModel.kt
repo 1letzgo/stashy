@@ -1054,8 +1054,8 @@ object FeedsModel {
     fun delete(item: FeedItem, onDone: (Boolean) -> Unit) {
         scope.launch {
             val ok = when (item) {
-                is FeedItem.SceneItem -> FeedsRepository.deleteSceneWithFiles(item.scene)
-                is FeedItem.PreviewItem -> FeedsRepository.deleteSceneWithFiles(item.scene)
+                is FeedItem.SceneItem -> de.letzgo.stashy.data.SceneDeletion.delete(item.scene)
+                is FeedItem.PreviewItem -> de.letzgo.stashy.data.SceneDeletion.delete(item.scene)
                 is FeedItem.ClipItem -> FeedsRepository.deleteImage(item.image.id)
                 // `SceneMarkerDeleted` drops it from the lists (see `init`).
                 is FeedItem.MarkerItem -> runCatching { de.letzgo.stashy.data.SceneEditing.deleteMarker(item.marker) }.isSuccess

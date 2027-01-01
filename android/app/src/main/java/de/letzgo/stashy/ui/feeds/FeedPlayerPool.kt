@@ -2,6 +2,8 @@
 
 package de.letzgo.stashy.ui.feeds
 
+import de.letzgo.stashy.data.FileClip
+import de.letzgo.stashy.data.ScenePart
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
@@ -44,7 +46,12 @@ data class FeedMediaRequest(
      * whole scene and the intro stays reachable.
      */
     val startSeconds: Double = 0.0,
+    /** The scene is only this stretch of its file (Stasharr); [segment] counts from its start. */
+    val part: ScenePart? = null,
 ) {
+    /** What is cut out of the file: the segment, moved into the scene's part, or the whole part. */
+    val clip: ScenePart? get() = segment?.let { s -> (part?.start ?: 0.0).let { ScenePart(s.start + it, s.end + it) } } ?: part
+
     val startMs: Long get() = (startSeconds.coerceAtLeast(0.0) * 1000).toLong()
 }
 
@@ -155,16 +162,20 @@ class FeedPlayerPool(context: Context, val size: Int = 3) {
             }
     }
 
-    private fun mediaItem(url: String, segment: FeedSegment?): MediaItem {
+    private fun mediaItem(source: String, part: ScenePart?): MediaItem {
+        val path = android.net.Uri.parse(source).path.orEmpty()
+        // The progressive transcode cannot be seeked to the clip: the server starts it there.
+        val clip = FileClip.of(part, 0.0, isProgressiveTranscode = path.endsWith("/stream.mp4"))
+        val url = if (clip.urlStart <= 0) source
+        else android.net.Uri.parse(source).buildUpon().appendQueryParameter("start", String.format(java.util.Locale.US, "%.3f", clip.urlStart)).build().toString()
         val builder = MediaItem.Builder().setUri(url)
-        val path = android.net.Uri.parse(url).path.orEmpty()
         if (path.endsWith(".m3u8")) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
-        if (segment != null) {
+        clip.clipEnd?.let { end ->
             // ClippingMediaSource caps an end past the file's duration itself.
             builder.setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs((segment.start * 1000).toLong())
-                    .setEndPositionMs((segment.end * 1000).toLong())
+                    .setStartPositionMs((clip.clipStart * 1000).toLong())
+                    .setEndPositionMs((end * 1000).toLong())
                     .build(),
             )
         }
@@ -175,7 +186,7 @@ class FeedPlayerPool(context: Context, val size: Int = 3) {
         val req = slot.request ?: return
         val url = req.sources.getOrNull(slot.sourceIndex) ?: return
         val play = keepPlayWhenReady && slot.player.playWhenReady
-        slot.player.setMediaItem(mediaItem(url, req.segment), positionMs ?: req.startMs)
+        slot.player.setMediaItem(mediaItem(url, req.clip), positionMs ?: req.startMs)
         slot.player.repeatMode = if (req.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         slot.player.prepare()
         slot.player.playWhenReady = play
@@ -214,7 +225,7 @@ class FeedPlayerPool(context: Context, val size: Int = 3) {
                 load(slot, keepPlayWhenReady = false)
             } else if (slot.request != req) {
                 // Same row, new options (continuous play toggled, another stream in Settings › Playback).
-                val newWindow = slot.request?.segment != req.segment
+                val newWindow = slot.request?.clip != req.clip
                 val newSource = slot.request?.sources != req.sources
                 val newStart = slot.request?.startMs != req.startMs
                 slot.request = req

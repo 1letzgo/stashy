@@ -1,5 +1,7 @@
 package de.letzgo.stashy.ui.feeds
 
+import de.letzgo.stashy.data.ScenePart
+import de.letzgo.stashy.data.filePart
 import de.letzgo.stashy.data.IdName
 import de.letzgo.stashy.data.Net
 import de.letzgo.stashy.data.ReelsModeType
@@ -160,6 +162,13 @@ sealed class FeedItem {
     val segment: FeedSegment? get() = (this as? MarkerItem)?.marker?.takeIf { it.scene != null }
         ?.let { FeedSegment.forMarker(it.seconds, it.endSeconds, it.scene?.sceneDuration, de.letzgo.stashy.data.FeedsPlaybackPrefs.markerDefaultSeconds) }
 
+    /** Stasharr: the stretch of the file the row's scene is; [segment] counts from its start. */
+    val filePart: ScenePart? get() = when (this) {
+        is SceneItem -> scene.filePart
+        is MarkerItem -> marker.scene?.filePart
+        else -> null
+    }
+
     /** Poster shown until the first frame (Android only — the pager composes neighbours early). */
     val posterURL: String? get() = when (this) {
         is SceneItem -> scene.thumbnailURL
@@ -226,8 +235,13 @@ sealed class FeedItem {
     /** Previews/clips loop muted-style feeds; scenes and markers count plays (iOS `tracksPlaybackActivity`). */
     val countsPlays: Boolean get() = this is SceneItem || this is MarkerItem
 
-    /** Every item has the delete button; a marker deletes only itself, never its scene. */
-    val supportsDelete: Boolean get() = true
+    /** "Show Delete Button" and the account's rights; a marker deletes only itself, never its scene. */
+    val showsDelete: Boolean get() = when (this) {
+        is SceneItem, is PreviewItem -> de.letzgo.stashy.data.DeleteActions.isShownForScenes
+        is MarkerItem, is ClipItem -> de.letzgo.stashy.data.DeleteActions.isShown
+    }
+    /** Scene ratings and O-counts belong to the account; those of an image are shared, so they need the editor role. */
+    val canRate: Boolean get() = this !is ClipItem || de.letzgo.stashy.data.ServerAccess.canEdit
 }
 
 /**

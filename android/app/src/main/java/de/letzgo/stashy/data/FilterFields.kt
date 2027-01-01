@@ -163,6 +163,9 @@ object FilterFieldCatalog {
     /** Fields only Stash 0.32+ knows; an older server rejects the whole query over one of them. */
     private val stash032Keys = setOf("production_date", "folder", "parent_folder")
 
+    /** Picked from the folder list, which not every account may read. */
+    private val folderKeys = setOf("folder", "parent_folder")
+
     private fun availableOnServer(fields: List<FilterFieldDescriptor>): List<FilterFieldDescriptor> =
         if (ServerCapabilities.supports032) fields else fields.filter { it.key !in stash032Keys }
 
@@ -175,7 +178,7 @@ object FilterFieldCatalog {
      */
     fun addableFields(mode: FilterMode, excludingKeys: Set<String>): List<FilterFieldDescriptor> =
         fields(mode).filter {
-            !it.isDeprecated && it.kind != CriterionKind.booleanGroup && it.key !in excludingKeys &&
+            (ServerAccess.canListFolders || it.key !in folderKeys) && !it.isDeprecated && it.kind != CriterionKind.booleanGroup && it.key !in excludingKeys &&
                 it.kind != CriterionKind.stashIDs
         }
 

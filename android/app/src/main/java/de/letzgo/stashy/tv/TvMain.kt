@@ -145,6 +145,7 @@ fun TvApp() {
         TvNav.reset()
         TabManager.ensureLoaded()
     }
+    LaunchedEffect(serverId) { de.letzgo.stashy.data.ServerCapabilities.refresh(ServerConfigManager.activeConfig) }
     TvRoots.ensure(serverId)
     TvNav.rootMemoryProvider = { TvRoots.memory(it) }
     Box(Modifier.fillMaxSize().background(TvColors.background).onFocusChanged { TvNav.appHasFocus = it.hasFocus }) {

@@ -4,8 +4,13 @@ import de.letzgo.stashy.R
 import de.letzgo.stashy.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.FormBody
 import okhttp3.Cookie
 import okhttp3.CookieJar
@@ -77,15 +82,57 @@ object ServerConnection {
         fun Request.Builder.custom() = apply { headers.filter { it.isUsable }.forEach { header(it.name.trim(), it.value.trim()) } }
         val login = Request.Builder().url("$baseURL/login").tag(Net.NoRewrite::class.java, Net.NoRewrite).custom()
             .post(FormBody.Builder().add("username", username).add("password", password).build()).build()
-        client.newCall(login).execute().use { if (it.code != 200) throw Exception(tr(R.string.hint_login_failed_server_returned_status, it.code)) }
+        client.newCall(login).execute().use { loginFailure(it.code, it.header("X-Stasharr-Two-Step"), it.header("Retry-After"))?.let { message -> throw Exception(message) } }
         val gql = Request.Builder().url("$baseURL/graphql").tag(Net.NoRewrite::class.java, Net.NoRewrite).custom()
             .post("""{"query": "{ configuration { general { apiKey } } }"}""".toRequestBody("application/json".toMediaType())).build()
         client.newCall(gql).execute().use { r ->
             if (r.code != 200) throw Exception(tr(R.string.hint_login_failed_graphql_request_failed, r.code))
             val key = Json.parseToJsonElement(r.body?.string().orEmpty()).obj?.get("data").obj?.get("configuration").obj
                 ?.get("general").obj?.get("apiKey").stringOrNull
-            if (key.isNullOrEmpty()) throw Exception(tr(R.string.hint_api_key_not_found_in))
-            key
+            if (!key.isNullOrEmpty()) return@withContext key
+        }
+        // Stasharr blanks the key for everyone but admins. Plain Stash does not know `me`.
+        val rights = Request.Builder().url("$baseURL/graphql").tag(Net.NoRewrite::class.java, Net.NoRewrite).custom()
+            .post(graphQLBody(AccountRightsParser.ME_QUERY)).build()
+        val isStasharr = runCatching {
+            client.newCall(rights).execute().use { AccountRightsParser.me(it.body?.string().orEmpty()) as? AccountRightsParser.Me.Account }
+        }.getOrNull() != null
+        throw Exception(tr(if (isStasharr) R.string.error_login_account_has_no_key else R.string.hint_api_key_not_found_in))
+    }
+
+    /** What the login page answered, null = signed in. Two-step verification and the rate limit are Stasharr's. */
+    internal fun loginFailure(code: Int, twoStep: String?, retryAfter: String? = null): String? = when {
+        code == 200 -> null
+        code == 401 && !twoStep.isNullOrBlank() -> tr(R.string.error_login_two_step)
+        code == 429 -> tr(R.string.hint_too_many_attempts_try_again, retryAfter?.trim()?.toIntOrNull() ?: 60)
+        else -> tr(R.string.hint_login_failed_server_returned_status, code)
+    }
+
+    private fun graphQLBody(query: String) =
+        kotlinx.serialization.json.buildJsonObject { put("query", kotlinx.serialization.json.JsonPrimitive(query)) }
+            .toString().toRequestBody("application/json".toMediaType())
+
+    /**
+     * What the account may do; null = no usable answer (keep the last known one). `me` is asked
+     * alone: plain Stash refuses the whole document over the unknown field.
+     */
+    suspend fun accountRights(config: ServerConfig): AccountRights? = withContext(Dispatchers.IO) {
+        fun ask(query: String): String? = runCatching {
+            val request = Request.Builder().url("${config.baseURL}/graphql").post(graphQLBody(query))
+                .apply { config.requestHeaders().forEach { (name, value) -> header(name, value) } }.build()
+            probeClient.newCall(request).execute().use { it.body?.string() }
+        }.getOrNull()
+
+        when (val me = AccountRightsParser.me(ask(AccountRightsParser.ME_QUERY).orEmpty())) {
+            AccountRightsParser.Me.Unknown -> null
+            AccountRightsParser.Me.PlainStash -> AccountRights()
+            is AccountRightsParser.Me.Account -> AccountRights(
+                isStasharr = true,
+                role = me.role,
+                canDownload = me.canDownload,
+                canListFolders = me.role == AccountRole.Admin || !AccountRightsParser.isRefused(ask(AccountRightsParser.FOLDERS_QUERY).orEmpty()),
+                hasSceneParts = AccountRightsParser.hasType(ask(AccountRightsParser.PART_QUERY).orEmpty()),
+            )
         }
     }
 }
@@ -106,7 +153,7 @@ object ServerCapabilities {
 
     /** Compose state, so sort menus and editors follow a late answer. */
     var supports032 by androidx.compose.runtime.mutableStateOf(false)
-        private set
+        internal set
 
     /** Stash 0.31: image phashes in Generate and Scan (iOS `supports031`). */
     var supports031 by androidx.compose.runtime.mutableStateOf(false)
@@ -126,18 +173,119 @@ object ServerCapabilities {
         return parts[0] > 0 || parts[1] >= 32
     }
 
+    private fun applyVersion(version: String?) {
+        // Stasharr has its own version numbers on top of Stash 0.32.
+        val stasharr = ServerAccess.isStasharr
+        supports032 = stasharr || isAtLeast032(version)
+        supports031 = stasharr || isAtLeast031(version)
+    }
+
     /** Call on app start and on a server switch: the last known answer, then the server's own. */
     suspend fun refresh(config: ServerConfig?) {
         StudioCountsStore.clear()
         TagSubtreeCountsStore.clear()
-        supports032 = config != null && isAtLeast032(Prefs.string(VERSION_KEY_PREFIX + config.id))
-        supports031 = config != null && isAtLeast031(Prefs.string(VERSION_KEY_PREFIX + config.id))
+        applyVersion(config?.let { Prefs.string(VERSION_KEY_PREFIX + it.id) })
         if (config == null) return
         val outcome = ServerConnection.probe(config.baseURL, config.apiKey, config.customHeaders)
         if (outcome is ServerConnection.Outcome.Stash && ServerConfigManager.activeConfig?.id == config.id) {
             Prefs.setString(VERSION_KEY_PREFIX + config.id, outcome.version)
-            supports032 = isAtLeast032(outcome.version)
-            supports031 = isAtLeast031(outcome.version)
+            applyVersion(outcome.version)
         }
     }
+
+    // MARK: Account rights (Stasharr)
+
+    internal const val RIGHTS_KEY_PREFIX = "stasharr_rights_"
+    /** Not more than one re-read in this time after a refusal or a return to the app. */
+    private const val RIGHTS_REREAD_MS = 15_000L
+    /** Requests to a server never asked before wait this long for its first answer. */
+    private const val FIRST_ANSWER_MS = 5_000L
+
+    private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    @Volatile private var reading: Job? = null
+    @Volatile private var firstAnswer: Job? = null
+    @Volatile private var lastRead = 0L
+
+    /**
+     * The active server or its login changed: the stored rights of exactly this server apply at
+     * once (never those of the one before), the server's own answer follows.
+     */
+    fun serverActivated(config: ServerConfig?) {
+        reading?.cancel()
+        reading = null
+        firstAnswer = null
+        val stored = config?.let { storedRights(it.id) }
+        ServerAccess.rights = stored ?: AccountRights()
+        applyVersion(config?.let { Prefs.string(VERSION_KEY_PREFIX + it.id) })
+        if (config == null) return
+        readRights(config)
+        if (stored == null) firstAnswer = reading
+    }
+
+    /** Back in the app: the admin may have changed the role. */
+    fun rereadRights() {
+        val config = ServerConfigManager.activeConfig ?: return
+        if (reading?.isActive == true || android.os.SystemClock.elapsedRealtime() - lastRead < RIGHTS_REREAD_MS) return
+        readRights(config)
+    }
+
+    /** The server refused something stashy thought was allowed. */
+    internal fun noteForbidden(config: ServerConfig) {
+        if (config.id == ServerConfigManager.activeConfig?.id) rereadRights()
+    }
+
+    internal suspend fun settle() {
+        val job = firstAnswer ?: return
+        withTimeoutOrNull(FIRST_ANSWER_MS) { job.join() }
+        if (firstAnswer === job) firstAnswer = null
+    }
+
+    internal fun forgetRights(serverId: String) = Prefs.setString(RIGHTS_KEY_PREFIX + serverId, null)
+
+    private fun storedRights(serverId: String): AccountRights? = Prefs.string(RIGHTS_KEY_PREFIX + serverId)
+        ?.let { runCatching { Json.decodeFromString(AccountRights.serializer(), it) }.getOrNull() }
+
+    private fun readRights(config: ServerConfig) {
+        lastRead = android.os.SystemClock.elapsedRealtime()
+        reading = scope.launch {
+            ServerEndpointSelector.settle()
+            val answer = ServerConnection.accountRights(config) ?: return@launch
+            if (ServerConfigManager.activeConfig?.id != config.id) return@launch
+            Prefs.setString(RIGHTS_KEY_PREFIX + config.id, Json.encodeToString(AccountRights.serializer(), answer))
+            if (ServerAccess.rights != answer) {
+                ServerAccess.rights = answer
+                applyVersion(Prefs.string(VERSION_KEY_PREFIX + config.id))
+            }
+        }
+    }
+}
+
+/** Reads the answers about the account. Pure (unit-tested). */
+internal object AccountRightsParser {
+    const val ME_QUERY = "{ me { role can_download } }"
+    const val PART_QUERY = """{ __type(name: "ScenePart") { name } }"""
+    const val FOLDERS_QUERY = "{ findFolders(filter: { per_page: 1 }) { count } }"
+
+    sealed interface Me {
+        data object PlainStash : Me
+        data class Account(val role: AccountRole, val canDownload: Boolean) : Me
+        /** No GraphQL answer, or an error that says nothing about roles. */
+        data object Unknown : Me
+    }
+
+    private fun root(body: String) = runCatching { Json.parseToJsonElement(body).obj }.getOrNull()
+    private fun errors(body: String) = root(body)?.get("errors").arr.orEmpty().mapNotNull { it.obj?.get("message").stringOrNull }
+
+    fun me(body: String): Me {
+        val errors = errors(body)
+        if (errors.any { it.contains("Cannot query field") && it.contains("\"me\"") }) return Me.PlainStash
+        val data = root(body)?.get("data").obj
+        // An account the server cannot name, or a role stashy does not know, gets the least rights.
+        if (errors.isNotEmpty() || data == null || "me" !in data) return Me.Unknown
+        val me = data["me"].obj ?: return Me.Account(AccountRole.Viewer, canDownload = false)
+        return Me.Account(AccountRole.from(me["role"].stringOrNull), (me["can_download"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true")
+    }
+
+    fun hasType(body: String): Boolean = root(body)?.get("data").obj?.get("__type").obj != null
+    fun isRefused(body: String): Boolean = errors(body).any(GraphQL::isForbidden)
 }

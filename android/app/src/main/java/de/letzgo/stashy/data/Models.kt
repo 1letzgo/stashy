@@ -315,6 +315,8 @@ data class Scene(
     val galleries: List<SceneGalleryStub>? = null,
     val groups: List<SceneGroupEntry>? = null,
     val paths: ScenePaths? = null,
+    /** Stasharr: the scene is only this stretch of its file; use [filePart]. */
+    val part: ScenePart? = null,
     val captions: List<VideoCaption>? = null,
     @SerialName("stash_ids") val stashIds: List<StashID>? = null,
     @SerialName("scene_markers") val sceneMarkers: List<SceneMarker>? = null,

@@ -106,7 +106,7 @@ fun CatalogFilterSortSheet(
         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             SheetChromeBar(
                 onReset = { onReset(); controller.reset() },
-                onSave = { showSaveChoice = true },
+                onSave = if (canSavePreset(controller.presetRow)) ({ showSaveChoice = true }) else null,
                 onDone = { controller.isSheetPresented = false },
             )
             // iOS sheet metrics: 8 top inset, 16 between cards, quick filters 8 below the last
@@ -272,6 +272,10 @@ fun SortCard(mode: FilterMode, sort: SortOption, extraSorts: List<SortOption> = 
     }
 }
 
+/** Saved filters are shared on the server and need the editor role; presets on the device do not. */
+internal fun canSavePreset(presetRow: String): Boolean =
+    de.letzgo.stashy.data.ServerAccess.canEdit || ListLivePresetTag.parseLocalId(presetRow) != null
+
 /** iOS: `CatalogSettingsSheetChromeBar` save alert. */
 @Composable
 internal fun SaveChoiceDialog(
@@ -290,7 +294,8 @@ internal fun SaveChoiceDialog(
         text = {
             Column(Modifier.fillMaxWidth()) {
                 if (hasPreset) DialogOption(presetName?.let { tr(R.string.action_update_arg, it) } ?: tr(R.string.action_update), Appearance.tint, onUpdate)
-                DialogOption(tr(R.string.action_save_as_new), Appearance.tint, onSaveAs)
+                // "Save as new" always creates a filter on the server.
+                if (de.letzgo.stashy.data.ServerAccess.canEdit) DialogOption(tr(R.string.action_save_as_new), Appearance.tint, onSaveAs)
                 if (hasPreset) {
                     DialogOption(tr(R.string.action_rename), Appearance.tint, onRename)
                     DialogOption(tr(R.string.action_delete), StashyColors.systemRed, onDelete)

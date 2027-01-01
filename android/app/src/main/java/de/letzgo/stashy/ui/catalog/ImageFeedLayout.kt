@@ -419,7 +419,7 @@ fun ImageFeedPostCard(
                     NativeMediaLabel("${visibleIndex + 1}/${images.size}", Modifier.padding(bottom = 8.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                if (showsRate) FeedRateChrome(visible, onImageUpdated)
+                if (showsRate && de.letzgo.stashy.data.ServerAccess.canEdit) FeedRateChrome(visible, onImageUpdated)
             }
         }
 

@@ -11,6 +11,7 @@ import de.letzgo.stashy.data.ImagePaths
 import de.letzgo.stashy.data.Net
 import de.letzgo.stashy.data.Prefs
 import de.letzgo.stashy.data.ServerConfigManager
+import de.letzgo.stashy.data.ServerAccess
 import de.letzgo.stashy.data.StashImage
 import de.letzgo.stashy.data.VisualFile
 import de.letzgo.stashy.data.obj
@@ -51,6 +52,7 @@ internal data class RateMeSceneDTO(
     @SerialName("o_counter") val oCounter: Int? = null,
     val paths: RateMeScenePaths? = null,
     val performers: List<RateMePerformerDTO>? = null,
+    val part: de.letzgo.stashy.data.ScenePart? = null,
 )
 
 @Serializable
@@ -96,7 +98,12 @@ data class RateMeItem(
     val mode: RateMeMode,
     /** Minimal [StashImage] for opening the image viewer (images mode). */
     val openableImage: StashImage?,
+    /** Stasharr: the scene is a part of a file that stays when the scene is deleted. */
+    val isPart: Boolean = false,
 ) {
+    /** Deleting removes only the entry: a part's file stays, and only an admin may delete files. */
+    val keepsFile: Boolean get() = isPart || !ServerAccess.canAdminister
+
     val playbackURL: String? get() = when (mode) {
         RateMeMode.Scenes -> previewURL
         RateMeMode.Images -> if (isVideo) videoURL else null
@@ -157,6 +164,7 @@ object RateMeRepository {
                     oCounter = scene.oCounter ?: 0,
                     mode = RateMeMode.Scenes,
                     openableImage = null,
+                    isPart = scene.part != null,
                 ),
                 hint,
             )
@@ -278,10 +286,10 @@ object RateMeRepository {
         put("rating100", rating100?.let { JsonPrimitive(it) } ?: JsonNull)
     }
 
-    /** iOS: `mutateDestroy` input — deletes files and generated media. */
-    fun destroyInput(id: String): JsonObject = buildJsonObject {
+    /** iOS: `mutateDestroy` input — deletes generated media, and the files unless [RateMeItem.keepsFile]. */
+    fun destroyInput(id: String, deleteFile: Boolean): JsonObject = buildJsonObject {
         put("id", JsonPrimitive(id))
-        put("delete_file", JsonPrimitive(true))
+        put("delete_file", JsonPrimitive(deleteFile))
         put("delete_generated", JsonPrimitive(true))
     }
 
@@ -317,9 +325,10 @@ object RateMeRepository {
         }
     }
 
-    suspend fun mutateDestroy(id: String, mode: RateMeMode): Boolean {
+    suspend fun mutateDestroy(item: RateMeItem): Boolean {
+        val (id, mode) = item.id to item.mode
         val (doc, field) = if (mode == RateMeMode.Scenes) SCENE_DESTROY to "sceneDestroy" else IMAGE_DESTROY to "imageDestroy"
-        val data = GraphQL.data(doc, buildJsonObject { put("input", destroyInput(id)) })
+        val data = GraphQL.data(doc, buildJsonObject { put("input", destroyInput(id, deleteFile = !item.keepsFile)) })
         return (data[field].stringOrNull == "true").also { ok ->
             if (ok) { if (mode == RateMeMode.Scenes) SceneEvents.post(SceneEvent.Deleted(id)); LibraryEvents.post(LibraryEvent.StatsChanged) }
         }

@@ -147,6 +147,7 @@ class RateMeLogicTest {
     fun mutationInputs() {
         assertEquals("""{"id":"5","rating100":null}""", RateMeRepository.ratingInput("5", null).toString())
         assertEquals("""{"id":"5","rating100":80}""", RateMeRepository.ratingInput("5", 80).toString())
-        assertEquals("""{"id":"5","delete_file":true,"delete_generated":true}""", RateMeRepository.destroyInput("5").toString())
+        assertEquals("""{"id":"5","delete_file":true,"delete_generated":true}""", RateMeRepository.destroyInput("5", deleteFile = true).toString())
+        assertEquals("""{"id":"5","delete_file":false,"delete_generated":true}""", RateMeRepository.destroyInput("5", deleteFile = false).toString())
     }
 }

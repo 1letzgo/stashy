@@ -90,17 +90,6 @@ object FeedsRepository {
         (data["sceneAddPlay"].obj?.get("count") as? JsonPrimitive)?.intOrNull?.also { SceneEvents.post(SceneEvent.PlayAdded(id)) }
     }.getOrNull()
 
-    /** iOS: `deleteSceneWithFiles` — destroys the scene, then its files. */
-    suspend fun deleteSceneWithFiles(scene: Scene): Boolean = runCatching {
-        GraphQL.data("mutation SceneDestroy(\$id: ID!) { sceneDestroy(input: { id: \$id }) }", vars("id" to scene.id))
-        SceneEvents.post(SceneEvent.Deleted(scene.id))
-        val fileIds = scene.files?.mapNotNull { it.id }.orEmpty()
-        if (fileIds.isNotEmpty()) runCatching {
-            GraphQL.data("mutation DeleteFiles(\$ids: [ID!]!) { deleteFiles(ids: \$ids) }", vars("ids" to fileIds))
-        }
-        true
-    }.getOrDefault(false)
-
     /** iOS: `deleteImage(imageId:)` (`imageDestroy`). */
     suspend fun deleteImage(id: String): Boolean = runCatching {
         GraphQL.data("mutation ImageDestroy(\$id: ID!) { imageDestroy(input: { id: \$id }) }", vars("id" to id))

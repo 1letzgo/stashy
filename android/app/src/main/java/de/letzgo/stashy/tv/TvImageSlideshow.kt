@@ -200,11 +200,13 @@ class TvImageSlideshowRoute(
                 AnimatedVisibility(hudVisible || paused, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) { Hud(image, index, list.size) }
             }
             if (menuOpen && image != null) {
+                // Rating and O count of an image are shared content: not for viewers.
+                val canRate = de.letzgo.stashy.data.ServerAccess.canEdit
                 TvOptionDialog(
-                    tr(R.string.rating), tvRatingOptions(), TvFormat.stars(image.rating100),
+                    tr(if (canRate) R.string.rating else R.string.slideshow), if (canRate) tvRatingOptions() else emptyList(), TvFormat.stars(image.rating100),
                     { stars -> scope.launch { edits.rate(image, stars) }; showHud() }, { menuOpen = false },
-                    extra = listOf(
-                        tr(R.string.action_add_o) to { scope.launch { edits.addO(image) }; showHud() },
+                    extra = listOfNotNull(
+                        if (canRate) tr(R.string.action_add_o) to { scope.launch { edits.addO(image) }; showHud() } else null,
                         tr(R.string.every_arg, "$interval s") to { cycleInterval() },
                         // For remotes without a Play/Pause key.
                         tr(if (paused) R.string.action_play else R.string.action_pause) to { paused = !paused; showHud() },

@@ -102,10 +102,12 @@ enum class ToolsTab(private val titleText: UiText, val icon: ImageVector) {
          * on the Dashboard row opens Now Playing); a stored "Watchlist" sub-tab lands on the grid.
          */
         val groups: List<Pair<String, List<ToolsTab>>> get() = listOf(
-            tr(R.string.library) to listOf(Filters, MergeTags, MergeStudios),
+            // All three only change shared content, like Match.
+            tr(R.string.library) to if (canEdit) listOf(Filters, MergeTags, MergeStudios) else emptyList(),
             tr(R.string.insights) to listOf(Overview, TopLists, OCount, Timeline),
-            tr(R.string.discover) to listOf(HotOrNot, RateMe),
+            tr(R.string.discover) to if (canEdit) listOf(HotOrNot, RateMe) else listOf(RateMe),
         ).filter { it.second.isNotEmpty() }
+        private val canEdit: Boolean get() = de.letzgo.stashy.data.ServerAccess.canEdit
         val sorted: List<ToolsTab> get() = groups.flatMap { it.second }
     }
 }
@@ -147,7 +149,7 @@ private fun ToolsView() {
         ToolsConfig.repairMissingToolsIfNeeded()
         normalizeToolsSubTab()
     }
-    LaunchedEffect(StashyPlus.isUnlocked, de.letzgo.stashy.data.TabManager.isMiniPlayerEnabled) { normalizeToolsSubTab() }
+    LaunchedEffect(StashyPlus.isUnlocked, de.letzgo.stashy.data.ServerAccess.canEdit, de.letzgo.stashy.data.TabManager.isMiniPlayerEnabled) { normalizeToolsSubTab() }
     val selected = ToolsTab.from(ToolsNav.subTab)?.takeIf { it in ToolsTab.sorted }
     val p = Theme.palette
     AnimatedContent(

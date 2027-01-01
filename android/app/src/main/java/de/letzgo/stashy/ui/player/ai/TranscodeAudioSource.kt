@@ -33,10 +33,11 @@ object TranscodeAudioSource {
         Net.client.newBuilder().readTimeout(DOWNLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS).callTimeout(DOWNLOAD_TIMEOUT_SECONDS * 4, TimeUnit.SECONDS).build()
     }
 
-    fun chunkURL(sceneId: String, start: Double): String? {
+    /** [start] in time of the scene; [partStart] moves it into the file the server transcodes. */
+    fun chunkURL(sceneId: String, start: Double, partStart: Double = 0.0): String? {
         val base = ServerConfigManager.activeConfig?.baseURL ?: return null
         val url = Uri.parse("$base/scene/$sceneId/stream.mp4").buildUpon()
-            .appendQueryParameter("start", String.format(Locale.US, "%.3f", maxOf(0.0, start)))
+            .appendQueryParameter("start", String.format(Locale.US, "%.3f", maxOf(0.0, start) + partStart))
             .appendQueryParameter("resolution", ChunkPlanner.RESOLUTION)
             .build().toString()
         return Net.signed(url)

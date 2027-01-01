@@ -1,5 +1,6 @@
 package de.letzgo.stashy.ui.scene
 
+import de.letzgo.stashy.data.filePart
 import de.letzgo.stashy.R
 import de.letzgo.stashy.tr
 import android.graphics.Bitmap
@@ -364,6 +365,7 @@ class SceneDetailModel(
             wirePlayerCallbacks(p)
             p.fallbackSources = scene.transcodeFallbackURLs
             p.fallbackDeclaredDuration = scene.sceneDuration
+            p.part = scene.filePart
             p.nowPlaying = SceneNowPlaying.of(scene)
             p.enableMediaSession()
             player = p
@@ -703,8 +705,8 @@ class SceneDetailModel(
         player?.pause()
         val s = scene
         scope.launch {
-            if (runCatching { SceneEditing.deleteSceneWithFiles(s) }.isSuccess) {
-                SceneEvents.post(SceneEvent.Deleted(s.id))
+            // Posts `SceneEvent.Deleted` itself.
+            if (de.letzgo.stashy.data.SceneDeletion.delete(s)) {
                 SceneToast.show(tr(R.string.scene_deleted), PlayerIcons.trash, SceneToast.Style.Success)
                 player?.release(); player = null
                 onDeleted()

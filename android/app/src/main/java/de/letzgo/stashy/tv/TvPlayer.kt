@@ -1,5 +1,6 @@
 package de.letzgo.stashy.tv
 
+import de.letzgo.stashy.data.filePart
 import de.letzgo.stashy.R
 import de.letzgo.stashy.data.StreamChoice
 import de.letzgo.stashy.tr
@@ -207,6 +208,7 @@ class TvPlaybackModel {
         }
         p.fallbackSources = scene.transcodeFallbackURLs
         p.fallbackDeclaredDuration = scene.sceneDuration
+        p.part = scene.filePart
         p.nowPlaying = SceneNowPlaying.of(scene)
         sprites = SceneScrubSprites.create(scene.paths?.vtt, scene.paths?.sprite)?.also { it.prepare(scope) }
         playCredit.reset()

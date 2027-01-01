@@ -56,6 +56,8 @@ data class DownloadedScene(
     val duration: Double? = null,
     /** Where offline playback stopped (seconds); null once watched to the end. */
     val resumeTime: Double? = null,
+    /** Stasharr: the scene is only this stretch of the downloaded file. */
+    val part: ScenePart? = null,
 ) {
     val downloadDateMillis: Long get() = AppleDate.toEpochMillis(downloadDate)
 
@@ -67,6 +69,7 @@ data class DownloadedScene(
         date = date,
         duration = duration,
         resumeTime = resumeTime,
+        part = part,
         studio = studioName?.let { Studio(id = "", name = it) },
         performers = performerNames.map { Performer(id = "", name = it) },
     )
@@ -483,6 +486,9 @@ object Downloads {
     /** Stored offline playback position (seconds), for the player's resume. */
     fun resumeTime(sceneId: String): Double? = downloads.firstOrNull { it.id == sceneId }?.resumeTime
 
+    /** Whether the Downloads page has anything to offer: the right to download, or stored items. */
+    val isOffered: Boolean get() = ServerAccess.canDownload || downloads.isNotEmpty() || galleryDownloads.isNotEmpty() || activeDownloads.isNotEmpty()
+
     fun isGalleryDownloaded(id: String) = galleryDownloads.any { it.id == id }
     fun downloadedGallery(id: String): DownloadedGallery? = galleryDownloads.firstOrNull { it.id == id }
     fun localFile(image: DownloadedGalleryImage): File = File(root, image.localPath)
@@ -533,7 +539,7 @@ object Downloads {
             id = id, title = scene.title, details = scene.details, date = scene.date,
             studioName = scene.studio?.name, performerNames = scene.performers.map { it.name },
             downloadDate = 0.0, localVideoPath = "$id/video.$ext", localThumbnailPath = "$id/thumbnail.jpg",
-            duration = scene.sceneDuration,
+            duration = scene.sceneDuration, part = scene.filePart,
         )
         return PendingSceneDownload(id, scene.title ?: tr(R.string.unknown_scene), videoURL, scene.thumbnailURL, ext, meta, serverKey = storeKey)
     }
@@ -1008,6 +1014,10 @@ object Downloads {
 
     /** iOS: `requireDownloadEntitlement()` — stashy+ gate with toast and paywall. */
     fun requireDownloadEntitlement(): Boolean {
+        if (!ServerAccess.canDownload) {
+            notify(tr(R.string.error_account_not_allowed), isError = true)
+            return false
+        }
         if (StashyPlus.isUnlocked) return true
         de.letzgo.stashy.ui.tools.showToast(tr(R.string.hint_downloads_are_part_of_stashy))
         runCatching { de.letzgo.stashy.ui.tools.openStashyPlusPaywall() }

@@ -172,9 +172,9 @@ class TagDetailScreen(val tagId: String, val preview: Tag? = null, private val f
             }
             // iOS: the scenes tab adds `SceneBulkDownloadChrome.slot` (contextual, before filter & sort).
             val extra = when (tab) {
-                DetailTab.Scenes -> listOf(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
+                DetailTab.Scenes -> listOfNotNull(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
                 // iOS `tagImagesDownloadSlot`.
-                DetailTab.Images -> listOf(imageSetDownloadSlot("tag-$tagId", tr(R.string.action_download_images)) { showTagImagesOptions = true })
+                DetailTab.Images -> listOfNotNull(imageSetDownloadSlot("tag-$tagId", tr(R.string.action_download_images)) { showTagImagesOptions = true })
                 else -> emptyList()
             }
             DetailTopBar(

@@ -225,12 +225,16 @@ object RateMeLogic {
     fun noneLeftMessage(mode: RateMeMode, theme: RateMeTheme): String =
         tr(if (mode == RateMeMode.Scenes) R.string.empty_unrated_scenes_left_in_arg else R.string.empty_unrated_images_left_in_arg, theme.label)
 
-    fun deleteConfirmationTitle(mode: RateMeMode): String =
-        if (mode == RateMeMode.Scenes) tr(R.string.confirm_really_delete_scene_and_files) else tr(R.string.confirm_really_delete_image_and_files)
+    fun deleteConfirmationTitle(mode: RateMeMode, keepsFile: Boolean = false): String = tr(
+        when {
+            mode == RateMeMode.Scenes -> if (keepsFile) R.string.confirm_delete_scene else R.string.confirm_really_delete_scene_and_files
+            else -> if (keepsFile) R.string.confirm_really_delete_image else R.string.confirm_really_delete_image_and_files
+        },
+    )
 
-    fun deleteConfirmationMessage(mode: RateMeMode, itemTitle: String?): String {
+    fun deleteConfirmationMessage(mode: RateMeMode, itemTitle: String?, keepsFile: Boolean = false): String {
         val name = itemTitle ?: if (mode == RateMeMode.Scenes) tr(R.string.this_scene) else tr(R.string.this_image)
-        return tr(R.string.hint_arg_and_all_associated_files, name)
+        return tr(if (keepsFile) R.string.hint_are_you_sure_you_want else R.string.hint_arg_and_all_associated_files, name)
     }
 
     // MARK: StarRatingView

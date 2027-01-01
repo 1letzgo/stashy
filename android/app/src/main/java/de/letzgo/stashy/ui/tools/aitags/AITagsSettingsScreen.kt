@@ -91,6 +91,8 @@ fun AITagsSettingsView() {
     val isUnlocked = StashyPlus.isUnlocked
     val state = manager.state
     val isBuilding = state is AITagModelState.Building
+    // Suggestions end in a tag edit; without the right for it their settings have nothing to do.
+    val canEdit = de.letzgo.stashy.data.ServerAccess.canEdit
 
     LaunchedEffect(Unit) { manager.loadIfNeeded() }
 
@@ -111,10 +113,12 @@ fun AITagsSettingsView() {
             item {
                 SettingsSectionHeader(tr(R.string.features), isBeta = true)
                 GroupedCard {
-                    ToggleRow(tr(R.string.tag_suggestions), SF.tag, checked = isUnlocked && manager.isEnabled, enabled = isUnlocked) {
-                        if (isUnlocked) manager.isEnabled = it
+                    if (canEdit) {
+                        ToggleRow(tr(R.string.tag_suggestions), SF.tag, checked = isUnlocked && manager.isEnabled, enabled = isUnlocked) {
+                            if (isUnlocked) manager.isEnabled = it
+                        }
+                        RowDivider()
                     }
-                    RowDivider()
                     ToggleRow(tr(R.string.similar_scenes), Icons.Outlined.Layers, checked = isUnlocked && similar.isEnabled, enabled = isUnlocked) {
                         if (isUnlocked) similar.isEnabled = it
                     }
@@ -200,16 +204,20 @@ fun AITagsSettingsView() {
                 SettingsSectionHeader(tr(R.string.tuning))
                 Box(Modifier.alpha(if (isUnlocked) 1f else 0.5f)) {
                     GroupedCard {
-                        StepperRow(tr(R.string.tags_per_item), manager.maxSuggestions, 1..20, enabled = isUnlocked && manager.isEnabled) { manager.maxSuggestions = it }
-                        RowDivider(16.dp)
+                        if (canEdit) {
+                            StepperRow(tr(R.string.tags_per_item), manager.maxSuggestions, 1..20, enabled = isUnlocked && manager.isEnabled) { manager.maxSuggestions = it }
+                            RowDivider(16.dp)
+                        }
                         StepperRow(tr(R.string.similar_scenes), similar.maxCount, 4..8, enabled = isUnlocked && similar.isEnabled) { similar.maxCount = it }
-                        RowDivider(16.dp)
-                        val count = manager.dismissedTagCount
-                        SettingsRow(
-                            tr(R.string.ignored_tags), icon = Icons.Outlined.ThumbDown,
-                            enabled = isUnlocked, onClick = { Nav.push(IgnoredTagsScreen()) },
-                        ) {
-                            Text(if (count == 0) tr(R.string.none) else "$count", style = NativeType.bodyMedium, color = p.secondaryText)
+                        if (canEdit) {
+                            RowDivider(16.dp)
+                            val count = manager.dismissedTagCount
+                            SettingsRow(
+                                tr(R.string.ignored_tags), icon = Icons.Outlined.ThumbDown,
+                                enabled = isUnlocked, onClick = { Nav.push(IgnoredTagsScreen()) },
+                            ) {
+                                Text(if (count == 0) tr(R.string.none) else "$count", style = NativeType.bodyMedium, color = p.secondaryText)
+                            }
                         }
                     }
                 }

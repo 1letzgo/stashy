@@ -1,5 +1,6 @@
 package de.letzgo.stashy.ui.player
 
+import de.letzgo.stashy.data.filePart
 import de.letzgo.stashy.R
 import de.letzgo.stashy.tr
 import androidx.compose.animation.AnimatedVisibility
@@ -368,6 +369,7 @@ object MiniPlayerStore {
         p.isMuted = PlayerMute.initialValue()
         p.fallbackSources = scene.transcodeFallbackURLs
         p.fallbackDeclaredDuration = scene.sceneDuration
+        p.part = scene.filePart
         p.nowPlaying = SceneNowPlaying.of(scene)
         p.enableMediaSession()
         // Restoring is not a new viewing: no play is counted for it.
@@ -389,6 +391,7 @@ object MiniPlayerStore {
         configureTracker(scene.id)
         p.fallbackSources = scene.transcodeFallbackURLs
         p.fallbackDeclaredDuration = scene.sceneDuration
+        p.part = scene.filePart
         p.nowPlaying = SceneNowPlaying.of(scene)
         playCredit.reset()
         session = current.copy(scene = scene, playRegistered = false)

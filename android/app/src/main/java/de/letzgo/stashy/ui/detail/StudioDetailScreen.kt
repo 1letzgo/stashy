@@ -138,7 +138,7 @@ class StudioDetailScreen(val studioId: String, val preview: Studio? = null, priv
             }
             // iOS: the scenes tab adds `SceneBulkDownloadChrome.slot` (contextual, before filter & sort).
             val extra = when (tab) {
-                DetailTab.Scenes -> listOf(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
+                DetailTab.Scenes -> listOfNotNull(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
                 else -> emptyList()
             }
             DetailTopBar(

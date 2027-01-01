@@ -225,7 +225,7 @@ internal fun DetailTopBar(
                 inline.forEach { s ->
                     TopBarAction(s.icon, s.label, tint = if (s.isActive) Appearance.tint else null, onClick = s.onClick)
                 }
-                if (isFavorite != null) {
+                if (isFavorite != null && de.letzgo.stashy.data.ServerAccess.canEdit) {
                     TopBarAction(
                         if (isFavorite) SF.heartFill else SF.heart,
                         if (isFavorite) tr(R.string.action_remove_favorite) else tr(R.string.action_add_favorite),

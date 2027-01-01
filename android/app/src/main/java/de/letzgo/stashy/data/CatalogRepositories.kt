@@ -302,7 +302,7 @@ object FilterPickerRepository {
      * Without a search term: the first folders by path.
      */
     private suspend fun folders(pathContains: String?, limit: Int): List<FilterEntityOption> {
-        if (!ServerCapabilities.supports032) return emptyList()
+        if (!ServerCapabilities.supports032 || !ServerAccess.canListFolders) return emptyList()
         val variables = buildJsonObject {
             put("filter", FindFilter(1, limit, "path", "ASC").json())
             if (!pathContains.isNullOrEmpty()) put("folder_filter", buildJsonObject { put("path", criterion(pathContains, "INCLUDES")) })

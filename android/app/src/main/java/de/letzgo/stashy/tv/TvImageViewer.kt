@@ -83,12 +83,14 @@ class TvImageViewerRoute(
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         val spacePortrait = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenHeightDp > it.screenWidthDp }
         BackHandler { TvNav.pop() }
+        // Rating and O count of an image are shared content: not for viewers.
+        val canRate = de.letzgo.stashy.data.ServerAccess.canEdit
         Box(
             Modifier.fillMaxSize().background(ImageViewing.backdropColor(list.getOrNull(index)?.let { it.thumbnailURL ?: it.imageURL })).focusRequester(requester).onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when (event.nativeKeyEvent.keyCode) {
                     AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                        if (failedId != null && failedId == list.getOrNull(index)?.id) { failedId = null; attempt++; true } else if (list.getOrNull(index) != null) { menuOpen = true; true } else false
+                        if (failedId != null && failedId == list.getOrNull(index)?.id) { failedId = null; attempt++; true } else if (list.getOrNull(index) != null) { if (canRate || list.size > 1) menuOpen = true; true } else false
                     }
                     AndroidKeyEvent.KEYCODE_DPAD_LEFT -> { if (index > 0) currentId = list[index - 1].id; true }
                     AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
@@ -161,11 +163,11 @@ class TvImageViewerRoute(
                 }
                 if (menuOpen) {
                     TvOptionDialog(
-                        tr(R.string.rating),
-                        (0..5).map { TvOption(it, if (it == 0) tr(R.string.empty_rating) else "★".repeat(it)) },
+                        tr(if (canRate) R.string.rating else R.string.slideshow),
+                        if (!canRate) emptyList() else (0..5).map { TvOption(it, if (it == 0) tr(R.string.empty_rating) else "★".repeat(it)) },
                         stars, { s -> scope.launch { edits.rate(image, s) } }, onDismiss = { menuOpen = false },
                         extra = buildList {
-                            add(tr(R.string.action_add_o) to { scope.launch { edits.addO(image) }; Unit })
+                            if (canRate) add(tr(R.string.action_add_o) to { scope.launch { edits.addO(image) }; Unit })
                             // Remotes without a Play/Pause key start it here.
                             if (list.size > 1) add(tr(R.string.slideshow) to { startSlideshow(image.id) })
                         },

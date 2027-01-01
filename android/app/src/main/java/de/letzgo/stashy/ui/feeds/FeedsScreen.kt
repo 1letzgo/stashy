@@ -276,7 +276,7 @@ fun FeedsScreen() {
                     selected = mode,
                     onSelect = { m -> pool.teardown(); isZoomed = false; model.selectMode(m) },
                     sort = feedsSortMenuState(model, mode) { pool.teardown() },
-                    onDelete = currentItem?.takeIf { de.letzgo.stashy.data.DeleteActions.isShown && it.supportsDelete }?.let { item -> { deleteTarget = item } },
+                    onDelete = currentItem?.takeIf { it.showsDelete }?.let { item -> { deleteTarget = item } },
                     onFilterSort = { if (mode == ReelsModeType.Pics) model.pics.isSheetPresented = true else showSheet = true },
                 )
                 val c = model.criteria
@@ -345,9 +345,12 @@ fun FeedsScreen() {
     deleteTarget?.let { item ->
         val isImage = item is FeedItem.ClipItem
         val isMarker = item is FeedItem.MarkerItem
+        // The file of a part stays.
+        val keepsFile = !isImage && !isMarker && item.filePart != null
         de.letzgo.stashy.ui.NativeConfirmDialog(
             tr(if (isImage) R.string.confirm_delete_image else if (isMarker) R.string.confirm_delete_marker else R.string.confirm_delete_scene),
-            tr(if (isImage) R.string.hint_image_is_removed_from_server else if (isMarker) R.string.hint_marker_is_removed_scene_stays else R.string.hint_scene_and_its_files_are),
+            tr(if (isImage) R.string.hint_image_is_removed_from_server else if (isMarker) R.string.hint_marker_is_removed_scene_stays else R.string.hint_scene_and_its_files_are).takeUnless { keepsFile }
+                ?: tr(R.string.hint_are_you_sure_you_want, item.title ?: tr(R.string.this_scene)),
             onDismiss = { deleteTarget = null }, confirmLabel = tr(R.string.action_delete), destructive = true,
         ) { deleteTarget = null; model.delete(item) {} }
     }
@@ -432,7 +435,7 @@ private fun FeedPager(
     // Bind the preload window to the player pool.
     LaunchedEffect(activeId, items.size, playingNow, continuous) {
         val window = PreloadWindow.indices(activeIndex, items.size, pool.size) { !items[it].isVideo }
-            .map { i -> items[i].let { FeedMediaRequest(it.id, it.videoSources, loop = !continuous, segment = it.segment, startSeconds = model.startPosition(it)) } }
+            .map { i -> items[i].let { FeedMediaRequest(it.id, it.videoSources, loop = !continuous, segment = it.segment, startSeconds = model.startPosition(it), part = it.filePart) } }
         pool.sync(window, activeId, playingNow)
     }
     // Continuous play: the next row when a video ends (iOS `onVideoEnded` → `advanceToNextItem`).
@@ -644,7 +647,7 @@ private fun FeedPager(
                     // Edit Mode gate like the tag row's "Add tag" (iOS parity).
                     onAddPerformers = if (de.letzgo.stashy.ui.Appearance.isEditModeEnabled && activeItem.canAddPerformers) ({ onAddPerformers(activeItem) }) else null,
                     // Settings › Feeds › "Show Add Marker Button": whole scenes in Scenes only.
-                    onAddMarker = if (FeedsConfig.showsAddMarkerButton && mode == ReelsModeType.Scenes && activeItem is FeedItem.SceneItem && activeItem.segment == null) ({
+                    onAddMarker = if (FeedsConfig.showsAddMarkerButton && de.letzgo.stashy.data.ServerAccess.canEdit && mode == ReelsModeType.Scenes && activeItem is FeedItem.SceneItem && activeItem.segment == null) ({
                         val player = pool.player(activeItem.id)
                         val position = (player?.currentPosition ?: 0L) / 1000.0
                         // Like the scene page: the frame on screen is the marker's picture until Stash made one.

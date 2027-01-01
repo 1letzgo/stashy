@@ -95,7 +95,7 @@ class GroupDetailScreen(val groupId: String, val preview: StashGroup? = null) : 
             }
             // iOS: the scenes tab adds `SceneBulkDownloadChrome.slot` (contextual, before filter & sort).
             val extra = when (tab) {
-                DetailTab.Scenes -> listOf(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
+                DetailTab.Scenes -> listOfNotNull(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
                 else -> emptyList()
             }
             DetailTopBar(group?.name ?: "", catalog.available, tab, { tab = it }, extra,

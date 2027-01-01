@@ -961,7 +961,7 @@ object AITagSuggestions {
     val events: SharedFlow<AITagUpdateEvent> = _events.asSharedFlow()
 
     /** Available and allowed to run right now. */
-    val isActive: Boolean get() = isEnabled && StashyPlus.isUnlocked
+    val isActive: Boolean get() = isEnabled && StashyPlus.isUnlocked && de.letzgo.stashy.data.ServerAccess.canEdit
 
     /** Someone consumes the statistics: tag suggestions or Similar Scenes. */
     val needsStatistics: Boolean get() = StashyPlus.isUnlocked && (isEnabled || SimilarScenes.isEnabled)

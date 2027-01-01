@@ -56,6 +56,8 @@ fun SettingsScreen() {
         when (it) {
             SettingsSection.Player -> ServerConfigManager.activeConfig != null
             SettingsSection.StashyPlus -> StashyPlus.isUnlocked
+            // Jobs, tasks and library cleanup: nothing in there is open to a viewer.
+            SettingsSection.Actions -> de.letzgo.stashy.data.ServerAccess.canEdit
             else -> true
         }
     }
@@ -87,8 +89,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.designSettings() {
     settingsSection(header = tr(R.string.appearance), key = "appearance") {
         SettingsNavRow(tr(R.string.appearance), SFS.paintbrush) { Nav.push(AppearanceSettingsScreen()) }
         SettingsDivider()
-        SettingsNavRow(tr(R.string.editing), SFS.pencilCircle) { Nav.push(EditModeSettingsScreen()) }
-        SettingsDivider()
+        if (de.letzgo.stashy.data.ServerAccess.canEdit) {
+            SettingsNavRow(tr(R.string.editing), SFS.pencilCircle) { Nav.push(EditModeSettingsScreen()) }
+            SettingsDivider()
+        }
         SettingsNavRow(tr(R.string.scene_view), SF.rectangleGrid1x2) { Nav.push(SceneViewSettingsScreen()) }
     }
     settingsSection(header = tr(R.string.security), key = "security") {

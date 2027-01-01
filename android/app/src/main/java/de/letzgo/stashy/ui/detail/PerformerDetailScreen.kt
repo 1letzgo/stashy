@@ -266,9 +266,11 @@ class PerformerDetailScreen(val performerId: String, val preview: Performer? = n
             }
             // iOS: the scenes tab adds `SceneBulkDownloadChrome.slot` (contextual, before filter & sort).
             val extra = when (tab) {
-                DetailTab.Scenes -> listOf(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
+                DetailTab.Scenes -> listOfNotNull(sceneBulkDownloadSlot { showSceneDownloadOptions = true })
                 else -> emptyList()
-            } + ChromeSlot(SF.tag, tr(R.string.auto_tag)) { if (!startingAutoTag && p != null) confirmingAutoTag = true }
+            } + listOfNotNull(
+                if (de.letzgo.stashy.data.ServerAccess.canEdit) ChromeSlot(SF.tag, tr(R.string.auto_tag)) { if (!startingAutoTag && p != null) confirmingAutoTag = true } else null,
+            )
             DetailTopBar(
                 p?.name ?: "", catalog.available, tab, { tab = it }, extra,
                 settings = if (appearsWith) filterSortSlot(coPerformers) else catalog.settingsSlot(tab),

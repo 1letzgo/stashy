@@ -156,6 +156,7 @@ fun DownloadsToolView(topPadding: androidx.compose.ui.unit.Dp = toolsTopPadding(
     val galleries = Downloads.galleryDownloads
     val active = Downloads.activeDownloads
     val queuedIds = Downloads.queuedSceneIds
+    val canDownload = de.letzgo.stashy.data.ServerAccess.canDownload
     val jobs = DownloadSyncJobStore.jobs
     val query = search.trim()
 
@@ -170,13 +171,13 @@ fun DownloadsToolView(topPadding: androidx.compose.ui.unit.Dp = toolsTopPadding(
             horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
         ) {
             NativeSearchField(search, { search = it }, tr(R.string.search_downloads), Modifier.weight(1f))
-            Box(
+            if (canDownload) Box(
                 Modifier.size(48.dp).clip(CircleShape).background(Appearance.tint).clickable { showingJobSheet = true },
                 contentAlignment = Alignment.Center,
             ) { Icon(SF.plus, tr(R.string.new_sync_job), tint = Color.White, modifier = Modifier.size(24.dp)) }
         }
 
-        if (jobs.isNotEmpty()) SyncJobRow(
+        if (jobs.isNotEmpty() && canDownload) SyncJobRow(
             jobs = jobs,
             onRunAll = { showingRunAll = true },
             onRun = { DownloadSyncJobRunner.run(it, savedFilters) },
@@ -724,7 +725,7 @@ private fun DownloadedGalleryCard(entry: DownloadedGallery, onOpen: () -> Unit, 
     DownloadActionsCard(
         onOpen = onOpen,
         onDelete = onDelete,
-        menu = if (entry.isSingleImage) emptyList() else listOf(Triple(tr(R.string.action_sync), Icons.Filled.Sync, onSync)),
+        menu = if (entry.isSingleImage || !de.letzgo.stashy.data.ServerAccess.canDownload) emptyList() else listOf(Triple(tr(R.string.action_sync), Icons.Filled.Sync, onSync)),
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(shape).background(p.secondaryBackground),

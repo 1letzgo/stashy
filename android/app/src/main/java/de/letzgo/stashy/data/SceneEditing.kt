@@ -67,7 +67,6 @@ object SceneQueries {
     const val sceneMarkerCreate = "mutation SceneMarkerCreate(\$input: SceneMarkerCreateInput!) { sceneMarkerCreate(input: \$input) { id title seconds screenshot } }"
     const val sceneMarkerUpdate = "mutation SceneMarkerUpdate(\$input: SceneMarkerUpdateInput!) { sceneMarkerUpdate(input: \$input) { id title seconds end_seconds } }"
     const val sceneMarkerDestroy = "mutation SceneMarkerDestroy(\$id: ID!) { sceneMarkerDestroy(id: \$id) }"
-    const val deleteFiles = "mutation DeleteFiles(\$ids: [ID!]!) { deleteFiles(ids: \$ids) }"
     const val findGroupsForScene = "query FindGroups(\$filter: FindFilterType) { findGroups(filter: \$filter) { groups { id name updated_at front_image_path scene_count } } }"
     const val findGalleriesForScene = "query FindGalleries(\$filter: FindFilterType, \$gallery_filter: GalleryFilterType) { findGalleries(filter: \$filter, gallery_filter: \$gallery_filter) { galleries { id title date image_count updated_at cover { id paths { thumbnail } } } } }"
     const val performerCreate = "mutation PerformerCreate(\$input: PerformerCreateInput!) { performerCreate(input: \$input) { id name scene_count gallery_count updated_at } }"
@@ -240,13 +239,6 @@ object SceneEditing {
         if (data["sceneMarkerDestroy"]?.toString() == "false") throw GraphQLError.Query(tr(R.string.error_delete_marker))
         LibraryEvents.post(LibraryEvent.SceneMarkerDeleted(marker.id, sceneId ?: marker.scene?.id, marker.seconds))
         LibraryEvents.post(LibraryEvent.StatsChanged)
-    }
-
-    /** iOS: `deleteSceneWithFiles` — `sceneDestroy`, then `deleteFiles` for every file id. */
-    suspend fun deleteSceneWithFiles(scene: Scene) {
-        GraphQL.named("sceneDestroy", vars("input" to mapOf("id" to scene.id)))
-        val fileIds = scene.files?.mapNotNull { it.id }.orEmpty()
-        if (fileIds.isNotEmpty()) GraphQL.data(SceneQueries.deleteFiles, vars("ids" to fileIds))
     }
 
     /** iOS: `triggerGenerateReturningJobId` — only the enabled flags plus the scope.

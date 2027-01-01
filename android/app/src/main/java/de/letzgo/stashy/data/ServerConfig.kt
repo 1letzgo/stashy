@@ -207,6 +207,7 @@ object ServerConfigManager {
         Net.resetConnections()
         // Before the data reload: requests wait for this probe (ServerEndpointSelector.settle()).
         ServerEndpointSelector.refresh(blocking = true)
+        ServerCapabilities.serverActivated(config)
     }
 
     fun delete(config: ServerConfig) {
@@ -215,6 +216,7 @@ object ServerConfigManager {
         Downloads.serverDeleted(config)
         Secrets.set("apikey_${config.id}", null)
         Secrets.set("headers_${config.id}", null)
+        ServerCapabilities.forgetRights(config.id)
         // iOS `deleteServer` → `ImageCache.shared.clearCache(forServerID:)`.
         ServerImageCache.clearServerAsync(Prefs.appContext, config.id)
         if (activeConfig?.id == config.id) activate(savedServers.firstOrNull())

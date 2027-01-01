@@ -29,6 +29,8 @@ private val markerDeleteScope = CoroutineScope(SupervisorJob() + Dispatchers.Mai
  */
 @Composable
 fun MarkerMenu(expanded: Boolean, onDismiss: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+    // Both entries need the editor role; callers offer no long press then ([canOpenMarkerMenu]).
+    if (!canOpenMarkerMenu) return
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = Theme.palette.secondaryBackground) {
         DropdownMenuItem(
             text = { Text(tr(R.string.action_edit_marker), color = Theme.palette.text) },
@@ -42,6 +44,9 @@ fun MarkerMenu(expanded: Boolean, onDismiss: () -> Unit, onEdit: () -> Unit, onD
         )
     }
 }
+
+/** Markers are shared content: a viewer may neither edit nor delete them. */
+val canOpenMarkerMenu: Boolean get() = de.letzgo.stashy.data.ServerAccess.canEdit
 
 /** "Edit Marker" for [marker] (null = closed): the Add Marker sheet, filled in and in "Custom". */
 @Composable

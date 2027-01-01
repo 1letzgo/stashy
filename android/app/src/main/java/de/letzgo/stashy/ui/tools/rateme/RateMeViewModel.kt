@@ -26,7 +26,9 @@ enum class RateMeHaptic { Light, Selection, Success }
  * the current item survives Watch / Open and coming back.
  */
 class RateMeViewModel : ViewModel() {
-    var mode by mutableStateOf(RateMeRepository.loadMode()); private set
+    var mode by mutableStateOf(RateMeRepository.loadMode().takeIf { it in availableModes } ?: RateMeMode.Scenes); private set
+    /** A viewer may only rate scenes. The stored choice stays for the day the role changes. */
+    val availableModes: List<RateMeMode> get() = if (de.letzgo.stashy.data.ServerAccess.canEdit) RateMeMode.entries else listOf(RateMeMode.Scenes)
     /** Images mode: Any / still images / videos only. */
     var imageMediaKind by mutableStateOf(RateMeRepository.loadImageMediaKind()); private set
     var item by mutableStateOf<RateMeItem?>(null); private set
@@ -54,6 +56,7 @@ class RateMeViewModel : ViewModel() {
 
     /** iOS `.onAppear` with `didRunInitialRateMeLoad`. */
     fun onAppear() {
+        if (mode !in availableModes) { mode = RateMeMode.Scenes; didRunInitialLoad = false }
         if (didRunInitialLoad) return
         didRunInitialLoad = true
         viewModelScope.launch { startNewSession() }
@@ -61,7 +64,7 @@ class RateMeViewModel : ViewModel() {
 
     /** iOS: mode toggle + `.onChange(of: model.mode)`. */
     fun selectMode(newMode: RateMeMode) {
-        if (newMode == mode) return
+        if (newMode == mode || newMode !in availableModes) return
         mode = newMode
         RateMeRepository.saveMode(newMode)
         viewModelScope.launch { startNewSession() }
@@ -179,7 +182,7 @@ class RateMeViewModel : ViewModel() {
         if (isDeleting) return
         isDeleting = true
         try {
-            val ok = RateMeRepository.mutateDestroy(current.id, current.mode)
+            val ok = RateMeRepository.mutateDestroy(current)
             if (!ok) {
                 errorMessage = if (current.mode == RateMeMode.Scenes) tr(R.string.error_delete_scene) else tr(R.string.error_delete_image)
                 return

@@ -103,6 +103,7 @@ internal fun newestOrAllOptions(count: Int?, batch: Int, singular: String, plura
 
 /** "Sync newest" (all) plus "Sync newest {batch}" — the latter only when the set is larger than [batch]. */
 internal fun syncNewestOptions(count: Int?, batch: Int, sync: (limit: Int?) -> Unit): List<DownloadOption> = buildList {
+    if (!de.letzgo.stashy.data.ServerAccess.canDownload) return@buildList
     add(DownloadOption(tr(R.string.action_sync_newest)) { sync(null) })
     if (showsSyncNewestBatch(count, batch)) add(DownloadOption(tr(R.string.action_sync_newest_arg, batch)) { sync(batch) })
 }
@@ -161,6 +162,7 @@ fun SceneDownloadNavButton(scene: Scene, modifier: Modifier = Modifier) {
                 )
             }
         }
+        !de.letzgo.stashy.data.ServerAccess.canDownload -> Unit
         else -> de.letzgo.stashy.ui.TopBarAction(DownloadGlyph, tr(R.string.action_save_scene), modifier) { Downloads.downloadScene(scene) }
     }
 }

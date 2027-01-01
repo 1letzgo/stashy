@@ -416,7 +416,7 @@ private fun FeedsInfoOverlayContent(
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (mode != ReelsModeType.Pics) FeedsRateChrome(item, onOCounter, onRating, onAddMarker)
+                if (mode != ReelsModeType.Pics && item.canRate) FeedsRateChrome(item, onOCounter, onRating, onAddMarker)
                 Box(Modifier.chromePart(chrome)) { ChromePillIconButton(if (isMuted) SF.speakerSlashFill else SF.speakerWave2Fill, if (isMuted) tr(R.string.unmute) else tr(R.string.mute), enabled = item.isVideo, onClick = onToggleMute) }
                 // Videos play and pause from the time bar ([FeedsScrubber]); only an animated clip,
                 // which has no time bar, keeps a button here (iOS parity).

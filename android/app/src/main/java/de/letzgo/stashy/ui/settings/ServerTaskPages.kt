@@ -96,6 +96,11 @@ enum class ServerTaskEntry(private val titleRes: Int, private val hintRes: Int) 
             Maintenance -> SF.gear
         }
 
+    companion object {
+        /** Everything under Maintenance needs the admin role. */
+        val available: List<ServerTaskEntry> get() = entries.filter { it != Maintenance || de.letzgo.stashy.data.ServerAccess.canAdminister }
+    }
+
     fun open() = Nav.push(
         when (this) {
             Scan -> ServerTaskOptionsScreen(ServerTaskKind.Scan)

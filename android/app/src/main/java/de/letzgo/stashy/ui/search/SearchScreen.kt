@@ -398,7 +398,7 @@ private fun MarkerCard(marker: SceneMarker) {
     Column(
         Modifier.width(160.dp).combinedClickable(
             interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
-            onLongClick = { menuOpen = true },
+            onLongClick = if (de.letzgo.stashy.ui.components.canOpenMarkerMenu) ({ menuOpen = true }) else null,
         ) { DetailLinks.marker(marker) },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

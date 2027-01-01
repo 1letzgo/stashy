@@ -289,7 +289,7 @@ class LiveTranscriber(private val context: Context) {
                 return
             }
             val requestStart = planner.requestStart
-            val url = TranscodeAudioSource.chunkURL(sceneId, requestStart) ?: throw AudioUnavailable()
+            val url = TranscodeAudioSource.chunkURL(sceneId, requestStart, player?.part?.start ?: 0.0) ?: throw AudioUnavailable()
             val file = TranscodeAudioSource.tempFile(context.cacheDir)
             var chunk: TranscodeAudioSource.DecodedChunk? = null
             var bytes = 0

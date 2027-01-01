@@ -154,10 +154,10 @@ class DownloadedGalleryScreen(val entryId: String) : Screen {
                         Downloads.cancelGalleryDownload(entryId)
                     }
                 } else if (entry != null) {
-                    if (!entry.isSingleImage) TopBarAction(Icons.Filled.Sync, tr(R.string.action_sync_newest)) { sync(entry, null) }
+                    if (!entry.isSingleImage && de.letzgo.stashy.data.ServerAccess.canDownload) TopBarAction(Icons.Filled.Sync, tr(R.string.action_sync_newest)) { sync(entry, null) }
                     TopBarOverflowMenu { dismiss ->
                         val batch = Downloads.galleryNewestBatchSize
-                        if (!entry.isSingleImage && showsSyncNewestBatch(entry.serverImageCount, batch)) {
+                        if (!entry.isSingleImage && de.letzgo.stashy.data.ServerAccess.canDownload && showsSyncNewestBatch(entry.serverImageCount, batch)) {
                             OverflowItem(tr(R.string.action_sync_newest_arg, batch), Icons.Filled.VerticalAlignBottom, dismiss) { sync(entry, batch) }
                         }
                         OverflowItem(tr(R.string.action_delete), SF.trash, dismiss, color = StashyColors.systemRed) { confirmDelete = true }

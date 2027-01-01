@@ -30,7 +30,9 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
+import de.letzgo.stashy.data.FileClip
 import de.letzgo.stashy.data.Net
+import de.letzgo.stashy.data.ScenePart
 import de.letzgo.stashy.data.StreamChoice
 import de.letzgo.stashy.data.StreamQuality
 import de.letzgo.stashy.data.StreamSourceMode
@@ -145,6 +147,11 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     var fallbackSources: List<String> = emptyList()
     /** Duration of the item for the progressive transcode rung (its origin cannot be measured). */
     var fallbackDeclaredDuration: Double? = null
+    /**
+     * Stasharr: the title is only this stretch of its file ([de.letzgo.stashy.data.filePart]).
+     * Set before [load]; every time the player takes or reports counts from the start of the part.
+     */
+    var part: ScenePart? = null
     /** Pick the preferred subtitle track (Settings › Subtitles) once tracks are known. */
     var autoSelectsPreferredSubtitleTrack = false
     var onTime: ((Double, Double) -> Unit)? = null
@@ -165,6 +172,8 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
     private var rung = -1
     private var switching = false
     private var sourceTimeOffset = 0.0
+    /** Where the clip starts in the delivered stream: frame timestamps count from the stream's start. */
+    @Volatile private var clipStart = 0.0
     private var lastAutoplay = true
     private var watchdog: Job? = null
     private var ticker: Job? = null
@@ -333,15 +342,20 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
         didEnd = false
         errorMessage = null
         sourceKind = kind
-        sourceTimeOffset = 0.0
-        var target = url
-        if (kind == SourceKind.Mp4Transcode && startAt != null && startAt > 0.25) {
-            target = Uri.parse(url).buildUpon().appendQueryParameter("start", String.format(java.util.Locale.US, "%.3f", startAt)).build().toString()
-            sourceTimeOffset = startAt
-        }
+        sourceTimeOffset = if (kind == SourceKind.Mp4Transcode) startAt?.takeIf { it > 0.25 } ?: 0.0 else 0.0
+        val clip = FileClip.of(part, sourceTimeOffset, kind == SourceKind.Mp4Transcode)
+        clipStart = clip.clipStart
+        val target = if (clip.urlStart <= 0) url
+        else Uri.parse(url).buildUpon().appendQueryParameter("start", String.format(java.util.Locale.US, "%.3f", clip.urlStart)).build().toString()
         // Every (re)load — original, transcode rungs, `?start=` re-seeks — carries the scene metadata.
         val item = MediaItem.Builder().setUri(target).setMediaMetadata(currentMediaMetadata()).apply {
             if (kind == SourceKind.HlsTranscode || url.substringBefore('?').endsWith(".m3u8")) setMimeType(MimeTypes.APPLICATION_M3U8)
+            // Position 0, the duration, looping and the end are the part's own then.
+            clip.clipEnd?.let { end ->
+                setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder().setStartPositionMs((clip.clipStart * 1000).toLong()).setEndPositionMs((end * 1000).toLong()).build(),
+                )
+            }
         }.build()
         exo.setMediaItem(item, if (kind != SourceKind.Mp4Transcode && startAt != null && startAt > 0) (startAt * 1000).toLong() else 0L)
         exo.prepare()
@@ -561,7 +575,7 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
         val id = activeSubtitleTrackId
         currentSubtitleText = when {
             id == null -> null
-            id.startsWith("ext:") -> WebVtt.cueText(externalCues, currentTime)
+            id.startsWith("ext:") -> WebVtt.cueText(externalCues, currentTime + (part?.start ?: 0.0)) // the caption file belongs to the whole file
             else -> embeddedCueText
         }
         val bitmaps = if (id == null || id.startsWith("ext:")) emptyList() else embeddedBitmapCues
@@ -625,7 +639,7 @@ class StashPlayer(context: Context, val role: Role = Role.Main) {
      */
     fun observeFrameTimes(onFrame: (Double) -> Unit) {
         exo.setVideoFrameMetadataListener { presentationTimeUs, _, _, _ ->
-            scope.launch(Dispatchers.Main) { if (!released) onFrame(presentationTimeUs / 1_000_000.0 + sourceTimeOffset) }
+            scope.launch(Dispatchers.Main) { if (!released) onFrame(presentationTimeUs / 1_000_000.0 - clipStart + sourceTimeOffset) }
         }
     }
 

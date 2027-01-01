@@ -36,6 +36,8 @@ sealed class GraphQLError(message: String) : Exception(message) {
     class Server(code: Int, body: String?) : GraphQLError(tr(R.string.server_error_arg_arg, code, body?.take(200) ?: tr(R.string.unknown)))
     /** [serverMessages]: the server's own `errors[].message` texts (English, untranslated) — match on these, never on [message]. */
     class Query(message: String, val serverMessages: List<String> = emptyList()) : GraphQLError(tr(R.string.graphql_error_arg, message))
+    /** Stasharr: the account's role does not allow this. */
+    class Forbidden : GraphQLError(tr(R.string.error_account_not_allowed))
     class Decoding(cause: Throwable) : GraphQLError(tr(R.string.error_decode_response_arg, cause.message))
     class Network(cause: Throwable) : GraphQLError(networkMessage(cause))
 
@@ -84,10 +86,14 @@ object GraphQL {
 
     /** Runs a query (document text) and returns the `data` object. */
     suspend fun data(query: String, variables: JsonObject? = null): JsonObject {
+        // The first answer about a new server's account decides what may be asked and sent.
+        ServerCapabilities.settle()
+        ServerAccess.check(query, variables)
+        val document = if (ServerAccess.hasSceneParts) SceneParts.addTo(query) else query
         var attempt = 0
         while (true) {
             try {
-                return perform(query, variables)
+                return perform(document, variables)
             } catch (e: DatabaseLocked) {
                 attempt++
                 if (attempt >= MAX_DATABASE_RETRIES) throw GraphQLError.Query(tr(R.string.error_database_is_locked))
@@ -113,6 +119,9 @@ object GraphQL {
 
     private val operation = Regex("""\b(?:query|mutation)\s+(\w+)""")
     internal fun operationName(query: String): String = operation.find(query)?.groupValues?.get(1) ?: "unnamed"
+
+    /** Stasharr's refusal, e.g. "forbidden: your account does not have permission for this action (tagCreate)". */
+    internal fun isForbidden(serverMessage: String): Boolean = serverMessage.trimStart().startsWith("forbidden", ignoreCase = true)
 
     private suspend fun perform(query: String, variables: JsonObject?): JsonObject = withContext(Dispatchers.IO) {
         // A running endpoint probe decides the address first (local vs external).
@@ -144,10 +153,16 @@ object GraphQL {
                 else -> throw GraphQLError.Server(r.code, text)
             }
             val data = root?.get("data") as? JsonObject
+            // Stasharr: the role changed meanwhile, or the account never had the right. Read it again.
+            val forbidden = errors.any { isForbidden(it) }
+            if (forbidden) ServerCapabilities.noteForbidden(config)
             if (data == null) {
+                if (forbidden) throw GraphQLError.Forbidden()
                 if (errors.any { it.contains("Cannot query field") }) throw GraphQLError.Query(tr(R.string.error_graphql_schema_not_compatible), errors)
                 throw GraphQLError.Query(errors.firstOrNull() ?: tr(R.string.error_query_failed), errors)
             }
+            // A refused write next to other data is still a refused write.
+            if (forbidden && MutationFields.of(query).isNotEmpty()) throw GraphQLError.Forbidden()
             // Data and errors together: the field the server failed on is missing from the answer.
             if (errors.isNotEmpty()) android.util.Log.w("StashyGraphQL", "${operationName(query)}: partial answer, ${errors.take(3).joinToString("; ")}")
             data

@@ -1,5 +1,6 @@
 package de.letzgo.stashy.ui.scene
 
+import de.letzgo.stashy.data.filePart
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -123,6 +124,7 @@ internal class MarkerCutState(scene: Scene, start: Double, end: Double?, private
         player.isMuted = PlayerMute.initialValue()
         player.fallbackSources = scene.transcodeFallbackURLs
         player.fallbackDeclaredDuration = scene.sceneDuration
+        player.part = scene.filePart
         player.observeFrameTimes(::onFrame)
     }
 

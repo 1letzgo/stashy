@@ -16,13 +16,19 @@ object DeleteActions {
     /** The former Feeds-only switch (default off, so only stored once someone flipped it). */
     private const val LEGACY_FEEDS_KEY = "ReelsShowsDeleteButton"
 
-    var isShown by mutableStateOf(load())
+    /** The stored switch; what the UI follows is [isShown] / [isShownForScenes]. */
+    var preference by mutableStateOf(load())
         private set
 
-    fun update(value: Boolean) { isShown = value; Prefs.setBool(KEY, value) }
+    /** Entries without their files (markers, tags …; images keep their file for editors). */
+    val isShown: Boolean get() = preference && ServerAccess.canEdit
+    /** Scenes go together with their files, which only an admin may delete on Stasharr. */
+    val isShownForScenes: Boolean get() = preference && ServerAccess.canDeleteScenes
+
+    fun update(value: Boolean) { preference = value; Prefs.setBool(KEY, value) }
 
     /** After a settings import. */
-    fun reload() { isShown = load() }
+    fun reload() { preference = load() }
 
     /**
      * Once: starts from the old Feeds value when the user ever set it, otherwise on. After that

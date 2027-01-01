@@ -113,7 +113,7 @@ fun SceneVideoPlayerCard(model: SceneDetailModel, extraMenuItems: () -> List<Pla
                             modifier = Modifier.fillMaxSize(),
                             onToggleFullscreen = { model.isFullscreen = true },
                             markers = scene.timeBarMarkers,
-                            onAddMarker = model::beginAddMarker,
+                            onAddMarker = if (de.letzgo.stashy.ui.components.canOpenMarkerMenu) model::beginAddMarker else null,
                             extraMenuItems = extraMenuItems,
                             subtitleMenuExtras = ai::menuItems,
                             onHostSubtitleOff = ai::turnOffAISubtitles,
@@ -271,7 +271,7 @@ private fun MarkerStrip(markers: List<SceneMarker>, playing: Boolean, onSeek: (D
             Column(
                 Modifier.width(80.dp).combinedClickable(
                     interactionSource = remember { MutableInteractionSource() }, indication = null,
-                    onLongClick = { menuOpen = true },
+                    onLongClick = if (de.letzgo.stashy.ui.components.canOpenMarkerMenu) ({ menuOpen = true }) else null,
                 ) { onSeek(marker.seconds) },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

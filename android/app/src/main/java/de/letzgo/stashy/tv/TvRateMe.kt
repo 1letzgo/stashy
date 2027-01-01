@@ -98,9 +98,11 @@ class TvRateMeRoute : TvRoute {
                 Text(tr(R.string.arg_unrated, it), style = TvType.headline, color = TvColors.secondary, maxLines = 1)
             }
             Spacer(Modifier.weight(1f))
-            TvPickerButton(
-                tr(R.string.action_rate), model.mode.tvIcon, RateMeMode.entries.map { TvOption(it, it.label) }, model.mode, model::selectMode,
-                Modifier.tvFocusMemory(focus, "mode").then(if (requester != null) Modifier.focusRequester(requester) else Modifier),
+            val modes = model.availableModes
+            val first = if (requester != null) Modifier.focusRequester(requester) else Modifier
+            if (modes.size > 1) TvPickerButton(
+                tr(R.string.action_rate), model.mode.tvIcon, modes.map { TvOption(it, it.label) }, model.mode, model::selectMode,
+                Modifier.tvFocusMemory(focus, "mode").then(first),
             )
             if (model.mode == RateMeMode.Images) TvPickerButton(
                 tr(R.string.media), TvIcons.photoStack, RateMeImageMediaKind.entries.map { TvOption(it, it.tvLabel) },
@@ -108,7 +110,7 @@ class TvRateMeRoute : TvRoute {
             )
             TvPickerButton(
                 tr(R.string.theme), TvIcons.filter, model.availableFixedThemes.map { TvOption(it, it.label) }, model.theme, model::selectThemeAsync,
-                Modifier.tvFocusMemory(focus, "theme"),
+                Modifier.tvFocusMemory(focus, "theme").then(if (modes.size > 1) Modifier else first),
             )
         }
     }

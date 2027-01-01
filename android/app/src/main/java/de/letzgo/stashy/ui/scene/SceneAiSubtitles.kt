@@ -286,6 +286,8 @@ class SceneAiSubtitles(private val model: SceneDetailModel) {
             stopLiveCaptionsIfNeeded()
             model.scope.launch { delay(300); setTeleprompterMode(mode, userInitiated = false) }
         }
+        // A viewer may not write it to the scene; the choice holds while the page is open.
+        if (!de.letzgo.stashy.data.ServerAccess.canEdit) return
         model.scope.launch {
             val ok = runCatching {
                 GraphQL.data(

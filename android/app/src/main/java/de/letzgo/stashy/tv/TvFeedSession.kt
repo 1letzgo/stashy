@@ -625,6 +625,7 @@ class TvFeedSession {
         p.isMuted = isMuted
         p.fallbackSources = item.fallbacks
         p.fallbackDeclaredDuration = item.declaredDuration
+        p.part = item.filePart
         p.loops = TvFeedLogic.playerLoops(item.segment != null, start, TabManager.reelsContinuousPlay)
         p.load(url, start.takeIf { it > 0.05 }, autoplay = true)
     }

@@ -159,7 +159,7 @@ fun MarkersCatalog() {
         // iOS: the card's context menu with "Edit Marker" and "Delete Marker".
         var menuOpen by remember(marker.id) { mutableStateOf(false) }
         Box {
-            MarkerCard(marker, onLongClick = { menuOpen = true }, onClick = {
+            MarkerCard(marker, onLongClick = if (de.letzgo.stashy.ui.components.canOpenMarkerMenu) ({ menuOpen = true }) else null, onClick = {
                 // The marker's time is the page's explicit start: it wins over the resume point
                 // (also at 0 s) and over a mini player that still runs this scene elsewhere.
                 marker.scene?.let { scene -> Nav.push(SceneDetailScreen(scene.id, scene.copy(resumeTime = marker.seconds), autoPlay = true, startAt = marker.seconds)) }

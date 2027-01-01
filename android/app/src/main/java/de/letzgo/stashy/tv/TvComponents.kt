@@ -445,12 +445,12 @@ fun <T> TvOptionDialog(title: String, options: List<TvOption<T>>, selected: T?, 
                     }
                     items(extra.size) { i ->
                         val (label, action) = extra[i]
-                        TvButton({ action(); onDismiss() }, Modifier.fillMaxWidth(), focusedScale = 1.03f) {
+                        TvButton({ action(); onDismiss() }, Modifier.fillMaxWidth().then(if (options.isEmpty() && i == 0) Modifier.focusRequester(initial) else Modifier), focusedScale = 1.03f) {
                             Text(label, Modifier.fillMaxWidth(), style = TvType.headline, textAlign = TextAlign.Center)
                         }
                     }
                     item {
-                        TvButton(onDismiss, Modifier.fillMaxWidth().padding(top = pt(12)), focusedScale = 1.03f) {
+                        TvButton(onDismiss, Modifier.fillMaxWidth().padding(top = pt(12)).then(if (options.isEmpty() && extra.isEmpty()) Modifier.focusRequester(initial) else Modifier), focusedScale = 1.03f) {
                             Text(tr(R.string.action_cancel), Modifier.fillMaxWidth(), style = TvType.headline.copy(fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
                         }
                     }

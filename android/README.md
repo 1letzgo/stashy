@@ -44,6 +44,8 @@ The debug build then starts connected (`ServerConfigManager.seedDebugServer`).
 | `data/ServerConfig.kt`, `ServerConnection.kt` | `ServerConfig`, `ServerConfigManager`, `StashConnectionProbe`, `LoginAuthHelper` |
 | `data/Net.kt` (`Net.client`, `Net.signed`, `LocalHosts`) | `StashSessionFactory`, `StashTrustDelegate`, `signedURL` |
 | `data/GraphQL.kt` (`GraphQL`, `GraphQLQueries`) | `GraphQLClient`, `GraphQLQueries` |
+| `data/ServerAccess.kt` (`ServerAccess`, `AccountRights`) | `ServerAccess`: role of the account on a Stasharr server (see below) |
+| `data/SceneParts.kt` (`ScenePart`, `Scene.filePart`, `FileClip`), `data/SceneDeletion.kt` | `ScenePart`; `deleteSceneWithFiles` |
 | `data/Models.kt` | models in `StashDBViewModel.swift` |
 | `data/Repositories.kt` (`FindFilter`, `findPage`) | `stashy/Repositories`, `StashDBViewModel` fetches |
 | `data/Plus.kt` (`StashyPlus.isUnlocked`) | `StashyPlusManager` |
@@ -78,6 +80,25 @@ The debug build then starts connected (`ServerConfigManager.seedDebugServer`).
 | `ui/settings/`, `ui/setup/`, `ui/search/` | `Settings/`, `ToolsServerView`, `PasscodeEntryView`, setup wizard, `UniversalSearchView` |
 | `ui/settings/ServerTasks.kt`, `ui/settings/ServerTaskPages.kt`, `data/ServerTaskOptions.kt` | `ToolsServerView` (Settings › Server overview), `Settings/ServerTaskPages.swift` (folder page: `ServerFolderPickerSheet`), `Settings/ServerTaskOptions.swift` (`ServerTaskScope`: whole library, folders, one scene) |
 | `tv/` | `stashyTV` |
+
+## Stasharr
+
+Stasharr is a Stash fork with accounts (`VIEWER`, `EDITOR`, `ADMIN`). stashy works with it like with
+Stash 0.32 and offers none of its extras. Plain Stash has no roles and keeps every function.
+
+- Detection: `{ me { role can_download } }`, asked alone (plain Stash refuses the field). The last
+  answer is stored per server (`stasharr_rights_<id>`) and read again on a server switch, on return
+  to the app and after a `forbidden` answer. An unknown role counts as viewer.
+- What the account may not do is not shown: `ServerAccess.canEdit`, `canAdminister`,
+  `canDeleteScenes`, `canDownload`, `canListFolders`. New write actions need such a gate.
+- `GraphQL` checks every mutation again (`ServerAccess.allows`). A new mutation counts as
+  editor; list it there when the server's `internal/api/permissions.go` says otherwise.
+- Scene parts: a scene may be a stretch of its file (`Scene.part`, file seconds). `SceneParts.addTo`
+  adds the field to every scene query if the server knows it. All other scene times count from the
+  start of the part, the streams deliver the whole file: players set `part` and cut with `FileClip`.
+  Deleting a part never deletes the file.
+- Login with a password works for admins. Other accounts and two-step verification need a personal
+  API key.
 
 ## Android TV (`tv/`)
 

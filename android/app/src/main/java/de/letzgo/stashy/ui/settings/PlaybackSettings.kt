@@ -48,7 +48,7 @@ fun LazyListScope.playbackSections() {
     settingsSection(header = tr(R.string.activity), key = "activity") {
         SettingsToggleRow(tr(R.string.playback_activity), TabManager.tracksPlaybackActivity, Icons.Outlined.History) { TabManager.tracksPlaybackActivity = it }
     }
-    settingsSection(header = tr(R.string.downloads), key = "downloads") {
+    if (de.letzgo.stashy.data.ServerAccess.canDownload) settingsSection(header = tr(R.string.downloads), key = "downloads") {
         SettingsPickerRow(tr(R.string.newest_batch_images), TabManager.downloadBatchSizeOptions, TabManager.downloadBatchSize, { "$it" }, SF.photoStack) { TabManager.downloadBatchSize = it }
         SettingsDivider()
         SettingsPickerRow(tr(R.string.newest_batch_scenes), TabManager.downloadBatchSizeOptions, TabManager.sceneDownloadBatchSize, { "$it" }, SF.film) { TabManager.sceneDownloadBatchSize = it }
@@ -115,8 +115,10 @@ fun LazyListScope.playerSections() {
         }
         SettingsDivider()
         // Feeds › Scenes: a marker at the current position, beside the rating.
-        SettingsToggleRow(tr(R.string.action_add_marker_button), de.letzgo.stashy.data.FeedsConfig.showsAddMarkerButton, de.letzgo.stashy.ui.player.PlayerIcons.addMarker) { de.letzgo.stashy.data.FeedsConfig.updateShowsAddMarkerButton(it) }
-        SettingsDivider()
+        if (de.letzgo.stashy.data.ServerAccess.canEdit) {
+            SettingsToggleRow(tr(R.string.action_add_marker_button), de.letzgo.stashy.data.FeedsConfig.showsAddMarkerButton, de.letzgo.stashy.ui.player.PlayerIcons.addMarker) { de.letzgo.stashy.data.FeedsConfig.updateShowsAddMarkerButton(it) }
+            SettingsDivider()
+        }
         SettingsToggleRow(tr(R.string.double_tap_jumps_to_markers), de.letzgo.stashy.data.FeedsConfig.doubleTapJumpsToMarkers, de.letzgo.stashy.ui.player.PlayerIcons.bookmark) { de.letzgo.stashy.data.FeedsConfig.updateDoubleTapJumpsToMarkers(it) }
     }
     settingsSection(header = tr(R.string.subtitles), key = "subtitles") {

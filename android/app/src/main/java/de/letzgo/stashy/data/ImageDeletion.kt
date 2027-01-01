@@ -19,7 +19,8 @@ object ImageDeletion {
     private const val DELETE_FILES = "mutation DeleteFiles(\$ids: [ID!]!) { deleteFiles(ids: \$ids) }"
 
     suspend fun deleteImageWithFiles(id: String): Boolean {
-        val fileIds = attempt {
+        // Without the right to delete files only the entry goes.
+        val fileIds = if (!ServerAccess.canAdminister) emptyList() else attempt {
             GraphQL.data(FILE_IDS, vars("id" to id))["findImage"].obj?.get("visual_files").arr
                 ?.mapNotNull { it.obj?.get("id").stringOrNull }
         }.orEmpty()

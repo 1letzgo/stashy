@@ -100,9 +100,11 @@ fun TvGenericDetail(
     scenes: PagedList<Scene>,
     memory: TvFocusMemory,
     heroOverride: (@Composable () -> Unit)? = null,
-    actions: TvEntityActions? = null,
+    entityActions: TvEntityActions? = null,
     infoGrid: @Composable () -> Unit,
 ) {
+    // Favourite and rating of a performer or studio are shared content: not for viewers.
+    val actions = entityActions?.takeIf { de.letzgo.stashy.data.ServerAccess.canEdit }
     LaunchedEffect(Unit) { if (!scenes.loadedOnce && !scenes.isLoading) scenes.refresh() }
     val headerFocus = remember { FocusRequester() }
     val emptyFocus = remember { FocusRequester() }
@@ -196,7 +198,7 @@ class TvPerformerDetailRoute(private val id: String, private val name: String) :
         val p = performer
         TvGenericDetail(
             p?.name ?: name, null, loading, 2f / 3f, TvIcons.person, p?.imageURL,
-            TvChannel.performer(id, p?.name ?: name), scenes.list, focus, actions = actions,
+            TvChannel.performer(id, p?.name ?: name), scenes.list, focus, entityActions = actions,
         ) {
             if (p != null) {
                 p.gender?.takeIf { it.isNotEmpty() }?.let { TvInfoRow(tr(R.string.gender), it.lowercase().replace('_', ' ').replaceFirstChar { c -> c.uppercase() }) }
@@ -241,7 +243,7 @@ class TvStudioDetailRoute(private val id: String, private val name: String) : Tv
         val s = studio
         TvGenericDetail(
             s?.name ?: name, s?.details, loading, 16f / 9f, TvIcons.building, null,
-            TvChannel.studio(id, s?.name ?: name), scenes.list, focus, actions = actions,
+            TvChannel.studio(id, s?.name ?: name), scenes.list, focus, entityActions = actions,
             heroOverride = {
                 val logo = s?.imageURL?.takeIf { s.hasImage }
                     ?: de.letzgo.stashy.data.ServerConfigManager.activeConfig?.let { Net.signed("${it.baseURL}/studio/$id/image") }

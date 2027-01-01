@@ -443,7 +443,7 @@ private fun Overlay(
                         }
                     }
                 }
-                if (row.sceneID != null || row is FeedItem.ClipItem) {
+                if (row.sceneID != null || (row is FeedItem.ClipItem && row.canRate)) {
                     // Same two actions, icons and picker as the scene page.
                     item(key = "o") { OverlayButton("${row.oCounter ?: 0}", TvIcons.heartCircle) { session.addO(row) } }
                     item(key = "rating") {
