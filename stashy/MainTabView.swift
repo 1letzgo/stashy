@@ -977,10 +977,17 @@ struct ToolsServerView: View {
                                         ServerTaskEntryRow(entry: entry)
                                         if entry.runsDirectly {
                                             Spacer(minLength: 8)
+                                            // Drawn here: the list would put its own behind the button.
+                                            Image(systemName: "chevron.right")
+                                                .font(.footnote.weight(.semibold))
+                                                .foregroundStyle(.tertiary)
+                                                .accessibilityHidden(true)
+                                                .padding(.trailing, 4)
                                             directRunButton(entry)
                                         }
                                     }
                                 }
+                                .navigationLinkIndicatorVisibility(entry.runsDirectly ? .hidden : .automatic)
                                 .stashyGroupedBlockRow(index: index, count: entries.count)
                             }
                         }
