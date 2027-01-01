@@ -292,4 +292,99 @@ struct PlayerZoomPanGesture: ViewModifier {
     }
 }
 
+/// Reports a one-finger drag that is clearly sideways (`SidewaysDrag`), for swipe to scrub.
+/// iOS uses a UIKit recogniser: it decides within the first points of movement, so scrolling the
+/// page up and down over the inline player stays untouched, and the page waits for that verdict.
+struct PlayerSidewaysDragGesture: ViewModifier {
+    let drag: SidewaysDrag
+
+    #if os(macOS)
+    /// nil until the drag has a direction.
+    @State private var isSideways: Bool?
+    @State private var origin: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 10)
+                .onChanged { value in
+                    let moved = value.translation
+                    if isSideways == nil {
+                        let begins = FeedSwipeScrub.isSideways(x: moved.width, y: moved.height) && drag.canBegin()
+                        isSideways = begins
+                        guard begins else { return }
+                        origin = moved.width
+                        drag.onBegan()
+                    }
+                    if isSideways == true { drag.onMoved(moved.width - origin) }
+                }
+                .onEnded { _ in
+                    if isSideways == true { drag.onEnded() }
+                    isSideways = nil
+                }
+        )
+    }
+    #else
+    func body(content: Content) -> some View {
+        content.gesture(PlayerSidewaysPan(drag: drag))
+    }
+    #endif
+}
+
+#if os(iOS)
+private struct PlayerSidewaysPan: UIGestureRecognizerRepresentable {
+    let drag: SidewaysDrag
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(drag: drag) }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        context.coordinator.drag = drag
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began:
+            // Counted from here: the stretch it took to recognise the drag is no jump.
+            recognizer.setTranslation(.zero, in: recognizer.view)
+            drag.onBegan()
+        case .changed:
+            drag.onMoved(recognizer.translation(in: recognizer.view).x)
+        case .ended, .cancelled, .failed:
+            drag.onEnded()
+        default:
+            break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        /// A swipe from the left screen edge stays "back".
+        private static let backEdge: CGFloat = 24
+        var drag: SidewaysDrag
+
+        init(drag: SidewaysDrag) { self.drag = drag }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+            let velocity = pan.velocity(in: pan.view)
+            guard FeedSwipeScrub.isSideways(x: velocity.x, y: velocity.y) else { return false }
+            let start = pan.location(in: nil).x - pan.translation(in: nil).x
+            if velocity.x > 0, start < Self.backEdge { return false }
+            return drag.canBegin()
+        }
+
+        /// The page's scrolling and the swipe back wait for the verdict above.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            other is UIPanGestureRecognizer && !(other is UIScreenEdgePanGestureRecognizer)
+        }
+    }
+}
+#endif
+
 #endif

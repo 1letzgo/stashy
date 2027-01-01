@@ -890,10 +890,10 @@ nonisolated enum VideoResolutionLabel {
     }
 }
 
-// MARK: - Feeds: swipe to scrub
+// MARK: - Swipe to scrub
 
-/// Swiping sideways on a feed video scrubs it. The feed itself pages up and down, so in doubt a
-/// slanted swipe belongs to the pager.
+/// Swiping sideways on a video (Feeds, scene player) scrubs it. The feed or the page around it
+/// moves up and down, so in doubt a slanted swipe belongs to that.
 nonisolated enum FeedSwipeScrub {
     /// Most a swipe across the whole width moves, in seconds. The time bar covers long distances.
     static let longestSpan: Double = 150

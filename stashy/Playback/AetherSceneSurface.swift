@@ -71,6 +71,8 @@ struct AetherSceneSurface: View {
     @State private var isOptionsMenuOpen = false
     @State private var isScrubbing = false
     @State private var scrubSeconds: Double = 0
+    /// Position a sideways swipe on the picture began at; nil while none is running.
+    @State private var swipeScrubStart: Double?
     /// Last good scrub still. A nil result from the engine is transient, so it is never
     /// written back — the previous frame stays up until a better one arrives.
     @State private var scrubPreviewImage: UIImage?
@@ -136,6 +138,8 @@ struct AetherSceneSurface: View {
             subtitleOverlay
 
             fastForwardOverlay
+
+            swipeScrubOverlay
 
             transportOverlay
                 // Fullscreen: keep the controls inside the picture. A 16:9 file in landscape
@@ -498,6 +502,9 @@ struct AetherSceneSurface: View {
                 tapRegion(doubleTapSkip: nil, holdRewinds: false)
                 tapRegion(doubleTapSkip: tabManager.playerSkipSeconds, holdRewinds: false)
             }
+            // A sideways swipe scrubs. Only on the free picture: the time bar and the volume
+            // slider above keep their own drags.
+            .modifier(PlayerSidewaysDragGesture(drag: swipeScrubDrag))
             // One finger pans a zoomed picture (the pinch itself is on the whole overlay below).
             .modifier(PlayerZoomPanGesture(model: zoom, engine: engine, fillsScreen: fillsScreen))
 
@@ -576,8 +583,7 @@ struct AetherSceneSurface: View {
             allowsFill: allowsFillControls,
             isFullscreen: isFullscreen,
             onPinchBegan: {
-                fastForwardArmTask?.cancel()
-                fastForwardArmTask = nil
+                disarmHold()
                 setFastForwarding(false)
                 setRewinding(false)
             },
@@ -1224,14 +1230,15 @@ struct AetherSceneSurface: View {
             .onLongPressGesture(minimumDuration: 0.6, pressing: { pressing in
                 if pressing {
                     fastForwardArmTask?.cancel()
+                    // Settings › Playback › "Hold to speed up" off.
+                    guard TabManager.shared.holdSpeedPlayer > 0 else { return }
                     let task = DispatchWorkItem {
                         if holdRewinds { setRewinding(true) } else { setFastForwarding(true) }
                     }
                     fastForwardArmTask = task
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: task)
                 } else {
-                    fastForwardArmTask?.cancel()
-                    fastForwardArmTask = nil
+                    disarmHold()
                     setFastForwarding(false)
                     setRewinding(false)
                 }
@@ -1243,6 +1250,61 @@ struct AetherSceneSurface: View {
         } else {
             region
                 .onTapGesture { toggleControls() }
+        }
+    }
+
+    private func disarmHold() {
+        fastForwardArmTask?.cancel()
+        fastForwardArmTask = nil
+    }
+
+    /// Swiping sideways on the picture scrubs from the current position, with the same steps as
+    /// the time bar (`isScrubbing` and the preview first, one seek on release).
+    private var swipeScrubDrag: SidewaysDrag {
+        SidewaysDrag(
+            canBegin: {
+                tabManager.playerSwipeScrub && engine.hasFirstFrame && engine.duration > 0
+                    && engine.duration.isFinite && !isScrubbing && !isOptionsMenuOpen
+                    && !isFastForwarding && !isRewinding && !zoom.isZoomed && !zoom.isPinching
+            },
+            onBegan: {
+                disarmHold()
+                HapticManager.selection()
+                let start = engine.currentTime
+                scrubSprites?.prepare()
+                scrubSeconds = start
+                isScrubbing = true
+                withAnimation(.easeOut(duration: 0.15)) { swipeScrubStart = start }
+                revealControls()
+            },
+            onMoved: { distance in
+                guard let start = swipeScrubStart else { return }
+                scrubSeconds = FeedSwipeScrub.target(start: start, distance: distance,
+                                                     width: surfaceSize.width, duration: engine.duration)
+                requestScrubPreview(at: scrubSeconds)
+            },
+            onEnded: {
+                guard swipeScrubStart != nil else { return }
+                withAnimation(.easeOut(duration: 0.2)) { swipeScrubStart = nil }
+                isScrubbing = false
+                endScrubPreview()
+                onSeek(scrubSeconds)
+                revealControls()
+            }
+        )
+    }
+
+    @ViewBuilder
+    private var swipeScrubOverlay: some View {
+        if let start = swipeScrubStart {
+            VStack {
+                SwipeScrubTimes(time: scrubSeconds, start: start, isCompact: isCompact)
+                    // Same place as the hold badge.
+                    .padding(.top, isFullscreen ? chromeButtonSize + 28 : 12)
+                Spacer()
+            }
+            .allowsHitTesting(false)
+            .transition(.opacity)
         }
     }
 

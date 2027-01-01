@@ -674,7 +674,8 @@ extension ReelItemView {
     private var swipeScrubDrag: SidewaysDrag {
         SidewaysDrag(
             canBegin: {
-                isPlaybackActive && !isMenuOpen && !item.isAnimated && !isFastForwarding && !isRewinding
+                TabManager.shared.feedsSwipeScrub
+                    && isPlaybackActive && !isMenuOpen && !item.isAnimated && !isFastForwarding && !isRewinding
                     && !scrubberState.seeking && aetherEngine?.hasFirstFrame == true && scrubbableDuration > 0
             },
             onBegan: {
@@ -725,6 +726,8 @@ extension ReelItemView {
     /// Hold on the right half runs the Feeds hold speed forward, on the left half backwards.
     private func handleLongPress(_ isPressed: Bool, at location: CGPoint) {
         guard !item.isAnimated, let aether = aetherEngine else { return }
+        // "Hold to speed up" off: no new hold, but one that is running still ends.
+        guard TabManager.shared.holdSpeedFeeds > 0 || isFastForwarding || isRewinding else { return }
 
         if isPressed, mediaSizeBox.size.width > 0, isOnLeftHalf(location) {
             setRewinding(true, on: aether)

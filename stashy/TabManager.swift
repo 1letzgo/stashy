@@ -693,7 +693,17 @@ class TabManager: ObservableObject {
     @Published var holdSpeedFeeds: Double = 2 {
         didSet { UserDefaults.standard.set(holdSpeedFeeds, forKey: holdSpeedFeedsKey) }
     }
-    static let holdSpeedOptions: [Double] = [1.25, 1.5, 2, 2.5, 3, 4]
+    /// 0 = off: holding neither speeds up nor rewinds.
+    static let holdSpeedOptions: [Double] = [0, 1.25, 1.5, 2, 2.5, 3, 4]
+
+    /// Settings › Playback › "Swipe to seek": a sideways swipe on the picture moves through the
+    /// video — separate for the full player and for Feeds.
+    @Published var playerSwipeScrub: Bool = true {
+        didSet { UserDefaults.standard.set(playerSwipeScrub, forKey: playerSwipeScrubKey) }
+    }
+    @Published var feedsSwipeScrub: Bool = true {
+        didSet { UserDefaults.standard.set(feedsSwipeScrub, forKey: feedsSwipeScrubKey) }
+    }
 
     /// Settings › Playback › "Feeds start position": where a Feeds › Scenes row starts, so the
     /// feed does not open on studio intros.
@@ -743,7 +753,8 @@ class TabManager: ObservableObject {
     static let downloadBatchSizeOptions: [Int] = [5, 10, 25, 50, 100, 200]
 
     static func holdSpeedLabel(_ rate: Double) -> String {
-        rate == rate.rounded() ? "\(Int(rate))×" : String(format: "%g×", rate)
+        if rate == 0 { return tr("off") }
+        return rate == rate.rounded() ? "\(Int(rate))×" : String(format: "%g×", rate)
     }
 
     static func playCountThresholdLabel(_ seconds: Double) -> String {
@@ -908,6 +919,8 @@ class TabManager: ObservableObject {
     private let sceneDownloadBatchSizeKey = "scene_download_batch_size"
     private let holdSpeedPlayerKey = "hold_speed_player"
     private let holdSpeedFeedsKey = "hold_speed_feeds"
+    private let playerSwipeScrubKey = "swipe_scrub_player"
+    private let feedsSwipeScrubKey = "swipe_scrub_feeds"
     private let feedsSceneStartPositionKey = "feedsSceneStartPosition"
     private let playCountPlayerSecondsKey = "play_count_player_seconds"
     private let playCountFeedsSecondsKey = "play_count_feeds_seconds"
@@ -989,6 +1002,8 @@ class TabManager: ObservableObject {
         self.holdSpeedPlayer = Self.holdSpeedOptions.contains(storedHoldPlayer) ? storedHoldPlayer : 2
         let storedHoldFeeds = UserDefaults.standard.object(forKey: holdSpeedFeedsKey) as? Double ?? 2
         self.holdSpeedFeeds = Self.holdSpeedOptions.contains(storedHoldFeeds) ? storedHoldFeeds : 2
+        self.playerSwipeScrub = UserDefaults.standard.object(forKey: playerSwipeScrubKey) as? Bool ?? true
+        self.feedsSwipeScrub = UserDefaults.standard.object(forKey: feedsSwipeScrubKey) as? Bool ?? true
         self.feedsSceneStartPosition = UserDefaults.standard.string(forKey: feedsSceneStartPositionKey)
             .flatMap(FeedsSceneStartPosition.init(rawValue:)) ?? .beginning
         self.feedsMarkerDefaultSeconds = Self.storedFeedsMarkerDefaultSeconds

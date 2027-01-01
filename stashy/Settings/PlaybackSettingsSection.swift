@@ -38,7 +38,7 @@ struct PlaybackSettingsSection: View {
                 Label(tr("picture_in_picture"), systemImage: "pip")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 0, count: 13)
+            .stashyGroupedBlockRow(index: 0, count: 14)
 
             Picker(selection: $tabManager.playerSkipSeconds) {
                 ForEach(TabManager.playerSkipOptions, id: \.self) { seconds in
@@ -47,14 +47,14 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("action_skip_interval"), systemImage: "goforward")
             }
-            .stashyGroupedBlockRow(index: 1, count: 13)
+            .stashyGroupedBlockRow(index: 1, count: 14)
 
             // Play/pause over the picture instead of beside the time bar.
             Toggle(isOn: $tabManager.playerCenterControls) {
                 Label(tr("play_button_in_center"), systemImage: "play.circle.fill")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 2, count: 13)
+            .stashyGroupedBlockRow(index: 2, count: 14)
 
             // The skip buttons flank the centred play button; without it there are none.
             Toggle(isOn: $tabManager.showsPlayerSkipButtons) {
@@ -62,33 +62,33 @@ struct PlaybackSettingsSection: View {
             }
             .tint(appearanceManager.tintColor)
             .disabled(!tabManager.playerCenterControls)
-            .stashyGroupedBlockRow(index: 3, count: 13)
+            .stashyGroupedBlockRow(index: 3, count: 14)
 
             Toggle(isOn: $tabManager.hidesPlayerAirPlayButton) {
                 Label(tr("action_hide_airplay_button"), systemImage: "airplayvideo")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 4, count: 13)
+            .stashyGroupedBlockRow(index: 4, count: 14)
 
             // Fullscreen turns to landscape for landscape videos.
             Toggle(isOn: $tabManager.playerAutoRotateFullscreen) {
                 Label(tr("auto_rotate_fullscreen"), systemImage: "rotate.right")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 5, count: 13)
+            .stashyGroupedBlockRow(index: 5, count: 14)
 
             // Landscape fullscreen fills by itself when little of the picture is lost.
             Toggle(isOn: $tabManager.playerAutoZoom) {
                 Label(tr("autozoom"), systemImage: "arrow.up.left.and.arrow.down.right")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 6, count: 13)
+            .stashyGroupedBlockRow(index: 6, count: 14)
 
             Toggle(isOn: $tabManager.playerDolbyVisionEnabled) {
                 Label(tr("dolby_vision"), systemImage: "sparkles.tv")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 7, count: 13)
+            .stashyGroupedBlockRow(index: 7, count: 14)
 
             Picker(selection: $tabManager.holdSpeedPlayer) {
                 ForEach(TabManager.holdSpeedOptions, id: \.self) { rate in
@@ -97,7 +97,14 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("hold_to_speed_up"), systemImage: "forward.fill")
             }
-            .stashyGroupedBlockRow(index: 8, count: 13)
+            .stashyGroupedBlockRow(index: 8, count: 14)
+
+            // Swiping sideways on the picture moves through the video.
+            Toggle(isOn: $tabManager.playerSwipeScrub) {
+                Label(tr("swipe_to_seek"), systemImage: "hand.draw")
+            }
+            .tint(appearanceManager.tintColor)
+            .stashyGroupedBlockRow(index: 9, count: 14)
 
             Picker(selection: $tabManager.playCountPlayerSeconds) {
                 ForEach(TabManager.playCountThresholdOptions, id: \.self) { seconds in
@@ -106,14 +113,14 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("count_as_played"), systemImage: "play.circle")
             }
-            .stashyGroupedBlockRow(index: 9, count: 13)
+            .stashyGroupedBlockRow(index: 10, count: 14)
 
             // Applies to the player, Feeds and image-viewer videos; card previews stay muted.
             Toggle(isOn: $tabManager.playbackStartMuted) {
                 Label(tr("action_start_mute"), systemImage: "speaker.slash")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 10, count: 13)
+            .stashyGroupedBlockRow(index: 11, count: 14)
 
             // Original or Stash's HLS transcode (#22); every surface with a transcode ladder.
             Picker(selection: $tabManager.playerSourceMode) {
@@ -123,7 +130,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("playback_source"), systemImage: "antenna.radiowaves.left.and.right")
             }
-            .stashyGroupedBlockRow(index: 11, count: 13)
+            .stashyGroupedBlockRow(index: 12, count: 14)
 
             // The size the server converts to (#28); same surfaces as the source above.
             Picker(selection: $tabManager.playerStreamQuality) {
@@ -133,7 +140,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("streaming_quality"), systemImage: "slider.horizontal.below.rectangle")
             }
-            .stashyGroupedBlockRow(index: 12, count: 13)
+            .stashyGroupedBlockRow(index: 13, count: 14)
             // Both hints below the card: a footer between the rows would split it.
             stashyScrollingSectionFooter(tr("hint_playback_source") + "\n\n" + tr("hint_streaming_quality"))
         }
@@ -151,7 +158,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("action_start_position"), systemImage: "forward.end")
             }
-            .stashyGroupedBlockRow(index: 0, count: verticalsAvailable ? 8 : 7)
+            .stashyGroupedBlockRow(index: 0, count: verticalsAvailable ? 9 : 8)
 
             // Feeds › Markers: length of a marker without an end time.
             Picker(selection: $tabManager.feedsMarkerDefaultSeconds) {
@@ -161,7 +168,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("marker_length"), systemImage: "bookmark")
             }
-            .stashyGroupedBlockRow(index: 1, count: verticalsAvailable ? 8 : 7)
+            .stashyGroupedBlockRow(index: 1, count: verticalsAvailable ? 9 : 8)
 
             // Feeds' own interval; follows the player's until one is picked here.
             Picker(selection: $tabManager.feedsSkipSeconds) {
@@ -171,7 +178,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("action_skip_interval"), systemImage: "goforward")
             }
-            .stashyGroupedBlockRow(index: 2, count: verticalsAvailable ? 8 : 7)
+            .stashyGroupedBlockRow(index: 2, count: verticalsAvailable ? 9 : 8)
 
             Picker(selection: $tabManager.holdSpeedFeeds) {
                 ForEach(TabManager.holdSpeedOptions, id: \.self) { rate in
@@ -180,7 +187,14 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("hold_to_speed_up"), systemImage: "forward.frame.fill")
             }
-            .stashyGroupedBlockRow(index: 3, count: verticalsAvailable ? 8 : 7)
+            .stashyGroupedBlockRow(index: 3, count: verticalsAvailable ? 9 : 8)
+
+            // Swiping sideways on the picture moves through the video.
+            Toggle(isOn: $tabManager.feedsSwipeScrub) {
+                Label(tr("swipe_to_seek"), systemImage: "hand.draw")
+            }
+            .tint(appearanceManager.tintColor)
+            .stashyGroupedBlockRow(index: 4, count: verticalsAvailable ? 9 : 8)
 
             Picker(selection: $tabManager.playCountFeedsSeconds) {
                 ForEach(TabManager.playCountThresholdOptions, id: \.self) { seconds in
@@ -189,7 +203,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(verticalsAvailable ? tr("count_as_played_scenes") : tr("count_as_played"), systemImage: "rectangle.stack.badge.play")
             }
-            .stashyGroupedBlockRow(index: 4, count: verticalsAvailable ? 8 : 7)
+            .stashyGroupedBlockRow(index: 5, count: verticalsAvailable ? 9 : 8)
 
             if verticalsAvailable {
                 Picker(selection: $tabManager.playCountVerticalsSeconds) {
@@ -199,7 +213,7 @@ struct PlaybackSettingsSection: View {
                 } label: {
                     Label(tr("count_as_played_verticals"), systemImage: "rectangle.portrait")
                 }
-                .stashyGroupedBlockRow(index: 5, count: 8)
+                .stashyGroupedBlockRow(index: 6, count: 9)
             }
 
             // Feeds › Scenes: a marker at the current position, beside the rating.
@@ -207,14 +221,14 @@ struct PlaybackSettingsSection: View {
                 Label(tr("action_add_marker_button"), systemImage: "plus.square.fill.on.square.fill")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: verticalsAvailable ? 6 : 5, count: verticalsAvailable ? 8 : 7)
+            .stashyGroupedBlockRow(index: verticalsAvailable ? 7 : 6, count: verticalsAvailable ? 9 : 8)
 
             // Feeds › Scenes: double tap left / right goes to the previous / next marker.
             Toggle(isOn: $tabManager.feedsDoubleTapMarkers) {
                 Label(tr("double_tap_jumps_to_markers"), systemImage: "bookmark")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: verticalsAvailable ? 7 : 6, count: verticalsAvailable ? 8 : 7)
+            .stashyGroupedBlockRow(index: verticalsAvailable ? 8 : 7, count: verticalsAvailable ? 9 : 8)
             stashyScrollingSectionFooter(tr("hint_double_tap_jumps_to_markers"))
 
             #if os(macOS)

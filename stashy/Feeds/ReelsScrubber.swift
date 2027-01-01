@@ -194,18 +194,30 @@ struct SwipeScrubBadge: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .shadow(color: .black.opacity(0.55), radius: 6, x: 0, y: 2)
             }
-            HStack(spacing: 8) {
-                Text(AetherTimeBar.formatTime(state.time))
-                    .font(.system(size: 20, weight: .bold).monospacedDigit())
-                Text((state.time < start ? "-" : "+") + AetherTimeBar.formatTime(abs(state.time - start)))
-                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
-                    .opacity(0.75)
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 10)
-            .stashyGlass(shape: Capsule())
+            SwipeScrubTimes(time: state.time, start: start)
         }
+    }
+}
+
+/// The capsule of a sideways swipe, in Feeds and in the scene player.
+struct SwipeScrubTimes: View {
+    let time: Double
+    let start: Double
+    /// Smaller for the inline player, where it sits between the buttons of the top row.
+    var isCompact = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(AetherTimeBar.formatTime(time))
+                .font(.system(size: isCompact ? 15 : 20, weight: .bold).monospacedDigit())
+            Text((time < start ? "-" : "+") + AetherTimeBar.formatTime(abs(time - start)))
+                .font(.system(size: isCompact ? 12 : 14, weight: .semibold).monospacedDigit())
+                .opacity(0.75)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, isCompact ? 12 : 18)
+        .padding(.vertical, isCompact ? 8 : 10)
+        .stashyGlass(shape: Capsule())
     }
 }
 
