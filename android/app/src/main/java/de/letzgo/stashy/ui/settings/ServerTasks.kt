@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.letzgo.stashy.data.LibraryCleanupCandidate
 import de.letzgo.stashy.data.ServerConfigManager
+import de.letzgo.stashy.data.ServerTaskKind
+import de.letzgo.stashy.data.ServerTaskScope
 import de.letzgo.stashy.data.ServerTasksRepository
 import de.letzgo.stashy.data.StashQueuedJob
 import de.letzgo.stashy.ui.Appearance
@@ -96,6 +98,8 @@ fun ServerTasksContent(topPadding: Dp) {
     var stopping by remember { mutableStateOf(setOf<String>()) }
     var runningTask by remember { mutableStateOf<String?>(null) }
     var alert by remember { mutableStateOf<Pair<String, String>?>(null) }
+    /** What the play button of Auto Tag is about to start, and on which server. */
+    var autoTag by remember(server?.id) { mutableStateOf<Map<String, Boolean>?>(null) }
     var cleanup by remember { mutableStateOf<Pair<CleanupKind, List<LibraryCleanupCandidate>>?>(null) }
 
     if (server == null) {
@@ -156,12 +160,12 @@ fun ServerTasksContent(topPadding: Dp) {
             }
         }
         // Scan, Generate, Auto Tag and Identify each have a page that starts one job with the
-        // chosen options; Maintenance holds the cleanup tasks. Scan and Identify also start right
-        // here with their play button, the row itself still opens the page.
+        // chosen options; Maintenance holds the cleanup tasks. The four also start right here with
+        // their play button (Auto Tag asks first, as on its page), the row itself still opens the page.
         settingsSection(header = tr(R.string.tasks), key = "tasks") {
             val entries = ServerTaskEntry.available
             entries.forEachIndexed { i, entry ->
-                NativeListItem(entry.title, icon = entry.icon, onClick = { entry.open() }, trailing = entry.directRun(server.id)?.let { action -> { RunButton(entry.title, "direct_${entry.name}", action) } })
+                NativeListItem(entry.title, icon = entry.icon, onClick = { entry.open() }, trailing = entry.directRun(server.id) { autoTag = it }?.let { action -> { RunButton(entry.title, "direct_${entry.name}", action) } })
                 if (i < entries.lastIndex) SettingsDivider()
             }
         }
@@ -182,6 +186,13 @@ fun ServerTasksContent(topPadding: Dp) {
     }
 
     alert?.let { (t, m) -> SimpleAlert(t, m) { alert = null } }
+    autoTag?.let { selection ->
+        ConfirmAutoTagDialog(selection, onConfirm = {
+            run("direct_${ServerTaskEntry.AutoTag.name}") {
+                startAlert(ServerTaskEntry.AutoTag.title, ServerTasksRepository.start(ServerTaskKind.AutoTag, selection, ServerTaskScope.Library, server.id))
+            }
+        }, onDismiss = { autoTag = null })
+    }
     cleanup?.let { (kind, candidates) ->
         val preview = candidates.take(8).joinToString(", ") { it.name }
         val names = if (candidates.size > 8) tr(R.string.arg_and_arg_more, preview, candidates.size - 8) else preview
@@ -205,12 +216,15 @@ fun ServerTasksContent(topPadding: Dp) {
 
 /** What the play button of a task entry starts; null for the entries without one. The action
  *  gives the alert of a start that failed, a started job shows the same toast as on the page. */
-private fun ServerTaskEntry.directRun(serverId: String): (suspend () -> Pair<String, String>?)? = when (this) {
-    ServerTaskEntry.Scan -> {
+private fun ServerTaskEntry.directRun(serverId: String, confirmAutoTag: (Map<String, Boolean>) -> Unit): (suspend () -> Pair<String, String>?)? = when (this) {
+    ServerTaskEntry.Scan -> { { startAlert(title, ServerTasksRepository.startDirectly(ServerTaskKind.Scan, serverId)) } }
+    ServerTaskEntry.Generate -> { { startAlert(title, ServerTasksRepository.startDirectly(ServerTaskKind.Generate, serverId)) } }
+    ServerTaskEntry.AutoTag -> {
         {
-            val result = ServerTasksRepository.scanDirectly(serverId)
-            if (result.ok) { showToast(tr(R.string.hint_added_to_servers_job_queue)); null }
-            else title to (result.error ?: tr(R.string.hint_server_did_not_start_task))
+            when (val direct = ServerTasksRepository.directSelection(ServerTaskKind.AutoTag, serverId)) {
+                is ServerTasksRepository.DirectSelection.Refused -> title to direct.text
+                is ServerTasksRepository.DirectSelection.Ready -> { confirmAutoTag(direct.selection); null }
+            }
         }
     }
     ServerTaskEntry.Identify -> {
@@ -220,8 +234,12 @@ private fun ServerTaskEntry.directRun(serverId: String): (suspend () -> Pair<Str
             else title to (result.error ?: tr(R.string.error_start_identify_please_check_your))
         }
     }
-    else -> null
+    ServerTaskEntry.Maintenance -> null
 }
+
+private fun startAlert(title: String, result: ServerTasksRepository.TaskResult): Pair<String, String>? =
+    if (result.ok) { showToast(tr(R.string.hint_added_to_servers_job_queue)); null }
+    else title to (result.error ?: tr(R.string.hint_server_did_not_start_task))
 
 private suspend fun findUnusedResult(kind: CleanupKind, onFound: (Pair<CleanupKind, List<LibraryCleanupCandidate>>) -> Unit): Pair<String, String>? = try {
     val unused = when (kind) {

@@ -273,12 +273,7 @@ class ServerTaskOptionsScreen(private val kind: ServerTaskKind, private val scen
             }
         }
 
-        if (confirmAutoTag) ConfirmTaskDialog(
-            // Only what is ticked, one per line: a list, not a sentence built from keys.
-            tr(R.string.confirm_auto_tag_whole_library),
-            tr(R.string.hint_auto_tag_confirm_arg, kind.options.filter { selection[it.key] == true }.joinToString("\n") { "• " + tr(it.titleRes) }),
-            confirm = tr(R.string.auto_tag), onConfirm = { start() }, onDismiss = { confirmAutoTag = false },
-        )
+        if (confirmAutoTag) ConfirmAutoTagDialog(selection, onConfirm = { start() }, onDismiss = { confirmAutoTag = false })
         error?.let { SimpleAlert(kind.title, it) { error = null } }
     }
 
@@ -407,6 +402,15 @@ class ServerFolderPickerScreen(initial: List<String>, private val onDone: (List<
         }
     }
 }
+
+/** Auto Tag changes the whole library, so its page and its play button both ask first. */
+@Composable
+internal fun ConfirmAutoTagDialog(selection: Map<String, Boolean>, onConfirm: () -> Unit, onDismiss: () -> Unit) = ConfirmTaskDialog(
+    // Only what is ticked, one per line: a list, not a sentence built from keys.
+    tr(R.string.confirm_auto_tag_whole_library),
+    tr(R.string.hint_auto_tag_confirm_arg, ServerTaskKind.AutoTag.options.filter { selection[it.key] == true }.joinToString("\n") { "• " + tr(it.titleRes) }),
+    confirm = tr(R.string.auto_tag), onConfirm = onConfirm, onDismiss = onDismiss,
+)
 
 /** A confirmation in the accent colour (not destructive). */
 @Composable

@@ -280,21 +280,33 @@ object ServerTasksRepository {
     suspend fun identify(setup: IdentifyServerSetup, selection: IdentifySelection): TaskResult =
         runTask("metadataIdentify", setup.input(selection))
 
-    /**
-     * The play button beside Scan: what its page would start for the whole library, without opening
-     * it (the remembered options, else the server's). [serverId] is the server the button was
-     * tapped on; after a switch nothing starts.
-     */
-    suspend fun scanDirectly(serverId: String): TaskResult {
-        if (ServerConfigManager.activeConfig?.id != serverId) return TaskResult(false, tr(R.string.hint_server_did_not_start_task))
-        val kind = ServerTaskKind.Scan
-        val scope = ServerTaskScope.Library
-        val selection = ServerTaskOptionsStore.saved(kind) ?: ServerTaskOptionsStore.fetchServerDefaults()?.get(kind) ?: kind.fallbackSelection
-        if (!kind.canStart(kind.selection(selection, scope))) return TaskResult(false, tr(R.string.hint_turn_on_one_option_to_start))
-        return start(kind, selection, scope, serverId)
+    /** What a play button would start, or why it cannot. */
+    sealed interface DirectSelection {
+        class Ready(val selection: Map<String, Boolean>) : DirectSelection
+        class Refused(val text: String) : DirectSelection
     }
 
-    /** The play button beside Identify, like [scanDirectly]. Hands over the names of the sources it started with. */
+    /**
+     * The play button beside Scan, Generate and Auto Tag: what the task's page would start for the
+     * whole library, without opening it (the remembered options, else the server's). [serverId] is
+     * the server the button was tapped on; after a switch nothing starts.
+     */
+    suspend fun directSelection(kind: ServerTaskKind, serverId: String): DirectSelection {
+        fun switched() = ServerConfigManager.activeConfig?.id != serverId
+        if (switched()) return DirectSelection.Refused(tr(R.string.hint_server_did_not_start_task))
+        val selection = ServerTaskOptionsStore.saved(kind) ?: ServerTaskOptionsStore.fetchServerDefaults()?.get(kind) ?: kind.fallbackSelection
+        // The defaults may have come from the other server by now.
+        if (switched()) return DirectSelection.Refused(tr(R.string.hint_server_did_not_start_task))
+        if (!kind.canStart(kind.selection(selection, ServerTaskScope.Library))) return DirectSelection.Refused(tr(R.string.hint_turn_on_one_option_to_start))
+        return DirectSelection.Ready(selection)
+    }
+
+    suspend fun startDirectly(kind: ServerTaskKind, serverId: String): TaskResult = when (val direct = directSelection(kind, serverId)) {
+        is DirectSelection.Refused -> TaskResult(false, direct.text)
+        is DirectSelection.Ready -> start(kind, direct.selection, ServerTaskScope.Library, serverId)
+    }
+
+    /** The play button beside Identify, like [startDirectly]. Hands over the names of the sources it started with. */
     suspend fun identifyDirectly(serverId: String): Pair<TaskResult, List<String>> {
         fun refused(text: String) = TaskResult(false, text) to emptyList<String>()
         if (ServerConfigManager.activeConfig?.id != serverId) return refused(tr(R.string.hint_server_did_not_start_task))
