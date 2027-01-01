@@ -444,6 +444,10 @@ object TabConfigLogic {
         else -> tr(R.string.arg_minutes_short, (seconds / 60).toInt())
     }
 
-    /** iOS `TabManager.holdSpeedLabel`. */
-    fun holdSpeedLabel(rate: Double): String = if (rate == Math.rint(rate)) "${rate.toInt()}×" else String.format(java.util.Locale.US, "%.1f×", rate)
+    /** iOS `TabManager.holdSpeedLabel`; 0 = Off. */
+    fun holdSpeedLabel(rate: Double): String = when (rate) {
+        0.0 -> tr(R.string.off)
+        Math.rint(rate) -> "${rate.toInt()}×"
+        else -> String.format(java.util.Locale.US, "%.1f×", rate)
+    }
 }

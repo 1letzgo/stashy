@@ -2368,4 +2368,5 @@
   <string name="marker_updated">已更新標記</string>
   <string name="error_update_marker">無法更新標記</string>
   <string name="hint_marker_times_may_be_off">伺服器正在轉換此影片，開始和結束時間可能略有偏差。</string>
+    <string name="swipe_to_seek">滑動以調整進度</string>
 </resources>

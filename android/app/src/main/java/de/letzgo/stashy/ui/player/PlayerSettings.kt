@@ -10,7 +10,8 @@ import de.letzgo.stashy.data.Prefs
  */
 object PlayerSettings {
     val skipOptions = listOf(5.0, 10.0, 15.0, 30.0, 60.0, 180.0, 300.0)
-    val holdSpeedOptions = listOf(1.5, 2.0, 2.5, 3.0, 4.0)
+    /** 0 = Off: holding does nothing. */
+    val holdSpeedOptions = listOf(0.0, 1.5, 2.0, 2.5, 3.0, 4.0)
     val playCountThresholdOptions = listOf(0.0, 1.0, 5.0, 10.0, 30.0, 60.0, 120.0)
     /** iOS: `TabManager.autoZoomMaximumCrop`. */
     const val AUTO_ZOOM_MAXIMUM_CROP = 0.15
@@ -23,10 +24,14 @@ object PlayerSettings {
     val showsSkipButtons: Boolean get() = bool("showsPlayerSkipButtons", true)
     /** "Autozoom" (`playerAutoZoom`, default off). */
     val autoZoom: Boolean get() = bool("playerAutoZoom", false)
-    /** "Hold to speed up — Player" (`hold_speed_player`, default 2×). */
+    /** "Hold to speed up — Player" (`hold_speed_player`, default 2×, 0 = Off). */
     val holdSpeedPlayer: Double get() = option("hold_speed_player", holdSpeedOptions, 2.0)
-    /** "Hold to speed up — Feeds" (`hold_speed_feeds`, default 2×). */
+    /** "Hold to speed up — Feeds" (`hold_speed_feeds`, default 2×, 0 = Off). */
     val holdSpeedFeeds: Double get() = option("hold_speed_feeds", holdSpeedOptions, 2.0)
+    /** "Swipe to seek — Player" (`swipe_scrub_player`, default on). */
+    val swipeScrubPlayer: Boolean get() = bool("swipe_scrub_player", true)
+    /** "Swipe to seek — Feeds" (`swipe_scrub_feeds`, default on). */
+    val swipeScrubFeeds: Boolean get() = bool("swipe_scrub_feeds", true)
     /** "Count as played — Player" (`play_count_player_seconds`, default 1 s). */
     val playCountPlayerSeconds: Double get() = option("play_count_player_seconds", playCountThresholdOptions, 1.0)
     /** "Count as played — Feeds" (`play_count_feeds_seconds`, default 30 s). */

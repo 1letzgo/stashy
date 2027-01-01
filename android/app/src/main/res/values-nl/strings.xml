@@ -2368,4 +2368,5 @@
   <string name="marker_updated">Markering bijgewerkt</string>
   <string name="error_update_marker">Kan markering niet bijwerken</string>
   <string name="hint_marker_times_may_be_off">De server converteert deze video. Start en einde kunnen iets afwijken.</string>
+    <string name="swipe_to_seek">Veeg om te spoelen</string>
 </resources>

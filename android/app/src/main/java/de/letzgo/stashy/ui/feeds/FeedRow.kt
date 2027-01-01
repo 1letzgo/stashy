@@ -63,6 +63,8 @@ import kotlinx.coroutines.launch
 import coil3.compose.SubcomposeAsyncImage
 import de.letzgo.stashy.data.FeedsConfig
 import de.letzgo.stashy.ui.SF
+import de.letzgo.stashy.ui.player.SwipeScrubStart
+import de.letzgo.stashy.ui.player.swipeScrubGestures
 import de.letzgo.stashy.ui.stashyGlass
 
 /**
@@ -88,6 +90,7 @@ fun feedMediaSize(containerW: Float, containerH: Float, aspect: Float, fill: Boo
  *   (zoomed: zooms back out; animated clips: zooms),
  * - long press on the right half holds fast forward at `hold_speed_feeds`, on the left half
  *   rewinds at the same speed ([FeedsHoldRewind], like the scene player's left third),
+ * - a sideways swipe seeks ([de.letzgo.stashy.ui.player.SwipeScrub]), up and down stays the pager's,
  * - pinch zooms (the pager stops paging while zoomed).
  */
 @Composable
@@ -106,6 +109,10 @@ fun FeedRow(
     onFastForward: (Boolean) -> Unit,
     /** Hold on the left half: `true` starts the rewind and answers whether it started. */
     onRewind: (Boolean) -> Boolean,
+    /** Sideways swipe: null = not now (no video yet, switched off); then each target; then the end (null = torn down). */
+    onSwipeBegin: () -> SwipeScrubStart?,
+    onSwipeMove: (start: Double, target: Double) -> Unit,
+    onSwipeEnd: (Double?) -> Unit,
     onZoomChanged: (Boolean) -> Unit,
     onPlay: () -> Unit,
 ) {
@@ -174,6 +181,13 @@ fun FeedRow(
         // Gesture layer.
         Box(
             Modifier.fillMaxSize()
+                .swipeScrubGestures(
+                    key = item.id,
+                    onBegin = {
+                        if (!isActive || isScrolling || !item.isVideo || item.isAnimated || scale > 1f || fastForwarding || rewinding) null else onSwipeBegin()
+                    },
+                    onMove = onSwipeMove, onEnd = onSwipeEnd,
+                )
                 .pointerInput(item.id, mw, mh, w) {
                     // Pinch zoom (two fingers) and panning while zoomed; single-finger drags at
                     // scale 1 fall through to the pager.
@@ -214,7 +228,7 @@ fun FeedRow(
                             }
                         },
                         onLongPress = { pos ->
-                            if (item.isVideo) {
+                            if (item.isVideo && FeedsConfig.holdSpeedFeeds > 0f) {
                                 if (pos.x < size.width / 2f) {
                                     if (rewind(true)) rewinding = true
                                 } else if (playingNow) {

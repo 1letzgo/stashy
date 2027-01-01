@@ -2368,4 +2368,5 @@
   <string name="marker_updated">Marcatore aggiornato</string>
   <string name="error_update_marker">Impossibile aggiornare il marcatore</string>
   <string name="hint_marker_times_may_be_off">Il server converte questo video. Inizio e fine possono essere leggermente imprecisi.</string>
+    <string name="swipe_to_seek">Scorri per andare avanti o indietro</string>
 </resources>

@@ -469,6 +469,20 @@ private fun FeedPager(
     var markerDraft by remember { mutableStateOf<FeedsMarkerDraft?>(null) }
     var resumesAfterMarkerSheet by remember { mutableStateOf(false) }
     var seeking by remember { mutableStateOf(false) }
+    /** Where a sideways swipe over the picture began; null = no swipe. */
+    var swipeStart by remember { mutableStateOf<Double?>(null) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // iOS `ReelsView` scrub preview: the scene's sprite sheet + VTT index, like the scene player.
+    // Scenes scrub in scene time; Markers' bar spans the segment (the player is clipped to it), so
+    // the still is read at the matching scene time. Previews (a generated clip) and scenes without
+    // sprites keep the poster.
+    val sprites = remember(activeItem?.id) { activeItem?.let { feedScrubSprites(it) } }
+    val previewAt = remember(sprites, activeItem?.segment) {
+        val segment = activeItem?.segment
+        sprites?.let { sp -> { s: Double -> sp.prepare(); sp.thumbnail(segment?.sceneTime(s) ?: s) } }
+    }
+    fun scrubTo(seconds: Double) { seeking = true; time = seconds; pool.player(activeId)?.playWhenReady = false; pool.seek(activeId, seconds) }
+    fun endScrub(seconds: Double) { time = seconds; pool.seek(activeId, seconds); seeking = false; pool.setPlaying(activeId, playingNow) }
     LaunchedEffect(activeId) {
         time = 0.0
         duration = activeItem?.duration?.takeIf { it > 0 } ?: 1.0
@@ -551,9 +565,32 @@ private fun FeedPager(
                         true
                     }
                 },
+                onSwipeBegin = {
+                    val length = pool.durations[item.id] ?: 0.0
+                    if (!de.letzgo.stashy.data.TabManager.swipeScrubFeeds || item.id != activeId || seeking || pool.firstFrame[item.id] != true || !length.isFinite() || length <= 0) null
+                    else {
+                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        val start = (pool.player(item.id)?.currentPosition ?: 0L) / 1000.0
+                        swipeStart = start
+                        de.letzgo.stashy.ui.player.SwipeScrubStart(start, length)
+                    }
+                },
+                onSwipeMove = { _, target -> if (item.id == activeId) scrubTo(target) },
+                onSwipeEnd = { target ->
+                    swipeStart = null
+                    // The row can be gone by now (dropped, feed switched): the next one plays by itself.
+                    if (item.id == activeId) endScrub(target ?: time) else seeking = false
+                },
                 onZoomChanged = onZoom,
                 onPlay = { model.isPlaying = true },
             )
+        }
+
+        // Same place as the hold's badge; the still only while the time bar (which has one) is hidden.
+        swipeStart?.let { start ->
+            var still by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+            LaunchedEffect(time, previewAt) { previewAt?.invoke(time)?.let { still = it } }
+            de.letzgo.stashy.ui.player.SwipeScrubBadge(start, time, Modifier.align(Alignment.TopCenter).padding(top = 200.dp), if (isUIVisible) null else still)
         }
 
         // Bottom chrome: info overlay + scrubber right above the tab bar (iOS safeAreaInset bottom).
@@ -618,17 +655,8 @@ private fun FeedPager(
                     }) else null,
                 )
                 if (!activeItem.isAnimated) Box(Modifier.fillMaxWidth().chromePart(isUIVisible)) {
-                    // iOS `ReelsView` scrub preview: the scene's sprite sheet + VTT index, like the
-                    // scene player. Scenes scrub in scene time; Markers' bar spans the segment
-                    // (the player is clipped to it), so the still is read at the matching scene
-                    // time. Previews (a generated clip) and scenes without sprites keep the poster.
-                    val segment = activeItem.segment
-                    val sprites = remember(activeItem.id) { feedScrubSprites(activeItem) }
                     // Fetched as soon as the row is active, so the first scrub already has stills.
                     LaunchedEffect(sprites) { sprites?.prepare() }
-                    val previewAt = remember(sprites, segment) {
-                        sprites?.let { sp -> { s: Double -> sp.prepare(); sp.thumbnail(segment?.sceneTime(s) ?: s) } }
-                    }
                     FeedsScrubber(
                         time = time, duration = duration, placeholderURL = activeItem.posterURL,
                         previewImageAt = previewAt,
@@ -638,11 +666,9 @@ private fun FeedPager(
                         // Dots: Feeds › Scenes, whole scenes only (the setting does not matter).
                         markers = if (mode == ReelsModeType.Scenes && activeItem is FeedItem.SceneItem && activeItem.segment == null)
                             FeedsMarkerTimes.seconds(activeItem.scene).map { de.letzgo.stashy.ui.player.TimeBarMarker(it, null) } else emptyList(),
-                        onScrub = { s -> seeking = true; time = s; pool.player(activeId)?.playWhenReady = false; pool.seek(activeId, s) },
-                        onScrubEnd = { s ->
-                            time = s; pool.seek(activeId, s); seeking = false
-                            pool.setPlaying(activeId, playingNow)
-                        },
+                        isSwiping = swipeStart != null,
+                        onScrub = { s -> scrubTo(s) },
+                        onScrubEnd = { s -> endScrub(s) },
                     )
                 }
                 // A kept rating stays where it was with the chrome shown: the bar's inset does not collapse.

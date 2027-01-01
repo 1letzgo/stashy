@@ -2368,4 +2368,5 @@
   <string name="marker_updated">Markøren er oppdatert</string>
   <string name="error_update_marker">Kunne ikke oppdatere markøren</string>
   <string name="hint_marker_times_may_be_off">Serveren konverterer denne videoen. Start og slutt kan avvike litt.</string>
+    <string name="swipe_to_seek">Sveip for å spole</string>
 </resources>

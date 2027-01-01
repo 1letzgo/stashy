@@ -94,7 +94,7 @@ object TabManager {
         return if (value >= 60 && value % 60 == 0) "${value / 60}m" else "$value"
     }
     val playCountThresholdOptions = listOf(0.0, 1.0, 5.0, 10.0, 30.0, 60.0, 120.0)
-    val holdSpeedOptions = listOf(1.5, 2.0, 2.5, 3.0, 4.0)
+    val holdSpeedOptions = de.letzgo.stashy.ui.player.PlayerSettings.holdSpeedOptions
     val downloadBatchSizeOptions = listOf(5, 10, 25, 50, 100, 200)
 
     var tabs by mutableStateOf<List<TabConfig>>(emptyList()); private set
@@ -172,6 +172,11 @@ object TabManager {
     var playCountVerticalsSeconds: Double get() = _playCountVerticalsSeconds.value; set(v) { _playCountVerticalsSeconds.value = v; Prefs.setFloat("play_count_verticals_seconds", v.toFloat()) }
     private val _holdSpeedPlayer = dbl("hold_speed_player", 2.0, holdSpeedOptions)
     var holdSpeedPlayer: Double get() = _holdSpeedPlayer.value; set(v) { _holdSpeedPlayer.value = v; Prefs.setFloat("hold_speed_player", v.toFloat()) }
+    /** "Swipe to seek": a sideways swipe over the picture, in the scene player and in Feeds (default on). */
+    private val _swipeScrubPlayer = bool("swipe_scrub_player", true)
+    var swipeScrubPlayer: Boolean get() = _swipeScrubPlayer.value; set(v) { _swipeScrubPlayer.value = v; Prefs.setBool("swipe_scrub_player", v) }
+    private val _swipeScrubFeeds = bool("swipe_scrub_feeds", true)
+    var swipeScrubFeeds: Boolean get() = _swipeScrubFeeds.value; set(v) { _swipeScrubFeeds.value = v; Prefs.setBool("swipe_scrub_feeds", v) }
     /** Settings › Playback › "Marker length": how long a Feeds › Markers row plays when the marker has no end time. */
     val feedsMarkerLengthOptions = listOf(15.0, 30.0, 45.0, 60.0, 90.0, 120.0)
     private val _feedsMarkerDefaultSeconds = dbl("feedsMarkerDefaultSeconds", 30.0, feedsMarkerLengthOptions)

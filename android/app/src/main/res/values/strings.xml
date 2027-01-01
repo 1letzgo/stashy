@@ -2369,4 +2369,5 @@
     <string name="marker_updated">Marker updated</string>
     <string name="error_update_marker">Failed to update marker</string>
     <string name="hint_marker_times_may_be_off">The server converts this video. Start and end may be slightly off.</string>
+    <string name="swipe_to_seek">Swipe to seek</string>
 </resources>

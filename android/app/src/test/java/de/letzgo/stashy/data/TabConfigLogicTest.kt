@@ -147,6 +147,8 @@ class TabConfigLogicTest {
         assertEquals("2 min", TabConfigLogic.playCountThresholdLabel(120.0))
         assertEquals("2×", TabConfigLogic.holdSpeedLabel(2.0))
         assertEquals("2.5×", TabConfigLogic.holdSpeedLabel(2.5))
+        assertEquals("Off", TabConfigLogic.holdSpeedLabel(0.0))
+        assertEquals(listOf(0.0, 1.5, 2.0), de.letzgo.stashy.ui.player.PlayerSettings.holdSpeedOptions.take(3))
     }
 
     @Test fun parsesServerAddresses() {

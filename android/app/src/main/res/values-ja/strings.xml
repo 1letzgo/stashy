@@ -2368,4 +2368,5 @@
   <string name="marker_updated">マーカーを更新しました</string>
   <string name="error_update_marker">マーカーを更新できませんでした</string>
   <string name="hint_marker_times_may_be_off">この動画はサーバーで変換されています。開始点と終了点がわずかにずれることがあります。</string>
+    <string name="swipe_to_seek">スワイプでシーク</string>
 </resources>

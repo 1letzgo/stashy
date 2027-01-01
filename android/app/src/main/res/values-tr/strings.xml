@@ -2368,4 +2368,5 @@
   <string name="marker_updated">İşaretçi güncellendi</string>
   <string name="error_update_marker">İşaretçi güncellenemedi</string>
   <string name="hint_marker_times_may_be_off">Sunucu bu videoyu dönüştürüyor. Başlangıç ve bitiş biraz kayabilir.</string>
+    <string name="swipe_to_seek">Sarmak için kaydır</string>
 </resources>

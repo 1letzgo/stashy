@@ -114,7 +114,7 @@ object FeedsConfig {
     fun updateShowsAddMarkerButton(v: Boolean) { showsAddMarkerButton = v; Prefs.setBool("FeedsAddMarkerButton", v) }
     fun updateDoubleTapJumpsToMarkers(v: Boolean) { doubleTapJumpsToMarkers = v; Prefs.setBool("FeedsDoubleTapMarkers", v) }
 
-    /** iOS: `holdSpeedFeeds` (default 2×). Stored as Double on iOS; read leniently. */
+    /** iOS: `holdSpeedFeeds` (default 2×, 0 = Off). Stored as Double on iOS; read leniently. */
     val holdSpeedFeeds: Float get() = readNumber("hold_speed_feeds", 2f)
     /** iOS `feedsSkipSeconds`: Feeds' own skip interval, the player's while nothing is stored. */
     val feedsSkipSeconds: Float get() = TabManager.feedsSkipSeconds.toFloat()

@@ -48,6 +48,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -546,16 +547,21 @@ fun FeedsScrubber(
     playPause: de.letzgo.stashy.ui.player.TimeBarPlayPause? = null,
     /** Dots on the track (Feeds › Scenes: the scene's markers). */
     markers: List<de.letzgo.stashy.ui.player.TimeBarMarker> = emptyList(),
+    /** A swipe over the picture moves the bar: it shows the still like its own scrub. */
+    isSwiping: Boolean = false,
     onScrub: (Double) -> Unit,
     onScrubEnd: (Double) -> Unit,
 ) {
     var scrubbing by remember { mutableStateOf(false) }
     var previewImage by remember(previewImageAt) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(isSwiping, if (isSwiping) time else 0.0) {
+        if (isSwiping) previewImageAt?.invoke(time)?.let { previewImage = it } else if (!scrubbing) previewImage = null
+    }
     // Over video: capped font scale (the 44 dp capsule keeps its height up to 1.3×).
     de.letzgo.stashy.ui.CappedFontScale { de.letzgo.stashy.ui.player.TimeBar(
         currentTime = time,
         duration = duration,
-        isScrubbing = scrubbing,
+        isScrubbing = scrubbing || isSwiping,
         previewImage = previewImage,
         previewPlaceholderURL = placeholderURL,
         previewAspectRatio = aspectRatio,

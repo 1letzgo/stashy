@@ -87,7 +87,7 @@ import kotlin.math.min
  * fill button, add marker, [TimeBar] with sprite scrub preview and marker dots, and beside it the
  * transport pill: previous marker · play/pause · next marker). The centre stays free. Single tap toggles the controls, double tap
  * on the outer thirds skips ±`playerSkipSeconds`, holding runs `hold_speed_player` forward (or
- * backwards on the left third). Controls hide after 5 s while playing.
+ * backwards on the left third), a sideways swipe seeks (SwipeScrub.kt). Controls hide after 5 s while playing.
  *
  * All seeks go through [onSeek], so the host's activity tracker sees them (iOS behaviour).
  */
@@ -127,6 +127,8 @@ fun ScenePlayerSurface(
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubSeconds by remember { mutableStateOf(0.0) }
     var scrubImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    /** Where a swipe over the picture began; null = no swipe (the time bar scrubs on its own). */
+    var swipeStart by remember { mutableStateOf<Double?>(null) }
     var fillsScreen by remember { mutableStateOf(false) }
     val zoom = remember { PlayerZoomState(scope) }
     // The surface-level pinch is set up before the size and fill values it needs exist; the body
@@ -159,6 +161,34 @@ fun ScenePlayerSurface(
         val d = player.duration
         val raw = player.currentTime + delta
         seek(if (d > 0) raw.coerceIn(0.0, d) else maxOf(0.0, raw))
+        reveal()
+    }
+
+    fun scrubTo(seconds: Double) {
+        scrubSprites?.prepare()
+        isScrubbing = true
+        scrubSeconds = seconds
+        scrubSprites?.thumbnail(seconds)?.let { scrubImage = it }
+        reveal()
+    }
+
+    fun beginSwipe(): SwipeScrubStart? {
+        val duration = player.duration
+        if (!PlayerSettings.swipeScrubPlayer || menuOpen || isScrubbing || isFastForwarding || isRewinding || zoom.isZoomed || zoom.isPinching) return null
+        if (!player.hasFirstFrame || !duration.isFinite() || duration <= 0) return null
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        return SwipeScrubStart(player.currentTime, duration).also { swipeStart = it.seconds }
+    }
+
+    /** Null: torn down, nothing is sought. A paused video stays paused (the host's seek plays). */
+    fun endSwipe(target: Double?) {
+        swipeStart = null
+        isScrubbing = false
+        scrubImage = null
+        if (target == null) return
+        val wasPlaying = player.playWhenReady
+        seek(target)
+        if (!wasPlaying) player.pause()
         reveal()
     }
 
@@ -325,6 +355,10 @@ fun ScenePlayerSurface(
             }
         }
 
+        swipeStart?.let { start ->
+            SwipeScrubBadge(start, scrubSeconds, Modifier.align(Alignment.TopCenter).padding(top = if (isFullscreen) chrome + 28.dp else 12.dp))
+        }
+
         if (!showsControls) return@BoxWithConstraints
 
         // Tap regions: thirds; outer ones take a double tap (±skip) and holding rewinds / fast-forwards.
@@ -332,7 +366,8 @@ fun ScenePlayerSurface(
         // a pinch from fit that lands near the fill scale snaps to fill, closed while filled fits.
         Row(
             // Pan only here; the pinch sits on the surface (BoxWithConstraints) above.
-            Modifier.fillMaxSize().playerPinchZoomGestures(state = zoom, pictureSize = { zoomHandlers.pictureSize() }, handlesPinch = false),
+            Modifier.fillMaxSize().playerPinchZoomGestures(state = zoom, pictureSize = { zoomHandlers.pictureSize() }, handlesPinch = false)
+                .swipeScrubGestures(player, onBegin = { beginSwipe() }, onMove = { _, target -> scrubTo(target) }, onEnd = { endSwipe(it) }),
         ) {
             listOf(-1, 0, 1).forEach { region ->
                 Box(
@@ -341,12 +376,12 @@ fun ScenePlayerSurface(
                             onDoubleTap = if (region != 0) { _ -> skip(region * PlayerSettings.skipSeconds) } else null,
                             onTap = { if (!menuOpen) { if (controlsVisible) { hideToken++; controlsVisible = false } else reveal() } },
                             onPress = {
-                                val arm = scope.launch {
+                                val arm = if (PlayerSettings.holdSpeedPlayer <= 0) null else scope.launch {
                                     delay(600)
                                     if (region == -1) setRewinding(true) else setFastForwarding(true)
                                 }
                                 tryAwaitRelease()
-                                arm.cancel()
+                                arm?.cancel()
                                 setFastForwarding(false)
                                 setRewinding(false)
                             },
@@ -451,13 +486,7 @@ fun ScenePlayerSurface(
                             previousMarker = previous?.let { { jump(it) } },
                             nextMarker = next?.let { { jump(it) } },
                         ),
-                        onScrubChanged = { s ->
-                            scrubSprites?.prepare()
-                            isScrubbing = true
-                            scrubSeconds = s
-                            scrubSprites?.thumbnail(s)?.let { scrubImage = it }
-                            reveal()
-                        },
+                        onScrubChanged = { s -> scrubTo(s) },
                         onScrubEnded = { s ->
                             scrubSeconds = s
                             isScrubbing = false

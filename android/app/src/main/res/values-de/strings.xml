@@ -2368,4 +2368,5 @@
   <string name="marker_updated">Marker aktualisiert</string>
   <string name="error_update_marker">Marker konnte nicht aktualisiert werden</string>
   <string name="hint_marker_times_may_be_off">Der Server wandelt dieses Video um. Start und Ende können leicht abweichen.</string>
+    <string name="swipe_to_seek">Wischen zum Spulen</string>
 </resources>

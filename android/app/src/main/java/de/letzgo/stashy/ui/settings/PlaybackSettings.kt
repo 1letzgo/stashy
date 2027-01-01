@@ -5,6 +5,7 @@ import de.letzgo.stashy.tr
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material.icons.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.Hd
 import androidx.compose.material.icons.outlined.History
@@ -65,6 +66,8 @@ fun LazyListScope.playbackSections() {
         SettingsDivider()
         SettingsPickerRow(tr(R.string.hold_to_speed_up), TabManager.holdSpeedOptions, TabManager.holdSpeedPlayer, TabConfigLogic::holdSpeedLabel, SFS.forwardFill) { TabManager.holdSpeedPlayer = it }
         SettingsDivider()
+        SettingsToggleRow(tr(R.string.swipe_to_seek), TabManager.swipeScrubPlayer, Icons.Outlined.Swipe) { TabManager.swipeScrubPlayer = it }
+        SettingsDivider()
         SettingsPickerRow(tr(R.string.count_as_played), TabManager.playCountThresholdOptions, TabManager.playCountPlayerSeconds, TabConfigLogic::playCountThresholdLabel, SFS.playCircle) { TabManager.playCountPlayerSeconds = it }
     }
     // Player, mini player and Feeds: the original file or the server's transcode, and its size (#28).
@@ -88,6 +91,8 @@ fun LazyListScope.playbackSections() {
         SettingsPickerRow(tr(R.string.action_skip_interval), TabManager.playerSkipOptions, TabManager.feedsSkipSeconds, { TabManager.playerSkipLabel(it) }, SFS.goforward) { TabManager.feedsSkipSeconds = it }
         SettingsDivider()
         SettingsPickerRow(tr(R.string.hold_to_speed_up), TabManager.holdSpeedOptions, TabManager.holdSpeedFeeds, TabConfigLogic::holdSpeedLabel, SFS.forwardFrameFill) { TabManager.holdSpeedFeeds = it }
+        SettingsDivider()
+        SettingsToggleRow(tr(R.string.swipe_to_seek), TabManager.swipeScrubFeeds, Icons.Outlined.Swipe) { TabManager.swipeScrubFeeds = it }
         SettingsDivider()
         val verticals = de.letzgo.stashy.data.ReelsModeType.Verticals in TabManager.enabledReelsModes
         SettingsPickerRow(if (verticals) tr(R.string.count_as_played_scenes) else tr(R.string.count_as_played), TabManager.playCountThresholdOptions, TabManager.playCountFeedsSeconds, TabConfigLogic::playCountThresholdLabel, SFS.rectangleStackBadgePlay) { TabManager.playCountFeedsSeconds = it }
