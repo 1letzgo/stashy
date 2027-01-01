@@ -7,7 +7,75 @@
 
 import SwiftUI
 
+/// Playback cards on the main settings page: the way to the player page, activity and downloads.
 struct PlaybackSettingsSection: View {
+    @ObservedObject var appearanceManager = AppearanceManager.shared
+    @ObservedObject var tabManager = TabManager.shared
+
+    var body: some View {
+        Group {
+            #if !os(tvOS)
+            playerLinkSection
+            activitySection
+            downloadsSection
+            #endif
+        }
+    }
+
+    #if !os(tvOS)
+    private var playerLinkSection: some View {
+        Section {
+            stashyScrollingSectionHeader(tr("playback"))
+            NavigationLink(destination: PlayerSettingsView()) {
+                Label(tr("player"), systemImage: "play.rectangle")
+            }
+            .stashyGroupedSettingsRow()
+        }
+    }
+
+    /// Stash web "Track activity": play count, history, resume point, watch time.
+    private var activitySection: some View {
+        Section {
+            stashyScrollingSectionHeader(tr("activity"))
+            Toggle(isOn: $tabManager.tracksPlaybackActivity) {
+                Label(tr("playback_activity"), systemImage: "clock.arrow.circlepath")
+            }
+            .tint(appearanceManager.tintColor)
+            .stashyGroupedBlockRow(index: 0, count: 1)
+        }
+    }
+
+    /// How much a "newest" download grabs — gallery / tag images and the scenes of a
+    /// performer, studio, tag or group.
+    private var downloadsSection: some View {
+        Section {
+            stashyScrollingSectionHeader(tr("downloads"))
+
+            Picker(selection: $tabManager.downloadBatchSize) {
+                ForEach(TabManager.downloadBatchSizeOptions, id: \.self) { size in
+                    Text("\(size)").tag(size)
+                }
+            } label: {
+                Label(tr("newest_batch_images"), systemImage: "photo.stack")
+            }
+            .stashyGroupedBlockRow(index: 0, count: 2)
+
+            Picker(selection: $tabManager.sceneDownloadBatchSize) {
+                ForEach(TabManager.downloadBatchSizeOptions, id: \.self) { size in
+                    Text("\(size)").tag(size)
+                }
+            } label: {
+                Label(tr("newest_batch_scenes"), systemImage: "film")
+            }
+            .stashyGroupedBlockRow(index: 1, count: 2)
+        }
+    }
+    #endif
+}
+
+#if !os(tvOS)
+/// Settings → Player: the scene player, Feeds playback and subtitles on one page.
+struct PlayerSettingsView: View {
     @ObservedObject var appearanceManager = AppearanceManager.shared
     @ObservedObject var tabManager = TabManager.shared
 
@@ -15,21 +83,16 @@ struct PlaybackSettingsSection: View {
     private var verticalsAvailable: Bool { tabManager.enabledReelsModes.contains(.verticals) }
 
     var body: some View {
-        Group {
-            #if !os(tvOS)
+        List {
             playerSection
             feedsSection
-            activitySection
-            #endif
-
-            #if !os(tvOS)
-            downloadsSection
             subtitlesSection
-            #endif
         }
+        .stashySettingsList()
+        .applyAppBackground()
+        .stashySettingsDetailChrome(tr("player"))
     }
 
-    #if !os(tvOS)
     /// The scene player (scene detail, fullscreen, PiP).
     private var playerSection: some View {
         Section {
@@ -248,44 +311,6 @@ struct PlaybackSettingsSection: View {
         }
     }
 
-    /// Stash web "Track activity": play count, history, resume point, watch time.
-    private var activitySection: some View {
-        Section {
-            stashyScrollingSectionHeader(tr("activity"))
-            Toggle(isOn: $tabManager.tracksPlaybackActivity) {
-                Label(tr("playback_activity"), systemImage: "clock.arrow.circlepath")
-            }
-            .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 0, count: 1)
-        }
-    }
-
-    /// How much a "newest" download grabs — gallery / tag images and the scenes of a
-    /// performer, studio, tag or group.
-    private var downloadsSection: some View {
-        Section {
-            stashyScrollingSectionHeader(tr("downloads"))
-
-            Picker(selection: $tabManager.downloadBatchSize) {
-                ForEach(TabManager.downloadBatchSizeOptions, id: \.self) { size in
-                    Text("\(size)").tag(size)
-                }
-            } label: {
-                Label(tr("newest_batch_images"), systemImage: "photo.stack")
-            }
-            .stashyGroupedBlockRow(index: 0, count: 2)
-
-            Picker(selection: $tabManager.sceneDownloadBatchSize) {
-                ForEach(TabManager.downloadBatchSizeOptions, id: \.self) { size in
-                    Text("\(size)").tag(size)
-                }
-            } label: {
-                Label(tr("newest_batch_scenes"), systemImage: "film")
-            }
-            .stashyGroupedBlockRow(index: 1, count: 2)
-        }
-    }
-
     /// Subtitle defaults and look. Shared by every player overlay (scene detail, downloads, tvOS).
     private var subtitlesSection: some View {
         Section {
@@ -373,10 +398,8 @@ struct PlaybackSettingsSection: View {
         .allowsHitTesting(false)
         .accessibilityLabel(tr("subtitle_preview"))
     }
-    #endif
 }
 
-#if !os(tvOS)
 /// AI subtitle and translation controls shown under Settings → stashy+.
 struct StashyPlusAISubtitlesSettings: View {
     @ObservedObject var appearanceManager = AppearanceManager.shared
