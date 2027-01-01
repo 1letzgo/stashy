@@ -423,10 +423,11 @@ struct MarkerTrimTimeRow: View {
     let handle: MarkerTrimModel.Handle
     @ObservedObject private var appearance = AppearanceManager.shared
 
-    private var title: String {
-        // Both labels carry a colon in every language, which this row does not need.
-        tr(handle == .start ? "action_start_time" : "end_time")
-            .trimmingCharacters(in: CharacterSet(charactersIn: ":： \u{00A0}\u{202F}"))
+    private var title: String { Self.title(handle == .start ? "action_start_time" : "end_time") }
+
+    /// The time labels carry a colon in every language, which these rows do not need.
+    static func title(_ key: String) -> String {
+        tr(key).trimmingCharacters(in: CharacterSet(charactersIn: ":： \u{00A0}\u{202F}"))
     }
 
     var body: some View {

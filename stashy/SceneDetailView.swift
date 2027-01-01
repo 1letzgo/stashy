@@ -1681,6 +1681,7 @@ struct AddMarkerSheet: View {
     /// only the views showing times and picture have to follow.
     @State private var trim: MarkerTrimModel?
     @FocusState private var isTagSearchFocused: Bool
+    @FocusState private var isEndTimeFocused: Bool
     /// The sheet is too short for the time card, the search field and its results in one
     /// column (an iPhone in landscape, the iPhone Duo's outer display turned): about 390 pt
     /// minus the keyboard and the top bar leaves ~120 pt, not even one result row below the
@@ -1915,23 +1916,28 @@ struct AddMarkerSheet: View {
         trim = nil
     }
 
-    /// Start and end without Custom: the start is fixed, the end is optional.
+    /// Start and end without Custom: the start is fixed, the end is optional. Times look the
+    /// same as in `MarkerTrimTimeRow`, so nothing changes its format when Custom is tapped.
     @ViewBuilder
     private var plainTimeRows: some View {
         HStack {
-            Text(tr("action_start_time"))
+            Text(MarkerTrimTimeRow.title("action_start_time"))
             Spacer()
-            Text(formatTime(seconds))
+            Text(MarkerTrimModel.timeText(seconds))
+                .monospacedDigit()
                 .foregroundColor(.secondary)
         }
 
         HStack {
-            Text(tr("end_time_optional"))
+            Text(MarkerTrimTimeRow.title("end_time_optional"))
             Spacer()
             // No keyboard toolbar here: the SwiftUI `.keyboard` toolbar inside a
             // sheet over the fullscreen cover froze the app in landscape (layout
             // loop). The numbers-and-punctuation keyboard has its own Return key.
             TextField(tr("seconds_or_mm_ss"), text: $endTimeString)
+                .focused($isEndTimeFocused)
+                .monospacedDigit()
+                .foregroundColor(.secondary)
                 .multilineTextAlignment(.trailing)
                 .keyboardType(.numbersAndPunctuation)
                 .submitLabel(.done)
@@ -1941,6 +1947,11 @@ struct AddMarkerSheet: View {
                     if let quickDuration, newValue != quickEndString(quickDuration) {
                         self.quickDuration = nil
                     }
+                }
+                .onChange(of: isEndTimeFocused) { _, isFocused in
+                    // "95" or "1:35" turns into the format of the start once typing is over.
+                    guard !isFocused, let end = parseTime(endTimeString) else { return }
+                    endTimeString = MarkerTrimModel.timeText(end)
                 }
         }
     }
@@ -2120,7 +2131,7 @@ struct AddMarkerSheet: View {
 
     /// End time for a quick pick, written in the same form the field accepts.
     private func quickEndString(_ duration: Int) -> String {
-        formatTime(seconds + Double(duration))
+        MarkerTrimModel.timeText(seconds + Double(duration))
     }
 
     private func parseTime(_ timeString: String) -> Double? {
@@ -2141,15 +2152,7 @@ struct AddMarkerSheet: View {
         
         return total > 0 ? total : nil
     }
-    
-    private func formatTime(_ seconds: Double) -> String {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.hour, .minute, .second]
-        formatter.unitsStyle = .positional
-        formatter.zeroFormattingBehavior = .pad
-        return formatter.string(from: seconds) ?? "00:00"
     }
-}
 
 
 // MARK: - Alert + Sheet Modifier (splits body chain to help type-checker)
