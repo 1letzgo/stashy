@@ -257,7 +257,6 @@ struct PlaybackSettingsSection: View {
             }
             .tint(appearanceManager.tintColor)
             .stashyGroupedBlockRow(index: 0, count: 1)
-            stashyScrollingSectionFooter(tr("hint_play_count_history_resume_point"))
         }
     }
 
