@@ -41,13 +41,13 @@ import de.letzgo.stashy.ui.tools.stashyPlusSettingsItems
 
 /** iOS: `SettingsView.SettingsSection` (titles = chip labels). */
 enum class SettingsSection(@androidx.annotation.StringRes private val titleRes: Int, val icon: ImageVector) {
-    Main(R.string.settings, SFS.gearshapeFill), Player(R.string.player, SFS.playRectangleFill), Design(R.string.design, SFS.paintbrushFill), Actions(R.string.server, SFS.serverRack), StashyPlus(0, SF.sparkles);
+    Main(R.string.settings, SFS.gearshapeFill), Player(R.string.player, SFS.playRectangleFill), Actions(R.string.server, SFS.serverRack), Design(R.string.design, SFS.paintbrushFill), StashyPlus(0, SF.sparkles);
 
     /** Read on use: a constant must not freeze its text at class load. */
     val title: String get() = if (this == StashyPlus) "stashy+" else tr(titleRes)
 }
 
-/** iOS: `SettingsView` — floating section chips (Settings · Player · Design · Server · stashy+). */
+/** iOS: `SettingsView` — floating section chips (Settings · Player · Server · Design · stashy+). */
 @Composable
 fun SettingsScreen() {
     val p = Theme.palette
