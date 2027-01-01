@@ -93,8 +93,8 @@ struct SettingsView: View {
     enum SettingsSection: String, CaseIterable, Identifiable {
         case main = "Settings"
         case player = "Player"
-        case design = "Design"
         case actions = "Server"
+        case design = "Design"
         case stashyPlus = "stashy+"
         
         var id: String { rawValue }

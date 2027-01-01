@@ -57,6 +57,59 @@ enum ServerTaskEntry: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - Direct start from the overview
+
+extension ServerTaskEntry {
+    /// Scan and Identify also start from their row in the overview.
+    var runsDirectly: Bool { self == .scan || self == .identify }
+
+    enum DirectRunResult {
+        case started(String)
+        case failed(String)
+        /// The server was switched while its setup was loading: nothing was started.
+        case cancelled
+    }
+
+    /// The same job as Start on the task's page without changing anything there: the whole
+    /// library, with the remembered options or else the server's.
+    @MainActor
+    func runDirectly(viewModel: StashDBViewModel) async -> DirectRunResult {
+        let serverID = ServerConfigManager.shared.activeConfig?.id
+        switch self {
+        case .scan:
+            let kind = ServerTaskKind.scan
+            var selection = ServerTaskOptionsStore.saved(kind)
+            if selection == nil {
+                selection = await ServerTaskOptionsStore.fetchServerDefaults()?[kind]
+            }
+            guard ServerConfigManager.shared.activeConfig?.id == serverID else { return .cancelled }
+            let options = kind.selection(selection ?? kind.fallbackSelection, in: .library)
+            guard kind.canStart(options) else { return .failed(tr("hint_turn_on_one_option_to_start")) }
+            let result = await viewModel.startServerTask(kind, input: kind.input(for: options), scope: .library)
+            return result.ok
+                ? .started(tr("hint_added_to_servers_job_queue"))
+                : .failed(result.error ?? tr("hint_server_did_not_start_task"))
+
+        case .identify:
+            let loaded = await IdentifySelectionStore.fetchSetup()
+            guard ServerConfigManager.shared.activeConfig?.id == serverID else { return .cancelled }
+            guard case .success(let found) = loaded else { return .failed(tr("hint_server_did_not_start_task")) }
+            guard let setup = found else { return .failed(tr("empty_identify_sources")) }
+            let selection = IdentifySelectionStore.saved().map(setup.aligned) ?? setup.defaults
+            guard selection.hasSourceOn else { return .failed(tr("hint_turn_on_one_source")) }
+            let result = await viewModel.runServerTask(
+                "metadataIdentify", field: "metadataIdentify", input: setup.input(for: selection)
+            )
+            return result.ok
+                ? .started(tr("action_identify_started_using_arg", setup.names(for: selection).joined(separator: ", ")))
+                : .failed(result.error ?? tr("error_start_identify_please_check_your"))
+
+        case .generate, .autoTag, .maintenance:
+            return .cancelled
+        }
+    }
+}
+
 /// One row of the overview: icon, task name, one line on what it does.
 struct ServerTaskEntryRow: View {
     let entry: ServerTaskEntry

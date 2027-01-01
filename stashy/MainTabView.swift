@@ -973,7 +973,13 @@ struct ToolsServerView: View {
                                 NavigationLink {
                                     ServerTaskDestination(entry: entry, viewModel: viewModel)
                                 } label: {
-                                    ServerTaskEntryRow(entry: entry)
+                                    HStack {
+                                        ServerTaskEntryRow(entry: entry)
+                                        if entry.runsDirectly {
+                                            Spacer(minLength: 8)
+                                            directRunButton(entry)
+                                        }
+                                    }
                                 }
                                 .stashyGroupedBlockRow(index: index, count: entries.count)
                             }
@@ -1217,6 +1223,44 @@ struct ToolsServerView: View {
         .stashyGroupedBlockRow(index: index, count: count)
     }
     
+    /// Starts Scan or Identify right from the overview, like Start on its page (the row itself
+    /// still opens the page).
+    @ViewBuilder
+    private func directRunButton(_ entry: ServerTaskEntry) -> some View {
+        if runningTask == entry.id {
+            ProgressView()
+                .padding(.trailing, 4)
+        } else {
+            Button {
+                runDirectly(entry)
+            } label: {
+                Image(systemName: "play.circle.fill")
+                    .foregroundColor(appearanceManager.tintColor)
+                    .font(.title2)
+            }
+            .buttonStyle(.borderless)
+            .disabled(runningTask != nil)
+            .accessibilityLabel(tr("action_run_arg", entry.title))
+        }
+    }
+
+    private func runDirectly(_ entry: ServerTaskEntry) {
+        guard runningTask == nil else { return }
+        runningTask = entry.id
+        Task {
+            switch await entry.runDirectly(viewModel: viewModel) {
+            case .started(let message):
+                runningTask = nil
+                ToastManager.shared.show(message)
+                await refreshJobs()
+            case .failed(let message):
+                showResult(title: entry.title, message: message)
+            case .cancelled:
+                runningTask = nil
+            }
+        }
+    }
+
     // MARK: - Library cleanup
 
     private var cleanupConfirmationMessage: String {
