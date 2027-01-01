@@ -245,10 +245,10 @@ a { color: inherit; }
     .nav {
         position: fixed;
         inset: var(--header-h) 0 auto 0;
-        flex-direction: column;
+        grid-template-columns: 1fr 1fr;
         align-items: stretch;
-        gap: 0.25rem;
-        padding: 1rem 16px 1.5rem;
+        gap: 0.25rem 0.5rem;
+        padding: 0.75rem 16px 1.25rem;
         background: var(--bg);
         border-bottom: 1px solid var(--line);
         box-shadow: 0 16px 32px rgba(31, 54, 103, 0.18);
@@ -257,18 +257,23 @@ a { color: inherit; }
         display: none;
     }
 
-    .menu-open .nav { display: flex; }
+    .menu-open .nav { display: grid; }
+
+    /* Apps stehen zu zweit nebeneinander, der Rest geht über die ganze Breite */
+    .nav > li:has(> .nav-home), .nav-group, .nav-cta { grid-column: 1 / -1; }
+    .nav-group ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.5rem; }
 
     .nav a { padding: 0.6rem 1rem 0.6rem 0.6rem; font-size: 1.05rem; }
-    .nav a.nav-home { padding-left: 1rem; }
+    .nav a.nav-home { padding-left: 0.6rem; }
+    .nav a.nav-home[aria-current="page"] { padding-left: 1rem; }
     .nav a img { width: 32px; height: 32px; border-radius: 8px; }
     .nav .nav-cta a { margin: 0.5rem 0 0; justify-content: center; padding: 0.8rem 1rem; }
 
     /* Im schmalen Menü sind die Gruppen Überschriften, alles bleibt sichtbar */
-    .nav-group { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+    .nav-group { margin-top: 0.35rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
     .nav-group > button, .nav-group:has([aria-current="page"]) > button {
         min-height: 0;
-        padding: 0 1rem 0.35rem;
+        padding: 0 0.6rem 0.35rem;
         background: transparent;
         font-size: 0.8rem;
         font-weight: 800;
