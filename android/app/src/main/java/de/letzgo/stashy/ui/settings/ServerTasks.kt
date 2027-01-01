@@ -161,7 +161,7 @@ fun ServerTasksContent(topPadding: Dp) {
         settingsSection(header = tr(R.string.tasks), key = "tasks") {
             val entries = ServerTaskEntry.available
             entries.forEachIndexed { i, entry ->
-                NativeListItem(entry.title, supporting = entry.hint, icon = entry.icon, onClick = { entry.open() }, trailing = entry.directRun(server.id)?.let { action -> { RunButton(entry.title, "direct_${entry.name}", action) } })
+                NativeListItem(entry.title, icon = entry.icon, onClick = { entry.open() }, trailing = entry.directRun(server.id)?.let { action -> { RunButton(entry.title, "direct_${entry.name}", action) } })
                 if (i < entries.lastIndex) SettingsDivider()
             }
         }

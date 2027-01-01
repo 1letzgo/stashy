@@ -76,7 +76,6 @@ fun ForgottenFavoritesSettingsView() {
                         Text(statusText(), style = NativeType.bodyMedium, color = p.secondaryText)
                     }
                 }
-                SettingsSectionFooter(tr(R.string.hint_favorites_you_have_not_played))
                 SectionSpacer()
             }
 

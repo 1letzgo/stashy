@@ -104,7 +104,6 @@ fun AITagsSettingsView() {
                     GroupedCard {
                         SettingsRow(tr(R.string.recommendations_require_stashy_plus), icon = SF.lock, iconTint = p.secondaryText, titleColor = p.secondaryText)
                     }
-                    SettingsSectionFooter(tr(R.string.hint_unlock_stashy_plus_to_use))
                     SectionSpacer()
                 }
             }
@@ -139,11 +138,8 @@ fun AITagsSettingsView() {
                     RowDivider()
                     SettingsRow(tr(R.string.for_you_settings), SF.sliderHorizontal3, enabled = isUnlocked, onClick = { Nav.push(RecommendationSettingsScreen()) })
                 }
-                SettingsSectionFooter(
-                    if (de.letzgo.stashy.data.tools.SceneRecommendations.hasStatistics)
-                        tr(R.string.hint_scenes_picked_from_your_plays)
-                    else tr(R.string.hint_needs_tag_suggestions_or_similar)
-                )
+                // Why the switch is locked; no explanation otherwise.
+                if (!de.letzgo.stashy.data.tools.SceneRecommendations.hasStatistics) SettingsSectionFooter(tr(R.string.hint_needs_tag_suggestions_or_similar))
                 SectionSpacer()
             }
 
@@ -160,11 +156,7 @@ fun AITagsSettingsView() {
                     RowDivider()
                     SettingsRow(tr(R.string.forgotten_favorites_settings), SF.sliderHorizontal3, enabled = isUnlocked, onClick = { Nav.push(ForgottenFavoritesSettingsScreen()) })
                 }
-                SettingsSectionFooter(
-                    if (forgotten.hasStatistics)
-                        tr(R.string.hint_top_scenes_you_have_not)
-                    else tr(R.string.hint_needs_tag_suggestions_or_similar)
-                )
+                if (!forgotten.hasStatistics) SettingsSectionFooter(tr(R.string.hint_needs_tag_suggestions_or_similar))
                 SectionSpacer()
             }
 
@@ -195,7 +187,6 @@ fun AITagsSettingsView() {
                         )
                     }
                 }
-                SettingsSectionFooter(tr(R.string.refreshed_every_12_hours))
                 SectionSpacer()
             }
 

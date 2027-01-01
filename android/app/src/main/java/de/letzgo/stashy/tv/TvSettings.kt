@@ -80,25 +80,23 @@ import de.letzgo.stashy.ui.settings.subtitleLanguageOptions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** iOS: `TVSettingsEntry` — one entry of the Settings overview (title, icon, right-column text). */
-enum class TvSettingsEntry(private val titleText: UiText, @androidx.annotation.StringRes private val summaryRes: Int) {
-    Servers(UiText(R.string.servers), R.string.hint_add_stash_servers_switch_between),
-    Appearance(UiText(R.string.appearance), R.string.hint_pick_accent_color_used_for),
-    Security(UiText(R.string.security), R.string.hint_require_pin_before_app_opens),
-    StashyPlus(UiText("stashy+"), R.string.hint_premium_features_including_channels_continuous),
-    DefaultSort(UiText(R.string.default_sorting), R.string.hint_sort_order_each_section_opens),
-    DefaultFilters(UiText(R.string.default_filters), R.string.hint_saved_server_filter_to_apply),
-    VisibleTabs(UiText(R.string.visible_tabs), R.string.hint_hide_sections_you_do_not),
-    HomeRows(UiText(R.string.home_rows), R.string.hint_choose_which_rows_home_shows),
-    Subtitles(UiText(R.string.subtitles), R.string.hint_turn_subtitles_on_automatically_choose),
-    Streaming(UiText(R.string.playback_source), R.string.hint_streaming_quality),
-    PlayCount(UiText(R.string.count_as_played), R.string.hint_how_long_scene_has_to),
-    Maintenance(UiText(R.string.maintenance), R.string.hint_clear_cached_artwork_for_active),
-    About(UiText(R.string.about), R.string.version_build_number_and_updates);
+/** iOS: `TVSettingsEntry` — one entry of the Settings overview (title, icon). */
+enum class TvSettingsEntry(private val titleText: UiText) {
+    Servers(UiText(R.string.servers)),
+    Appearance(UiText(R.string.appearance)),
+    Security(UiText(R.string.security)),
+    StashyPlus(UiText("stashy+")),
+    DefaultSort(UiText(R.string.default_sorting)),
+    DefaultFilters(UiText(R.string.default_filters)),
+    VisibleTabs(UiText(R.string.visible_tabs)),
+    HomeRows(UiText(R.string.home_rows)),
+    Subtitles(UiText(R.string.subtitles)),
+    Streaming(UiText(R.string.playback_source)),
+    PlayCount(UiText(R.string.count_as_played)),
+    Maintenance(UiText(R.string.maintenance)),
+    About(UiText(R.string.about));
     /** Read on use: a constant must not freeze its text at class load. */
     val title: String get() = titleText.text
-    /** Read on use: a constant must not freeze its text at class load. */
-    val summary: String get() = tr(summaryRes)
 
     val icon: ImageVector get() = when (this) {
         Servers -> TvIcons.server
@@ -125,7 +123,7 @@ class TvSettingsModel {
 
 /**
  * iOS: `TVSettingsView` — the tvOS two-column form: a narrow list on the left (720 pt), the
- * icon, title and explanation of the focused entry on the right.
+ * icon and title of the focused entry on the right.
  */
 @Composable
 fun TvSettings(model: TvSettingsModel) {
@@ -153,7 +151,6 @@ fun TvSettings(model: TvSettingsModel) {
         Column(Modifier.widthIn(max = pt(620)).padding(top = pt(100)), verticalArrangement = Arrangement.spacedBy(pt(28))) {
             Icon(entry.icon, null, Modifier.size(pt(72)), tint = TvColors.tint)
             Text(entry.title, style = TvType.title.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
-            Text(entry.summary, style = TvType.title3, color = TvColors.secondary)
         }
     }
 }
@@ -345,7 +342,7 @@ class TvServerDetailRoute : TvRoute {
 @Composable
 private fun AppearancePage() {
     val first = remember { FocusRequester() }
-    TvSettingsPage(tr(R.string.appearance), tr(R.string.hint_pick_accent_color_used_for), firstFocus = first) {
+    TvSettingsPage(tr(R.string.appearance), null, firstFocus = first) {
         item {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(pt(14))).background(Color.White.copy(alpha = 0.06f)).padding(pt(28)), verticalArrangement = Arrangement.spacedBy(pt(16))) {
                 Text(tr(R.string.accent_color), style = TvType.headline, color = Color.White)
@@ -392,7 +389,7 @@ private fun SecurityPage() {
     val first = remember { FocusRequester() }
     var confirmRemove by remember { mutableStateOf(false) }
     if (confirmRemove) TvConfirmDialog(tr(R.string.hint_remove_pin), tr(R.string.action_remove_pin), { TvSecurity.removePin() }, { confirmRemove = false })
-    TvSettingsPage(tr(R.string.security), tr(R.string.hint_app_asks_for_your_pin), firstFocus = first) {
+    TvSettingsPage(tr(R.string.security), null, firstFocus = first) {
         item {
             TvToggleRow(tr(R.string.action_enable_pin_lock), TvSecurity.isPinLockEnabled && TvSecurity.isPinSet, { enabled ->
                 if (enabled) {
@@ -443,11 +440,11 @@ private fun StashyPlusPage() {
                 leading = if (StashyPlus.isUnlocked) TvIcons.checkSeal else TvIcons.lock, leadingTint = if (StashyPlus.isUnlocked) TvColors.green else TvColors.tint,
             )
         }
-        // iOS `TVStashyPlusSettingsView`: what stashy+ adds on the TV.
-        item { TvListRow(tr(R.string.match), {}, subtitle = tr(R.string.hint_puts_performers_against_each_other_under), leading = TvIcons.flame, leadingTint = TvColors.tint) }
-        item { TvListRow("RateMe", {}, subtitle = tr(R.string.hint_shows_unrated_scenes_or_images_one), leading = TvIcons.star, leadingTint = TvColors.tint) }
-        item { TvListRow(tr(R.string.channels), {}, subtitle = tr(R.string.hint_plays_scenes_back_to_back), leading = TvIcons.sparklesTv, leadingTint = TvColors.tint) }
-        item { TvListRow(tr(R.string.similar_scenes_and_up_next), {}, subtitle = tr(R.string.hint_shows_similar_scenes_on_scene), leading = TvIcons.similar, leadingTint = TvColors.tint) }
+        // iOS `TVStashyPlusSettingsView`: what stashy+ adds on the TV, explained until it is unlocked.
+        item { TvListRow(tr(R.string.match), {}, subtitle = if (StashyPlus.isUnlocked) null else tr(R.string.hint_puts_performers_against_each_other_under), leading = TvIcons.flame, leadingTint = TvColors.tint) }
+        item { TvListRow("RateMe", {}, subtitle = if (StashyPlus.isUnlocked) null else tr(R.string.hint_shows_unrated_scenes_or_images_one), leading = TvIcons.star, leadingTint = TvColors.tint) }
+        item { TvListRow(tr(R.string.channels), {}, subtitle = if (StashyPlus.isUnlocked) null else tr(R.string.hint_plays_scenes_back_to_back), leading = TvIcons.sparklesTv, leadingTint = TvColors.tint) }
+        item { TvListRow(tr(R.string.similar_scenes_and_up_next), {}, subtitle = if (StashyPlus.isUnlocked) null else tr(R.string.hint_shows_similar_scenes_on_scene), leading = TvIcons.similar, leadingTint = TvColors.tint) }
         if (StashyPlus.usesLicenseKeys) {
             // Sideload flavor: offline license key instead of Google Play.
             item { TvSectionHeader(tr(R.string.license)) }
@@ -459,7 +456,7 @@ private fun StashyPlusPage() {
                 item { TvListRow(tr(R.string.activate), { licenseError = StashyPlus.activateLicense(licenseInput) }, enabled = licenseInput.isNotBlank()) }
                 item { TvSectionFooter(licenseError ?: tr(R.string.hint_this_version_of_stashy_unlocks)) }
             }
-        } else {
+        } else if (!StashyPlus.isUnlocked) {
             item { TvSectionFooter(tr(R.string.hint_stashy_plus_unlocks_premium_features_across)) }
         }
         if (StashyPlus.shouldOfferPurchases) {
@@ -499,7 +496,7 @@ private val contentTabs get() = listOf(AppTab.Scenes to tr(R.string.scenes), App
 @Composable
 private fun DefaultSortPage() {
     val first = remember { FocusRequester() }
-    TvSettingsPage(tr(R.string.default_sorting), tr(R.string.hint_sort_order_each_section_opens), firstFocus = first) {
+    TvSettingsPage(tr(R.string.default_sorting), null, firstFocus = first) {
         contentTabs.forEachIndexed { i, (tab, label) ->
             item {
                 val mode = tab.filterMode!!
@@ -519,7 +516,7 @@ private fun DefaultFiltersPage() {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { SavedFiltersStore.load(force = true) }
     val none = "\u0000none"
-    TvSettingsPage(tr(R.string.default_filters), tr(R.string.hint_saved_filter_from_your_stash), firstFocus = first) {
+    TvSettingsPage(tr(R.string.default_filters), null, firstFocus = first) {
         contentTabs.forEachIndexed { i, (tab, label) ->
             item {
                 SavedFiltersStore.version
@@ -544,7 +541,7 @@ private fun VisibleTabsPage() {
         Triple(AppTab.Images, tr(R.string.images), TvIcons.photo),
         Triple(AppTab.Markers, tr(R.string.markers), TvIcons.bookmark),
     )
-    TvSettingsPage(tr(R.string.visible_tabs), tr(R.string.hint_sections_you_turn_off_disappear), firstFocus = first) {
+    TvSettingsPage(tr(R.string.visible_tabs), null, firstFocus = first) {
         rows.forEachIndexed { i, (tab, label, icon) ->
             item { TvToggleRow(label, TabManager.isVisible(tab), { TabManager.toggle(tab) }, if (i == 0) Modifier.focusRequester(first) else Modifier, leading = icon) }
         }
@@ -560,7 +557,7 @@ private fun SubtitlesPage() {
     val languageLabel = languages.firstOrNull { it.first == TabManager.subtitlePreferredLanguage }?.second ?: tr(R.string.any)
     TvSettingsPage(
         tr(R.string.subtitles),
-        tr(R.string.hint_subtitles_start_on_preferred_language_as),
+        null,
         detail = { SubtitlePreview() }, firstFocus = first,
     ) {
         item { TvSectionHeader(tr(R.string.defaults)) }
@@ -612,7 +609,7 @@ class TvLanguagePickerRoute : TvRoute {
         val common = setOf("any", "en", "de", "es", "fr", "it", "pt", "nl", "ru", "ja", "zh", "ko")
         val selectedFocus = remember { FocusRequester() }
         BackHandler { TvNav.pop() }
-        TvSettingsPage(tr(R.string.preferred_language), tr(R.string.hint_language_scenes_subtitles_start_with), firstFocus = selectedFocus) {
+        TvSettingsPage(tr(R.string.preferred_language), null, firstFocus = selectedFocus) {
             item { TvSectionHeader(tr(R.string.common)) }
             items(options.filter { it.first in common }, key = { "c.${it.first}" }) { option -> LanguageRow(option, selectedFocus) }
             item { TvSectionHeader(tr(R.string.all_languages)) }
@@ -637,7 +634,7 @@ class TvLanguagePickerRoute : TvRoute {
 @Composable
 private fun StreamingPage() {
     val first = remember { FocusRequester() }
-    TvSettingsPage(tr(R.string.playback_source), tr(R.string.hint_streaming_quality), firstFocus = first) {
+    TvSettingsPage(tr(R.string.playback_source), null, firstFocus = first) {
         item { TvPickerRow(tr(R.string.playback_source), StreamSourceMode.entries.map { TvOption(it, it.label) }, TabManager.playerSourceMode, { TabManager.playerSourceMode = it }, Modifier.focusRequester(first)) }
         item { TvPickerRow(tr(R.string.streaming_quality), StreamQuality.entries.map { TvOption(it, it.label) }, TabManager.streamQuality, { TabManager.streamQuality = it }) }
     }
@@ -648,7 +645,7 @@ private fun StreamingPage() {
 @Composable
 private fun PlayCountPage() {
     val first = remember { FocusRequester() }
-    TvSettingsPage(tr(R.string.count_as_played), tr(R.string.hint_how_long_scene_has_to), firstFocus = first) {
+    TvSettingsPage(tr(R.string.count_as_played), null, firstFocus = first) {
         items(TabManager.playCountThresholdOptions) { seconds ->
             val selected = TabManager.playCountPlayerSeconds == seconds
             TvListRow(
@@ -665,7 +662,7 @@ private fun MaintenancePage() {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cleared by remember { mutableStateOf(false) }
-    TvSettingsPage(tr(R.string.maintenance), tr(R.string.hint_removes_cached_artwork_for_active), firstFocus = first) {
+    TvSettingsPage(tr(R.string.maintenance), null, firstFocus = first) {
         item {
             // Never disabled: it is the page's only button. iOS `clearCurrentServerCache()`.
             TvListRow(tr(R.string.action_clear_image_cache), {
@@ -679,7 +676,7 @@ private fun MaintenancePage() {
 @Composable
 private fun AboutPage() {
     val first = remember { FocusRequester() }
-    TvSettingsPage(tr(R.string.about), tr(R.string.hint_version_and_build_number_of), firstFocus = first) {
+    TvSettingsPage(tr(R.string.about), null, firstFocus = first) {
         item { TvListRow(tr(R.string.app), {}, Modifier.focusRequester(first), value = "stashy for Android TV") }
         item { TvListRow(tr(R.string.version), {}, value = BuildConfig.VERSION_NAME) }
         item { TvListRow(tr(R.string.build), {}, value = "${BuildConfig.VERSION_CODE}") }

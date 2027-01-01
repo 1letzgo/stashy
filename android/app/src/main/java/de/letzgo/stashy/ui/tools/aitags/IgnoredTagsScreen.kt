@@ -98,7 +98,7 @@ private fun IgnoredTagsView() {
             if (all.isEmpty()) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-                        EmptyState(Icons.Outlined.ThumbDown, tr(R.string.empty_no_ignored_tags), tr(R.string.hint_ignored_tags))
+                        EmptyState(Icons.Outlined.ThumbDown, tr(R.string.empty_no_ignored_tags))
                     }
                 }
             } else {
@@ -128,7 +128,6 @@ private fun IgnoredTagsView() {
                             }
                         }
                     }
-                    SettingsSectionFooter(tr(R.string.hint_ignored_tags))
                     SectionSpacer()
                 }
                 item {

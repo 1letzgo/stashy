@@ -34,54 +34,54 @@ enum class ServerTaskKind(val raw: String, val mutation: String, @StringRes priv
         get() {
             val all = when (this) {
                 Scan -> listOf(
-                    ServerTaskOptionGroup("scenes", R.string.scenes, R.string.hint_scan_generates_for_found_files, listOf(
-                        ServerTaskOption("scanGenerateCovers", R.string.covers, R.string.hint_option_covers),
-                        ServerTaskOption("scanGeneratePreviews", R.string.video_previews, R.string.hint_option_video_previews),
-                        ServerTaskOption("scanGenerateImagePreviews", R.string.animated_image_previews, R.string.hint_option_animated_image_previews, requires = "scanGeneratePreviews"),
-                        ServerTaskOption("scanGenerateSprites", R.string.scrubber_sprites, R.string.hint_option_scrubber_sprites),
-                        ServerTaskOption("scanGeneratePhashes", R.string.video_perceptual_hashes, R.string.hint_option_video_phashes),
+                    ServerTaskOptionGroup("scenes", R.string.scenes, listOf(
+                        ServerTaskOption("scanGenerateCovers", R.string.covers),
+                        ServerTaskOption("scanGeneratePreviews", R.string.video_previews),
+                        ServerTaskOption("scanGenerateImagePreviews", R.string.animated_image_previews, requires = "scanGeneratePreviews"),
+                        ServerTaskOption("scanGenerateSprites", R.string.scrubber_sprites),
+                        ServerTaskOption("scanGeneratePhashes", R.string.video_perceptual_hashes),
                     )),
-                    ServerTaskOptionGroup("images", R.string.images, null, listOf(
-                        ServerTaskOption("scanGenerateThumbnails", R.string.image_thumbnails, R.string.hint_option_image_thumbnails),
-                        ServerTaskOption("scanGenerateClipPreviews", R.string.image_clip_previews, R.string.hint_option_image_clip_previews),
-                        ServerTaskOption("scanGenerateImagePhashes", R.string.image_perceptual_hashes, R.string.hint_option_image_phashes, needsStash031 = true),
+                    ServerTaskOptionGroup("images", R.string.images, listOf(
+                        ServerTaskOption("scanGenerateThumbnails", R.string.image_thumbnails),
+                        ServerTaskOption("scanGenerateClipPreviews", R.string.image_clip_previews),
+                        ServerTaskOption("scanGenerateImagePhashes", R.string.image_perceptual_hashes, needsStash031 = true),
                     )),
-                    ServerTaskOptionGroup("options", R.string.options, null, listOf(
-                        ServerTaskOption("rescan", R.string.rescan, R.string.hint_option_rescan, isModifier = true),
+                    ServerTaskOptionGroup("options", R.string.options, listOf(
+                        ServerTaskOption("rescan", R.string.rescan, isModifier = true),
                     )),
                 )
                 Generate -> listOf(
-                    ServerTaskOptionGroup("scenes", R.string.scenes, null, listOf(
-                        ServerTaskOption("covers", R.string.covers, R.string.hint_option_covers),
-                        ServerTaskOption("previews", R.string.video_previews, R.string.hint_option_video_previews),
+                    ServerTaskOptionGroup("scenes", R.string.scenes, listOf(
+                        ServerTaskOption("covers", R.string.covers),
+                        ServerTaskOption("previews", R.string.video_previews),
                         // Stash renders these only inside the video preview task: alone they are a
                         // job that does nothing. Turning them on turns the previews on.
-                        ServerTaskOption("imagePreviews", R.string.animated_image_previews, R.string.hint_option_animated_image_previews, requires = "previews"),
-                        ServerTaskOption("sprites", R.string.scrubber_sprites, R.string.hint_option_scrubber_sprites),
-                        ServerTaskOption("phashes", R.string.video_perceptual_hashes, R.string.hint_option_video_phashes),
-                        ServerTaskOption("transcodes", R.string.transcodes, R.string.hint_option_transcodes),
-                        ServerTaskOption("interactiveHeatmapsSpeeds", R.string.interactive_heatmaps_and_speeds, R.string.hint_option_heatmaps),
+                        ServerTaskOption("imagePreviews", R.string.animated_image_previews, requires = "previews"),
+                        ServerTaskOption("sprites", R.string.scrubber_sprites),
+                        ServerTaskOption("phashes", R.string.video_perceptual_hashes),
+                        ServerTaskOption("transcodes", R.string.transcodes),
+                        ServerTaskOption("interactiveHeatmapsSpeeds", R.string.interactive_heatmaps_and_speeds),
                     )),
-                    ServerTaskOptionGroup("markers", R.string.markers, null, listOf(
-                        ServerTaskOption("markers", R.string.marker_previews, R.string.hint_option_marker_previews),
-                        ServerTaskOption("markerImagePreviews", R.string.marker_animated_image_previews, R.string.hint_option_marker_animated_image_previews),
-                        ServerTaskOption("markerScreenshots", R.string.marker_screenshots, R.string.hint_option_marker_screenshots),
+                    ServerTaskOptionGroup("markers", R.string.markers, listOf(
+                        ServerTaskOption("markers", R.string.marker_previews),
+                        ServerTaskOption("markerImagePreviews", R.string.marker_animated_image_previews),
+                        ServerTaskOption("markerScreenshots", R.string.marker_screenshots),
                     )),
-                    ServerTaskOptionGroup("images", R.string.images, null, listOf(
-                        ServerTaskOption("imageThumbnails", R.string.image_thumbnails, R.string.hint_option_image_thumbnails),
-                        ServerTaskOption("clipPreviews", R.string.image_clip_previews, R.string.hint_option_image_clip_previews),
+                    ServerTaskOptionGroup("images", R.string.images, listOf(
+                        ServerTaskOption("imageThumbnails", R.string.image_thumbnails),
+                        ServerTaskOption("clipPreviews", R.string.image_clip_previews),
                         // Image phashes arrived with Stash 0.31; older servers reject the whole job.
-                        ServerTaskOption("imagePhashes", R.string.image_perceptual_hashes, R.string.hint_option_image_phashes, needsStash031 = true),
+                        ServerTaskOption("imagePhashes", R.string.image_perceptual_hashes, needsStash031 = true),
                     )),
-                    ServerTaskOptionGroup("options", R.string.options, null, listOf(
-                        ServerTaskOption("overwrite", R.string.overwrite_existing_files, R.string.hint_option_overwrite, isModifier = true),
+                    ServerTaskOptionGroup("options", R.string.options, listOf(
+                        ServerTaskOption("overwrite", R.string.overwrite_existing_files, isModifier = true),
                     )),
                 )
                 AutoTag -> listOf(
-                    ServerTaskOptionGroup("autoTag", R.string.auto_tag, R.string.hint_auto_tag_matches_paths, listOf(
-                        ServerTaskOption("performers", R.string.performers, R.string.hint_auto_tag_performers),
-                        ServerTaskOption("studios", R.string.studios, R.string.hint_auto_tag_studios),
-                        ServerTaskOption("tags", R.string.tags, R.string.hint_auto_tag_tags),
+                    ServerTaskOptionGroup("autoTag", R.string.auto_tag, listOf(
+                        ServerTaskOption("performers", R.string.performers),
+                        ServerTaskOption("studios", R.string.studios),
+                        ServerTaskOption("tags", R.string.tags),
                     )),
                 )
             }
@@ -136,13 +136,12 @@ enum class ServerTaskKind(val raw: String, val mutation: String, @StringRes priv
     }
 }
 
-data class ServerTaskOptionGroup(val id: String, @StringRes val titleRes: Int, @StringRes val footerRes: Int?, val options: List<ServerTaskOption>)
+data class ServerTaskOptionGroup(val id: String, @StringRes val titleRes: Int, val options: List<ServerTaskOption>)
 
 data class ServerTaskOption(
     /** The field of the task's GraphQL input. */
     val key: String,
     @StringRes val titleRes: Int,
-    @StringRes val hintRes: Int,
     /** Another option this one only renders inside of. */
     val requires: String? = null,
     val needsStash031: Boolean = false,

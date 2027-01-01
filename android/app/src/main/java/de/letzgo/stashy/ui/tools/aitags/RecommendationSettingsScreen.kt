@@ -106,7 +106,6 @@ fun RecommendationSettingsView() {
                         if (engine.isRefreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = p.secondaryText)
                     }
                 }
-                SettingsSectionFooter(tr(R.string.hint_picked_on_this_device_from))
                 SectionSpacer()
             }
 
@@ -124,7 +123,6 @@ fun RecommendationSettingsView() {
                         StepperRow(tr(R.string.suggestions), engine.count, SceneRecommendations.countRange, enabled = isUnlocked) { engine.updateCount(it) }
                     }
                 }
-                SettingsSectionFooter(tr(R.string.hint_scenes_played_in_this_period))
                 SectionSpacer()
             }
 
@@ -139,7 +137,6 @@ fun RecommendationSettingsView() {
                         }
                     }
                 }
-                SettingsSectionFooter(engine.discovery.detail)
                 SectionSpacer()
             }
 
@@ -160,7 +157,6 @@ fun RecommendationSettingsView() {
                         WeightRow(tr(R.string.ratings), SF.starFill, engine.ratingWeight, isUnlocked) { engine.updateRating(it) }
                     }
                 }
-                SettingsSectionFooter(tr(R.string.hint_how_much_each_part_steers))
                 SectionSpacer()
             }
 
@@ -176,7 +172,6 @@ fun RecommendationSettingsView() {
                         )
                     }
                 }
-                SettingsSectionFooter(tr(R.string.hint_also_from_menu_below_card))
                 SectionSpacer()
             }
 
