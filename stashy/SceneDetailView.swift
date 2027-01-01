@@ -109,7 +109,9 @@ struct SceneDetailView: View {
     @State private var isLoadingSimilarScenes = false
     @State private var capturedMarkerTime: Double = 0
     @State private var playbackSpeed: Double = 1.0
-    @State private var currentPlaybackTime: Double = 0
+    /// The playing position for the heatmap. Never read it in this view's body: each tick would
+    /// redraw the whole page, and menus opened from it flicker and lose their taps.
+    @State private var playhead = ScenePlayhead()
     @State private var playbackActivityTracker = ScenePlaybackActivityTracker()
     /// True while the user is actively dragging the heatmap scrubber. Used to
     /// suppress redundant work (sync restarts, play-state side-effects) during
@@ -180,7 +182,8 @@ struct SceneDetailView: View {
             systemImage: isStartingRescan ? "hourglass" : "ellipsis",
             isActive: isStartingRescan,
             accessibilityLabel: tr("more"),
-            menuContent: AnyView(moreMenu)
+            menuContent: AnyView(moreMenu),
+            menuKey: "\(ServerAccess.current.canEdit)|\(showsDeleteActions)|\(isStartingRescan)"
         ) {})
         return actions
     }
@@ -1107,7 +1110,7 @@ struct SceneDetailView: View {
                 heatmapURL: activeScene.heatmapURL,
                 funscriptURL: activeScene.funscriptURL,
                 durationSeconds: activeScene.sceneDuration ?? 0,
-                currentTimeSeconds: currentPlaybackTime,
+                position: playhead,
                 onSeek: { seconds in seekTo(seconds) },
                 onSeekCommit: { seconds in commitScrub(to: seconds) },
                 onScrubStateChange: { active in
@@ -1364,7 +1367,7 @@ struct SceneDetailView: View {
     private func wireEngineCallbacks(_ engine: AetherSceneEngine) {
         engine.onTime = { [weak engine] seconds, duration in
             if seconds >= 0 {
-                currentPlaybackTime = seconds
+                playhead.seconds = seconds
                 let total = duration > 0 ? duration : (activeScene.sceneDuration ?? 0)
                 playbackActivityTracker.setPosition(currentTime: seconds, duration: total)
                 if engine?.isPlaying == true {

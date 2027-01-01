@@ -2,11 +2,19 @@
 #if !os(tvOS)
 import SwiftUI
 
+/// Where the scene is playing. `@Observable`, so only the view that reads `seconds` redraws on
+/// each tick, not the page that owns it.
+@Observable
+final class ScenePlayhead {
+    var seconds: Double = 0
+}
+
 struct SceneHeatmapCard: View {
     let heatmapURL: URL?
     let funscriptURL: URL?
     let durationSeconds: Double
-    let currentTimeSeconds: Double
+    let position: ScenePlayhead
+    private var currentTimeSeconds: Double { position.seconds }
     /// Called repeatedly (throttled) while dragging so the video can follow.
     let onSeek: (Double) -> Void
     /// Optional finalizer called once when the drag ends. If nil, `onSeek` is

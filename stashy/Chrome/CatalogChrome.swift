@@ -21,6 +21,9 @@ struct CatalogChromeSlot {
     var tint: Color? = nil
     /// Opens a menu instead of running `action` (detail top bars only).
     var menuContent: AnyView? = nil
+    /// Everything the menu's rows depend on. While it stays the same, redraws of the page leave
+    /// the menu alone; replacing an open menu makes it flicker and swallow taps.
+    var menuKey: String = ""
     var action: () -> Void
 }
 

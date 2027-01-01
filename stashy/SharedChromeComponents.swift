@@ -630,9 +630,13 @@ struct DetailTopBarSlotButton: View {
     var body: some View {
         Group {
             if let menuContent = slot.menuContent {
-                Menu { menuContent } label: { glyph }
-                    .menuStyle(.button)
-                    .menuIndicator(.hidden)
+                DetailTopBarMenu(
+                    key: "\(slot.menuKey)|\(slot.systemImage)|\(slot.isActive)",
+                    tint: appearance.tintColor,
+                    content: menuContent,
+                    label: AnyView(glyph)
+                )
+                .equatable()
             } else {
                 Button(action: slot.action) { glyph }
             }
@@ -657,6 +661,25 @@ struct DetailTopBarSlotButton: View {
                 }
             }
             .contentShape(Circle())
+    }
+}
+
+/// The menu of a top bar slot, redrawn only when its key or the accent color changes. A page
+/// that redraws often (a playing scene) would otherwise replace the open menu each time.
+private struct DetailTopBarMenu: View, Equatable {
+    let key: String
+    let tint: Color
+    let content: AnyView
+    let label: AnyView
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.key == rhs.key && lhs.tint == rhs.tint
+    }
+
+    var body: some View {
+        Menu { content } label: { label }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
     }
 }
 
