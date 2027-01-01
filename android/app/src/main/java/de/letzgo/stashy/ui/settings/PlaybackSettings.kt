@@ -71,16 +71,13 @@ fun LazyListScope.playbackSections() {
         SettingsPickerRow(tr(R.string.count_as_played), TabManager.playCountThresholdOptions, TabManager.playCountPlayerSeconds, TabConfigLogic::playCountThresholdLabel, SFS.playCircle) { TabManager.playCountPlayerSeconds = it }
     }
     // Player, mini player and Feeds: the original file or the server's transcode, and its size (#28).
-    settingsSection(header = tr(R.string.playback_source), key = "stream", footer = tr(R.string.hint_streaming_quality)) {
+    settingsSection(header = tr(R.string.playback_source), key = "stream") {
         SettingsPickerRow(tr(R.string.playback_source), StreamSourceMode.entries, TabManager.playerSourceMode, { it.label }, Icons.Outlined.SettingsInputAntenna) { TabManager.playerSourceMode = it }
         SettingsDivider()
         SettingsPickerRow(tr(R.string.streaming_quality), StreamQuality.entries, TabManager.streamQuality, { it.label }, Icons.Outlined.Hd) { TabManager.streamQuality = it }
     }
     // Feeds playback (Scenes / Markers rows).
-    settingsSection(
-        header = tr(R.string.feeds), key = "feeds-playback",
-        footer = tr(R.string.hint_double_tap_jumps_to_markers),
-    ) {
+    settingsSection(header = tr(R.string.feeds), key = "feeds-playback") {
         // Feeds › Scenes only: skip studio intros (beginning / first marker / 30 s / random in the first half).
         SettingsPickerRow(tr(R.string.action_start_position), FeedsSceneStartPosition.entries, TabManager.feedsSceneStartPosition, { it.label }, SFS.goforward) { TabManager.feedsSceneStartPosition = it }
         SettingsDivider()
