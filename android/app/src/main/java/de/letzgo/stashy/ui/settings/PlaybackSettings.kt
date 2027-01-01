@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,15 +38,39 @@ import de.letzgo.stashy.data.SubtitleFontSize
 import de.letzgo.stashy.data.SubtitleTextColorChoice
 import de.letzgo.stashy.data.TabConfigLogic
 import de.letzgo.stashy.data.TabManager
+import de.letzgo.stashy.ui.Nav
 import de.letzgo.stashy.ui.SF
 import de.letzgo.stashy.ui.SFS
+import de.letzgo.stashy.ui.Screen
 import java.util.Locale
 
-/**
- * iOS: `PlaybackSettingsSection` — Playback, Downloads, Subtitles. Only persists the values
- * (same keys as iOS); the player and Feeds read them from [TabManager].
- */
+/** iOS: `PlaybackSettingsSection` — the way to the player page, Activity and Downloads on the main settings page. */
 fun LazyListScope.playbackSections() {
+    settingsSection(header = tr(R.string.playback), key = "playback") {
+        SettingsNavRow(tr(R.string.player), SF.playRectangle) { Nav.push(PlayerSettingsScreen()) }
+    }
+    // Stash web "Track activity": play count, history, resume point, watch time.
+    settingsSection(header = tr(R.string.activity), key = "activity") {
+        SettingsToggleRow(tr(R.string.playback_activity), TabManager.tracksPlaybackActivity, Icons.Outlined.History) { TabManager.tracksPlaybackActivity = it }
+    }
+    settingsSection(header = tr(R.string.downloads), key = "downloads") {
+        SettingsPickerRow(tr(R.string.newest_batch_images), TabManager.downloadBatchSizeOptions, TabManager.downloadBatchSize, { "$it" }, SF.photoStack) { TabManager.downloadBatchSize = it }
+        SettingsDivider()
+        SettingsPickerRow(tr(R.string.newest_batch_scenes), TabManager.downloadBatchSizeOptions, TabManager.sceneDownloadBatchSize, { "$it" }, SF.film) { TabManager.sceneDownloadBatchSize = it }
+    }
+}
+
+/** iOS: `PlayerSettingsView` — Settings › Player: the scene player, Feeds playback and subtitles on one page. */
+class PlayerSettingsScreen : Screen {
+    override val key = "settings-player"
+
+    @Composable override fun Content() = SettingsDetailScaffold(tr(R.string.player)) { top ->
+        SettingsList(top) { playerPageSections() }
+    }
+}
+
+/** Only persists the values (same keys as iOS); the player and Feeds read them from [TabManager]. */
+private fun LazyListScope.playerPageSections() {
     // The scene player (scene detail, fullscreen, PiP).
     settingsSection(header = tr(R.string.player), key = "player") {
         SettingsToggleRow(tr(R.string.picture_in_picture), TabManager.isPiPEnabled, SFS.pip) { TabManager.isPiPEnabled = it }
@@ -69,9 +94,8 @@ fun LazyListScope.playbackSections() {
         SettingsToggleRow(tr(R.string.swipe_to_seek), TabManager.swipeScrubPlayer, Icons.Outlined.Swipe) { TabManager.swipeScrubPlayer = it }
         SettingsDivider()
         SettingsPickerRow(tr(R.string.count_as_played), TabManager.playCountThresholdOptions, TabManager.playCountPlayerSeconds, TabConfigLogic::playCountThresholdLabel, SFS.playCircle) { TabManager.playCountPlayerSeconds = it }
-    }
-    // Player, mini player and Feeds: the original file or the server's transcode, and its size (#28).
-    settingsSection(header = tr(R.string.playback_source), key = "stream") {
+        SettingsDivider()
+        // Player, mini player and Feeds: the original file or the server's transcode, and its size (#28).
         SettingsPickerRow(tr(R.string.playback_source), StreamSourceMode.entries, TabManager.playerSourceMode, { it.label }, Icons.Outlined.SettingsInputAntenna) { TabManager.playerSourceMode = it }
         SettingsDivider()
         SettingsPickerRow(tr(R.string.streaming_quality), StreamQuality.entries, TabManager.streamQuality, { it.label }, Icons.Outlined.Hd) { TabManager.streamQuality = it }
@@ -103,15 +127,6 @@ fun LazyListScope.playbackSections() {
         SettingsDivider()
         SettingsToggleRow(tr(R.string.double_tap_jumps_to_markers), de.letzgo.stashy.data.FeedsConfig.doubleTapJumpsToMarkers, de.letzgo.stashy.ui.player.PlayerIcons.bookmark) { de.letzgo.stashy.data.FeedsConfig.updateDoubleTapJumpsToMarkers(it) }
     }
-    // Stash web "Track activity": play count, history, resume point, watch time.
-    settingsSection(header = tr(R.string.activity), key = "activity") {
-        SettingsToggleRow(tr(R.string.playback_activity), TabManager.tracksPlaybackActivity, Icons.Outlined.History) { TabManager.tracksPlaybackActivity = it }
-    }
-    settingsSection(header = tr(R.string.downloads), key = "downloads") {
-        SettingsPickerRow(tr(R.string.newest_batch_images), TabManager.downloadBatchSizeOptions, TabManager.downloadBatchSize, { "$it" }, SF.photoStack) { TabManager.downloadBatchSize = it }
-        SettingsDivider()
-        SettingsPickerRow(tr(R.string.newest_batch_scenes), TabManager.downloadBatchSizeOptions, TabManager.sceneDownloadBatchSize, { "$it" }, SF.film) { TabManager.sceneDownloadBatchSize = it }
-    }
     settingsSection(header = tr(R.string.subtitles), key = "subtitles") {
         SettingsToggleRow(tr(R.string.action_show_subtitles_automatically), TabManager.subtitlesAutoEnabled, SFS.captionsBubble) { TabManager.subtitlesAutoEnabled = it }
         SettingsDivider()
@@ -142,7 +157,7 @@ fun subtitleLanguageOptions(): List<Pair<String, String>> {
 }
 
 /** iOS `subtitlePreview` — the cue as the player draws it, over a dark stand-in for the picture. */
-@androidx.compose.runtime.Composable
+@Composable
 private fun SubtitlePreview() {
     val size = when (TabManager.subtitleFontSize) { SubtitleFontSize.Small -> 14; SubtitleFontSize.Medium -> 18; SubtitleFontSize.Large -> 22; SubtitleFontSize.ExtraLarge -> 28 }
     val family = when (TabManager.subtitleFontFamily) { SubtitleFontFamily.Serif -> FontFamily.Serif; SubtitleFontFamily.Monospaced -> FontFamily.Monospace; else -> FontFamily.Default }
