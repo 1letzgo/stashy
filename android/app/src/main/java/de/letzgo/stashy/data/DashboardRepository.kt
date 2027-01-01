@@ -280,6 +280,39 @@ object ServerTasksRepository {
     suspend fun identify(setup: IdentifyServerSetup, selection: IdentifySelection): TaskResult =
         runTask("metadataIdentify", setup.input(selection))
 
+    /**
+     * The play button beside Scan: what its page would start for the whole library, without opening
+     * it (the remembered options, else the server's). [serverId] is the server the button was
+     * tapped on; after a switch nothing starts.
+     */
+    suspend fun scanDirectly(serverId: String): TaskResult {
+        if (ServerConfigManager.activeConfig?.id != serverId) return TaskResult(false, tr(R.string.hint_server_did_not_start_task))
+        val kind = ServerTaskKind.Scan
+        val scope = ServerTaskScope.Library
+        val selection = ServerTaskOptionsStore.saved(kind) ?: ServerTaskOptionsStore.fetchServerDefaults()?.get(kind) ?: kind.fallbackSelection
+        if (!kind.canStart(kind.selection(selection, scope))) return TaskResult(false, tr(R.string.hint_turn_on_one_option_to_start))
+        return start(kind, selection, scope, serverId)
+    }
+
+    /** The play button beside Identify, like [scanDirectly]. Hands over the names of the sources it started with. */
+    suspend fun identifyDirectly(serverId: String): Pair<TaskResult, List<String>> {
+        fun refused(text: String) = TaskResult(false, text) to emptyList<String>()
+        if (ServerConfigManager.activeConfig?.id != serverId) return refused(tr(R.string.hint_server_did_not_start_task))
+        val saved = IdentifySelectionStore.saved()
+        val setup = try {
+            IdentifySelectionStore.fetchSetup()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return refused(tr(R.string.hint_server_did_not_start_task))
+        } ?: return refused(tr(R.string.empty_identify_sources))
+        // The setup was read from another server than the one asked for.
+        if (ServerConfigManager.activeConfig?.id != serverId) return refused(tr(R.string.hint_server_did_not_start_task))
+        val selection = saved?.let { setup.aligned(it) } ?: setup.defaults
+        if (!selection.hasSourceOn) return refused(tr(R.string.hint_turn_on_one_source))
+        return identify(setup, selection) to setup.names(selection)
+    }
+
     /** Running first, then stopping, queued, finished (iOS `fetchJobQueue`). */
     suspend fun jobQueue(): List<StashQueuedJob>? = runCatching {
         val list = GraphQL.decode(ListSerializer(StashQueuedJob.serializer()), GraphQL.named("jobQueue")["jobQueue"]?.takeIf { it !is kotlinx.serialization.json.JsonNull } ?: kotlinx.serialization.json.JsonArray(emptyList()))

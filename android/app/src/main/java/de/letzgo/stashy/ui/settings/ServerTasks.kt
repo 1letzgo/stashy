@@ -41,6 +41,7 @@ import de.letzgo.stashy.ui.SFS
 import de.letzgo.stashy.ui.Theme
 import de.letzgo.stashy.ui.NativeListItem
 import de.letzgo.stashy.ui.nativeAccent
+import de.letzgo.stashy.ui.tools.showToast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
@@ -126,15 +127,18 @@ fun ServerTasksContent(topPadding: Dp) {
     }
 
     @Composable
+    fun RunButton(label: String, taskId: String, action: suspend () -> Pair<String, String>?) {
+        if (runningTask == taskId) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { RowProgress() }
+        else FilledTonalIconButton(
+            { run(taskId, action) }, enabled = runningTask == null,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = nativeAccent().copy(alpha = 0.16f), contentColor = p.text),
+        ) { Icon(Icons.Filled.PlayArrow, tr(R.string.action_run_arg, label)) }
+    }
+
+    @Composable
     fun TaskRow(label: String, icon: ImageVector, taskId: String, action: suspend () -> Pair<String, String>?) {
         // Material list item; the whole row and the tonal play button start the task.
-        NativeListItem(label, icon = icon, onClick = { if (runningTask == null) run(taskId, action) }, trailing = {
-            if (runningTask == taskId) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { RowProgress() }
-            else FilledTonalIconButton(
-                { run(taskId, action) }, enabled = runningTask == null,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = nativeAccent().copy(alpha = 0.16f), contentColor = p.text),
-            ) { Icon(Icons.Filled.PlayArrow, tr(R.string.action_run_arg, label)) }
-        })
+        NativeListItem(label, icon = icon, onClick = { if (runningTask == null) run(taskId, action) }, trailing = { RunButton(label, taskId, action) })
     }
 
     SettingsList(topPadding) {
@@ -152,11 +156,12 @@ fun ServerTasksContent(topPadding: Dp) {
             }
         }
         // Scan, Generate, Auto Tag and Identify each have a page that starts one job with the
-        // chosen options; Maintenance holds the cleanup tasks.
+        // chosen options; Maintenance holds the cleanup tasks. Scan and Identify also start right
+        // here with their play button, the row itself still opens the page.
         settingsSection(header = tr(R.string.tasks), key = "tasks") {
             val entries = ServerTaskEntry.available
             entries.forEachIndexed { i, entry ->
-                NativeListItem(entry.title, supporting = entry.hint, icon = entry.icon, onClick = { entry.open() })
+                NativeListItem(entry.title, supporting = entry.hint, icon = entry.icon, onClick = { entry.open() }, trailing = entry.directRun(server.id)?.let { action -> { RunButton(entry.title, "direct_${entry.name}", action) } })
                 if (i < entries.lastIndex) SettingsDivider()
             }
         }
@@ -196,6 +201,26 @@ fun ServerTasksContent(topPadding: Dp) {
             onDismiss = { cleanup = null },
         )
     }
+}
+
+/** What the play button of a task entry starts; null for the entries without one. The action
+ *  gives the alert of a start that failed, a started job shows the same toast as on the page. */
+private fun ServerTaskEntry.directRun(serverId: String): (suspend () -> Pair<String, String>?)? = when (this) {
+    ServerTaskEntry.Scan -> {
+        {
+            val result = ServerTasksRepository.scanDirectly(serverId)
+            if (result.ok) { showToast(tr(R.string.hint_added_to_servers_job_queue)); null }
+            else title to (result.error ?: tr(R.string.hint_server_did_not_start_task))
+        }
+    }
+    ServerTaskEntry.Identify -> {
+        {
+            val (result, sources) = ServerTasksRepository.identifyDirectly(serverId)
+            if (result.ok) { showToast(tr(R.string.action_identify_started_using_arg, sources.joinToString(", "))); null }
+            else title to (result.error ?: tr(R.string.error_start_identify_please_check_your))
+        }
+    }
+    else -> null
 }
 
 private suspend fun findUnusedResult(kind: CleanupKind, onFound: (Pair<CleanupKind, List<LibraryCleanupCandidate>>) -> Unit): Pair<String, String>? = try {
