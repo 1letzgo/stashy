@@ -48,7 +48,7 @@ fun TvHomeRowsPage() {
         return if (row.type == HomeRowType.Channels && !StashyPlus.isUnlocked) "$name (stashy+)" else name
     }
 
-    TvSettingsPage(tr(R.string.home_rows), tr(R.string.hint_choose_rows_on_home_and), firstFocus = first) {
+    TvSettingsPage(tr(R.string.home_rows), null, firstFocus = first) {
         itemsIndexed(rows, key = { _, row -> row.id }) { index, row ->
             TvListRow(
                 "${index + 1}   ${title(row)}", { editing = row.id },

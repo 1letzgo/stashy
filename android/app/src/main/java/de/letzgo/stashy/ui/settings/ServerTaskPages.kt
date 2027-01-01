@@ -78,15 +78,14 @@ import kotlinx.coroutines.launch
 // holds Clean, Clean generated files, Optimize and Backup.
 
 /** iOS `ServerTaskEntry`. */
-enum class ServerTaskEntry(private val titleRes: Int, private val hintRes: Int) {
-    Scan(R.string.action_scan, R.string.hint_task_scan),
-    Generate(R.string.action_generate, R.string.hint_task_generate),
-    AutoTag(R.string.auto_tag, R.string.hint_task_auto_tag),
-    Identify(R.string.action_identify, R.string.hint_task_identify_sources),
-    Maintenance(R.string.maintenance, R.string.hint_task_maintenance);
+enum class ServerTaskEntry(private val titleRes: Int) {
+    Scan(R.string.action_scan),
+    Generate(R.string.action_generate),
+    AutoTag(R.string.auto_tag),
+    Identify(R.string.action_identify),
+    Maintenance(R.string.maintenance);
 
     val title: String get() = tr(titleRes)
-    val hint: String get() = tr(hintRes)
     val icon: ImageVector
         get() = when (this) {
             Scan -> SFS.arrowTriangle2Circle
@@ -242,11 +241,11 @@ class ServerTaskOptionsScreen(private val kind: ServerTaskKind, private val scen
         }) {
             if (kind != ServerTaskKind.AutoTag) scopeSection()
             kind.groups(taskScope).forEach { group ->
-                settingsSection(header = tr(group.titleRes), footer = group.footerRes?.let { tr(it) }, key = group.id) {
+                settingsSection(header = tr(group.titleRes), key = group.id) {
                     group.options.forEachIndexed { i, option ->
                         SettingsToggleRow(
                             tr(option.titleRes), selection[option.key] == true,
-                            icon = optionIcon(option.key), subtitle = tr(option.hintRes), enabled = loaded,
+                            icon = optionIcon(option.key), enabled = loaded,
                         ) { isOn ->
                             selection = kind.toggled(selection, option.key, isOn)
                             if (scene != null) sceneSelection = selection
@@ -259,7 +258,7 @@ class ServerTaskOptionsScreen(private val kind: ServerTaskKind, private val scen
                     }
                 }
             }
-            if (scene == null) settingsSection(footer = tr(R.string.hint_task_options_remembered), key = "reset") {
+            if (scene == null) settingsSection(key = "reset") {
                 NativeListItem(
                     tr(R.string.action_reset_to_server_defaults), icon = SF.counterclockwise, enabled = hasSaved,
                     headlineColor = if (hasSaved) Theme.palette.text else Theme.palette.secondaryText,
@@ -292,7 +291,7 @@ class ServerTaskOptionsScreen(private val kind: ServerTaskKind, private val scen
                 settingsSection(header = tr(R.string.library), footer = tr(R.string.hint_generate_folders_needs_031), key = "scope") {
                     ScopeRow(tr(R.string.whole_library), SFS.externaldrive)
                 }
-            else -> settingsSection(header = tr(R.string.library), footer = tr(R.string.hint_task_folders), key = "scope") {
+            else -> settingsSection(header = tr(R.string.library), key = "scope") {
                 if (folders.isEmpty()) ScopeRow(tr(R.string.whole_library), SFS.externaldrive)
                 folders.forEachIndexed { i, folder ->
                     if (i > 0) SettingsDivider()
@@ -368,7 +367,7 @@ class ServerFolderPickerScreen(initial: List<String>, private val onDone: (List<
                 }
             }
             settingsSection(
-                footer = if (selection.isEmpty()) tr(R.string.hint_task_folders) else tr(R.string.hint_scope_folders_selected_arg, selection.joinToString("\n")),
+                footer = if (selection.isEmpty()) null else tr(R.string.hint_scope_folders_selected_arg, selection.joinToString("\n")),
                 key = "folders",
             ) {
                 when (val s = state) {
@@ -504,13 +503,12 @@ class ServerIdentifyTaskScreen : Screen {
         update: ((IdentifySelection) -> IdentifySelection) -> Unit,
         onReset: () -> Unit,
     ) {
-        settingsSection(header = tr(R.string.identify_sources), footer = tr(R.string.hint_identify_sources_order), key = "sources") {
+        settingsSection(header = tr(R.string.identify_sources), key = "sources") {
             sel.sources.forEachIndexed { i, choice ->
                 val source = setup.source(choice.id) ?: return@forEachIndexed
                 // Kind on the second line, "own options" below it: separate lines, no composed text.
-                val subtitle = if (source.ownOptions != null) {
-                    (if (source.isStashBox) tr(R.string.identify_source_stash_box) else tr(R.string.identify_source_scraper)) + "\n" + tr(R.string.hint_source_has_own_options)
-                } else if (source.isStashBox) tr(R.string.identify_source_stash_box) else tr(R.string.identify_source_scraper)
+                val sourceKind = if (source.isStashBox) tr(R.string.identify_source_stash_box) else tr(R.string.identify_source_scraper)
+                val subtitle = if (source.ownOptions != null) sourceKind + "\n" + tr(R.string.hint_source_has_own_options) else sourceKind
                 SettingsToggleRow(source.name, choice.on, icon = if (source.isStashBox) SFS.serverRack else SF.magnifyingglass, subtitle = subtitle) { on ->
                     update { s -> s.copy(sources = s.sources.mapIndexed { j, c -> if (j == i) c.copy(on = on) else c }) }
                 }
@@ -518,7 +516,7 @@ class ServerIdentifyTaskScreen : Screen {
             }
         }
         val fields = IdentifyField.all
-        settingsSection(header = tr(R.string.identify_fields), footer = tr(R.string.hint_identify_fields_default), key = "fields") {
+        settingsSection(header = tr(R.string.identify_fields), key = "fields") {
             fields.forEachIndexed { i, field ->
                 val value = sel.field(field.key)
                 SettingsPickerRow(field.title, IdentifyStrategy.entries, value.strategy, { it.title }) { strategy ->
@@ -541,7 +539,6 @@ class ServerIdentifyTaskScreen : Screen {
         }
         settingsSection(
             header = tr(R.string.options), key = "options",
-            footer = if (setup.skipMultipleMatchTag != null || setup.skipSingleNamePerformerTag != null) tr(R.string.hint_identify_skip_tags_from_server) else null,
         ) {
             rows.forEachIndexed { i, (titleRes, checked, apply) ->
                 SettingsToggleRow(tr(titleRes), checked) { on -> update { s -> apply(s, on) } }
@@ -550,7 +547,7 @@ class ServerIdentifyTaskScreen : Screen {
         }
         if (ServerCapabilities.supports031) {
             val ticked = sel.performerGenders ?: IdentifySelection.allGenders
-            settingsSection(header = tr(R.string.performer_genders), footer = tr(R.string.hint_identify_genders), key = "genders") {
+            settingsSection(header = tr(R.string.performer_genders), key = "genders") {
                 IdentifySelection.allGenders.forEachIndexed { i, gender ->
                     val isOn = gender in ticked
                     // Stash reads an empty list as "everyone": the last one stays on.
@@ -562,7 +559,6 @@ class ServerIdentifyTaskScreen : Screen {
             }
         }
         settingsSection(
-            footer = if (setup.usesServerSetup) tr(R.string.hint_identify_prefilled_from_server) else tr(R.string.hint_identify_prefilled_fallback),
             key = "reset",
         ) {
             NativeListItem(

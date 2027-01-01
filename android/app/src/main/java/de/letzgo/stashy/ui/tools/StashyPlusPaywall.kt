@@ -186,7 +186,6 @@ fun LazyListScope.stashyPlusSettingsItems() {
                     tr(R.string.miniplayer_and_watchlist), de.letzgo.stashy.data.TabManager.isMiniPlayerEnabled, de.letzgo.stashy.ui.SFS.miniPlayer,
                 ) { de.letzgo.stashy.data.TabManager.isMiniPlayerEnabled = it }
             }
-            SettingsSectionFooter(StashyPlusFeatureCopy.MINI_PLAYER)
             SectionSpacer()
         }
         item(key = "plus-magazine") {
@@ -228,20 +227,17 @@ fun LazyListScope.stashyPlusSettingsItems() {
                     }
                 }
             }
-            SettingsSectionFooter(StashyPlusFeatureCopy.MAGAZINE)
             SectionSpacer()
         }
         item(key = "plus-app-icons") {
             SettingsSectionHeader(tr(R.string.custom_app_icons))
             GroupedCard { Box(Modifier.padding(horizontal = 16.dp)) { AppIconPicker() } }
-            SettingsSectionFooter(StashyPlusFeatureCopy.APP_ICONS)
             SectionSpacer()
         }
         item(key = "plus-ai-subtitles") {
             SettingsSectionHeader(tr(R.string.ai_subtitles_and_translation), isBeta = true)
             // iOS: `StashyPlusAISubtitlesSettings` (Android adds the pack cleanup as last row).
             GroupedCard { de.letzgo.stashy.ui.settings.AiSubtitlesSettingsRows() }
-            SettingsSectionFooter(StashyPlusFeatureCopy.AI_SUBTITLES)
             SectionSpacer()
         }
         item(key = "plus-ai-tags") {
@@ -251,7 +247,6 @@ fun LazyListScope.stashyPlusSettingsItems() {
                     Nav.push(de.letzgo.stashy.ui.tools.aitags.AITagsSettingsScreen())
                 })
             }
-            SettingsSectionFooter(StashyPlusFeatureCopy.TAG_SUGGESTIONS)
             SectionSpacer()
         }
     } else {

@@ -477,7 +477,7 @@ class SecuritySettingsScreen : Screen {
                         NativeListItem(tr(R.string.action_enable_passcode_lock), icon = SFS.lockShield, onClick = { Nav.push(PasscodeSetupScreen()) })
                     }
                 }
-                if (SecurityManager.isPasscodeSet) settingsSection(header = tr(R.string.options), footer = tr(R.string.hint_app_will_automatically_lock_whenever), key = "options") {
+                if (SecurityManager.isPasscodeSet) settingsSection(header = tr(R.string.options), key = "options") {
                     SettingsToggleRow(tr(R.string.auto_lock_on_background), SecurityManager.autoLockOnBackground) { SecurityManager.updateAutoLock(it) }
                 }
             }

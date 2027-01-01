@@ -390,16 +390,10 @@ class ServerFormScreen(private val serverId: String?) : Screen {
                 }
                 settingsSection(
                     header = tr(R.string.local_address), key = "local",
-                    footer = tr(R.string.hint_optional_used_instead_of_address),
                 ) {
                     SettingsRow { PlainTextField(localAddress, { localAddress = it }, "192.168.1.100:9999", keyboard = KeyboardType.Uri, label = tr(R.string.local_address)) }
                 }
-                val authFooter = when (auth) {
-                    AuthMethod.None -> tr(R.string.empty_authentication_will_be_used)
-                    AuthMethod.Login -> tr(R.string.hint_login_with_your_stash_credentials)
-                    AuthMethod.ApiKey -> tr(R.string.hint_enter_your_stash_api_key)
-                }
-                settingsSection(header = tr(R.string.authentication), footer = authFooter, key = "auth") {
+                settingsSection(header = tr(R.string.authentication), key = "auth") {
                     SettingsRow { Segmented(listOf(AuthMethod.None, AuthMethod.Login, AuthMethod.ApiKey), auth, { it.title }) { auth = it } }
                     when (auth) {
                         AuthMethod.Login -> {
@@ -420,7 +414,6 @@ class ServerFormScreen(private val serverId: String?) : Screen {
                 }
                 settingsSection(
                     header = tr(R.string.custom_headers), key = "headers",
-                    footer = tr(R.string.hint_sent_with_every_request_to_this),
                 ) { HeadersEditorRows(headers) }
                 settingsSection(header = tr(R.string.connection), footer = if (valid) "URL: $baseURL" else null, key = "connection") {
                     SettingsRow(onClick = { test() }, enabled = valid && !testing) {

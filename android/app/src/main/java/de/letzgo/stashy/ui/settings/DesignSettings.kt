@@ -64,12 +64,11 @@ class AppearanceSettingsScreen : Screen {
     @OptIn(ExperimentalLayoutApi::class)
     @Composable override fun Content() = SettingsDetailScaffold(tr(R.string.appearance)) { top ->
         SettingsList(top) {
-            settingsSection(header = tr(R.string.app_theme), footer = tr(R.string.hint_choose_appearance_of_app), key = "theme") {
+            settingsSection(header = tr(R.string.app_theme), key = "theme") {
                 SettingsPickerRow(tr(R.string.theme), AppTheme.entries, Appearance.theme, { it.title }, SFS.circleLeftHalf) { Appearance.updateTheme(it) }
             }
             settingsSection(
                 header = tr(R.string.tab_bar), key = "tabbar",
-                footer = tr(R.string.hint_slides_tab_bar_away_while),
             ) {
                 SettingsToggleRow(tr(R.string.auto_hide_tab_bar), de.letzgo.stashy.ui.TabBarAutoHide.enabled, androidx.compose.material.icons.Icons.Outlined.VerticalAlignBottom) {
                     de.letzgo.stashy.ui.TabBarAutoHide.enabled = it
@@ -77,7 +76,6 @@ class AppearanceSettingsScreen : Screen {
             }
             settingsSection(
                 header = tr(R.string.app_accent_color), key = "accent",
-                footer = tr(R.string.hint_this_color_will_be_applied),
             ) {
                 // iOS ColorPicker → hue slider (Android has no system colour picker).
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -105,7 +103,7 @@ class AppearanceSettingsScreen : Screen {
                     }
                 }
             }
-            settingsSection(header = tr(R.string.glass), footer = tr(R.string.hint_how_much_of_content_shows_through), key = "glass") {
+            settingsSection(header = tr(R.string.glass), key = "glass") {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(SFS.circleLeftHalf, null, tint = Appearance.tint, modifier = Modifier.size(24.dp))
@@ -121,7 +119,7 @@ class AppearanceSettingsScreen : Screen {
                 SettingsDivider()
                 GlassDemo()
             }
-            settingsSection(header = tr(R.string.o_count), footer = tr(R.string.hint_choose_which_icon_to_display), key = "ocounter") {
+            settingsSection(header = tr(R.string.o_count), key = "ocounter") {
                 FlowRow(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     oCounterPresets.forEach { (icon, label) ->
                         val selected = Appearance.oCounterIcon == icon
@@ -174,7 +172,6 @@ class SceneViewSettingsScreen : Screen {
                             }
                         }
                     }
-                    SectionFooterText(tr(R.string.hint_drag_to_reorder_cards_below))
                 }
             }
             settingsSection(key = "reset") {
@@ -238,11 +235,9 @@ class EditModeSettingsScreen : Screen {
         SettingsList(top) {
             settingsSection(
                 key = "edit",
-                footer = tr(R.string.hint_show_edit_buttons_on_scene),
             ) { SettingsToggleRow(tr(R.string.action_enable_editing), Appearance.editModePreference) { Appearance.updateEditMode(it) } }
             settingsSection(
                 key = "delete",
-                footer = tr(R.string.hint_show_delete_button),
             ) { SettingsToggleRow(tr(R.string.action_show_delete_button), de.letzgo.stashy.data.DeleteActions.preference) { de.letzgo.stashy.data.DeleteActions.update(it) } }
         }
     }
@@ -254,7 +249,7 @@ class ToolsSettingsScreen : Screen {
     @Composable override fun Content() = SettingsDetailScaffold(tr(R.string.tools)) { top ->
         androidx.compose.runtime.LaunchedEffect(Unit) { de.letzgo.stashy.data.SavedFiltersStore.load(force = true) }
         SettingsList(top) {
-            settingsSection(header = tr(R.string.tab), footer = tr(R.string.hint_tools_are_grouped_on_tools), key = "tab") {
+            settingsSection(header = tr(R.string.tab), key = "tab") {
                 SettingsToggleRow(tr(R.string.action_show_tools_tab), TabManager.isVisible(AppTab.Tools), SF.cubeBox) { TabManager.toggle(AppTab.Tools) }
             }
         }

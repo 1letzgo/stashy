@@ -65,15 +65,12 @@ data class SceneRecommendation(val scene: Scene, val reason: RecommendationReaso
 }
 
 /** iOS: `RecommendationDiscovery` (raw values identical). */
-enum class RecommendationDiscovery(val raw: String, @androidx.annotation.StringRes private val titleRes: Int, @androidx.annotation.StringRes private val detailRes: Int) {
-    Fresh("fresh", R.string.new_only, R.string.hint_only_scenes_you_have_never),
-    Balanced("balanced", R.string.balanced, R.string.hint_unplayed_scenes_and_scenes_you),
-    Favorites("favorites", R.string.favorites, R.string.hint_scenes_with_o_counts_or);
+enum class RecommendationDiscovery(val raw: String, @androidx.annotation.StringRes private val titleRes: Int) {
+    Fresh("fresh", R.string.new_only),
+    Balanced("balanced", R.string.balanced),
+    Favorites("favorites", R.string.favorites);
     /** Read on use: a constant must not freeze its text at class load. */
     val title: String get() = tr(titleRes)
-
-    /** Read on use: a constant must not freeze its text at class load. */
-    val detail: String get() = tr(detailRes)
 
     companion object { fun fromRaw(raw: String?) = entries.firstOrNull { it.raw == raw } ?: Balanced }
 }

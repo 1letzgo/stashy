@@ -119,7 +119,6 @@ fun SettingsTransferDialogs(state: SettingsTransferState, launchers: SettingsTra
 fun androidx.compose.foundation.lazy.LazyListScope.settingsTransferSection() {
     settingsSection(
         header = tr(R.string.backup_and_transfer), key = "settings-transfer",
-        footer = tr(R.string.hint_servers_settings_default_filters_dashboard),
     ) {
         val (state, launchers) = rememberSettingsTransfer()
         NativeListItem(tr(R.string.action_export_settings), icon = Icons.Outlined.FileUpload, onClick = { state.showsSecretsChoice = true })

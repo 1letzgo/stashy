@@ -110,10 +110,6 @@ private fun RecommendationAdjustmentsView() {
                     SectionSpacer()
                 }
             }
-            item {
-                SettingsSectionFooter(tr(R.string.hint_hidden_never_shows_it_above))
-                SectionSpacer()
-            }
             if (engine.adjustments.isNotEmpty()) {
                 item {
                     GroupedCard {
