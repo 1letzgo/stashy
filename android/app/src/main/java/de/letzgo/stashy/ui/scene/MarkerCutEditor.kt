@@ -333,12 +333,17 @@ internal fun MarkerCutEditor(state: MarkerCutState, scene: Scene, hostPlayer: St
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CutTime(tr(R.string.action_start_time), state.cut.start, state.target == MarkerCutTarget.Start, { state.select(MarkerCutTarget.Start) }, tr(R.string.action_start_here), state::startHere, Modifier.weight(1f))
-            CutTime(tr(R.string.end_time), state.cut.end, state.target == MarkerCutTarget.End, { state.select(MarkerCutTarget.End) }, tr(R.string.action_end_here), state::endHere, Modifier.weight(1f))
+            CutTime(markerTimeLabel(R.string.action_start_time), state.cut.start, state.target == MarkerCutTarget.Start, { state.select(MarkerCutTarget.Start) }, tr(R.string.action_start_here), state::startHere, Modifier.weight(1f))
+            CutTime(markerTimeLabel(R.string.end_time), state.cut.end, state.target == MarkerCutTarget.End, { state.select(MarkerCutTarget.End) }, tr(R.string.action_end_here), state::endHere, Modifier.weight(1f))
         }
         if (!state.isExact) Text(tr(R.string.hint_marker_times_may_be_off), style = NativeType.bodySmall, color = p.secondaryText)
     }
 }
+
+/** The time labels carry a colon in every language, which the marker sheet's rows do not need. */
+internal fun markerTimeLabel(@androidx.annotation.StringRes id: Int): String = withoutColon(tr(id))
+
+internal fun withoutColon(label: String): String = label.trimEnd(':', '：', ' ', '\u00A0', '\u202F')
 
 /** One end of the selection: its time (tap shows the picture) and the button that puts it at the playhead. */
 @Composable

@@ -113,10 +113,16 @@ class MarkerCutTest {
         assertEquals(listed, listed.takingEdit(updated.copy(id = "2")))
     }
 
+    @Test fun timeLabelsLoseTheirColon() {
+        assertEquals("Start Time", withoutColon("Start Time:"))
+        assertEquals("Heure de début", withoutColon("Heure de début\u00A0:"))
+        assertEquals("終了時間（任意）", withoutColon("終了時間（任意）："))
+    }
+
     @Test fun exactTimeShowsMilliseconds() {
-        assertEquals("0:01:05.120", PlaybackFormat.exactTime(65.12))
+        assertEquals("1:05.120", PlaybackFormat.exactTime(65.12))
         assertEquals("1:00:00.033", PlaybackFormat.exactTime(3600.0334))
-        assertEquals("0:00:00.000", PlaybackFormat.exactTime(-1.0))
-        assertEquals("0:00:01.033", PlaybackFormat.exactTime(1.033))
+        assertEquals("0:00.000", PlaybackFormat.exactTime(-1.0))
+        assertEquals("0:01.033", PlaybackFormat.exactTime(1.033))
     }
 }

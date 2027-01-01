@@ -101,9 +101,14 @@ class PlaybackFormatTest {
         assertEquals("2×", PlaybackFormat.speedLabel(2f))
     }
 
-    @Test fun markerTimeAndParse() {
-        assertEquals("0:01:05", PlaybackFormat.markerTime(65.0))
-        assertEquals("1:00:05", PlaybackFormat.markerTime(3605.0))
+    @Test fun typedMarkerTimeTakesTheShownFormat() {
+        for (typed in listOf("95", "1:35", "01:35", "0:01:35", "1:35.000")) assertEquals("1:35.000", PlaybackFormat.exactTime(PlaybackFormat.parseTime(typed)!!))
+        for (typed in listOf("95,5", "1:35,5", "95.5")) assertEquals("1:35.500", PlaybackFormat.exactTime(PlaybackFormat.parseTime(typed)!!))
+        // Leaving the field again changes nothing.
+        for (ms in 1..7_300_000 step 977) PlaybackFormat.exactTime(ms / 1000.0).let { assertEquals(it, PlaybackFormat.exactTime(PlaybackFormat.parseTime(it)!!)) }
+    }
+
+    @Test fun markerTimeParse() {
         assertEquals(95.0, PlaybackFormat.parseTime("01:35")!!, 1e-9)
         assertEquals(42.5, PlaybackFormat.parseTime("42.5")!!, 1e-9)
         assertEquals(3723.0, PlaybackFormat.parseTime("1:02:03")!!, 1e-9)

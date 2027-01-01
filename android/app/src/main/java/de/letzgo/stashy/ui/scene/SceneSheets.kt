@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -77,7 +78,7 @@ import kotlinx.coroutines.launch
 
 /** Text field row of a form section — the shared Material field ([NativeTextField]). */
 @Composable
-fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, keyboardType: KeyboardType = KeyboardType.Text, textAlign: TextAlign = TextAlign.Start) {
+fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, keyboardType: KeyboardType = KeyboardType.Text, textAlign: TextAlign = TextAlign.Start, onDone: (() -> Unit)? = null) {
     NativeTextField(
         value, onChange, label = null, modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         placeholder = placeholder.ifEmpty { null },
@@ -85,6 +86,8 @@ fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String
         singleLine = singleLine, minLines = 5,
         autoCorrect = true,
         textAlign = textAlign,
+        imeAction = if (onDone != null) androidx.compose.ui.text.input.ImeAction.Done else androidx.compose.ui.text.input.ImeAction.Default,
+        keyboardActions = onDone?.let { done -> androidx.compose.foundation.text.KeyboardActions(onDone = { done() }) } ?: androidx.compose.foundation.text.KeyboardActions.Default,
     )
 }
 
@@ -666,7 +669,7 @@ fun AddMarkerSheet(
     var loading by remember { mutableStateOf(true) }
     var primaryTagId by remember { mutableStateOf(editing?.primaryTag?.id.orEmpty()) }
     var search by remember { mutableStateOf("") }
-    val storedEnd = editing?.endSeconds?.let { PlaybackFormat.markerTime(it) }.orEmpty()
+    val storedEnd = editing?.endSeconds?.let { PlaybackFormat.exactTime(it) }.orEmpty()
     var endText by remember { mutableStateOf(storedEnd) }
     var quick by remember { mutableStateOf<Int?>(null) }
     var creating by remember { mutableStateOf(false) }
@@ -685,7 +688,7 @@ fun AddMarkerSheet(
     androidx.compose.runtime.DisposableEffect(cutting) { val open = cutting; onDispose { open?.release() } }
     val base = if (search.isEmpty()) tags else tags.filter { it.name.lowercase().contains(search.lowercase()) }
     val filtered = base.filter { it.id in sceneTagIds } + base.filter { it.id !in sceneTagIds }
-    fun quickEnd(d: Int) = PlaybackFormat.markerTime(seconds + d)
+    fun quickEnd(d: Int) = PlaybackFormat.exactTime(seconds + d)
 
     SceneModalSheet(
         tr(if (editing != null) R.string.action_edit_marker else R.string.action_add_marker), onDismiss,
@@ -737,11 +740,24 @@ fun AddMarkerSheet(
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         val markerDetails: @Composable () -> Unit = {
             FormSection(tr(R.string.marker_details)) {
-                cutting?.let { MarkerCutEditor(it, scene, hostPlayer) } ?: FormRow { Text(tr(R.string.action_start_time), Modifier.weight(1f), color = p.text); Text(PlaybackFormat.markerTime(seconds), color = p.secondaryText) }
+                cutting?.let { MarkerCutEditor(it, scene, hostPlayer) } ?: FormRow {
+                    Text(markerTimeLabel(R.string.action_start_time), Modifier.weight(1f), color = p.text)
+                    Text(PlaybackFormat.exactTime(seconds), style = NativeType.bodyLarge.copy(fontFeatureSettings = "tnum"), color = p.secondaryText)
+                }
                 NativeDivider()
                 if (cutting == null) Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr(R.string.end_time_optional), color = p.text)
-                    FormTextField(endText, { v -> endText = v; quick?.let { if (v != quickEnd(it)) quick = null } }, tr(R.string.seconds_or_mm_ss), Modifier.weight(1f), keyboardType = KeyboardType.Number, textAlign = TextAlign.End)
+                    // A long label wraps; the field keeps room for "1:01:35.500".
+                    Text(markerTimeLabel(R.string.end_time_optional), Modifier.weight(1f), color = p.text)
+                    // "95" or "1:35" takes the format of the start once the field is left.
+                    var typing by remember { mutableStateOf(false) }
+                    FormTextField(
+                        endText, { v -> endText = v; quick?.let { if (v != quickEnd(it)) quick = null } }, tr(R.string.seconds_or_mm_ss),
+                        Modifier.weight(1.25f).onFocusChanged {
+                            if (typing && !it.hasFocus) PlaybackFormat.parseTime(endText)?.let { end -> endText = PlaybackFormat.exactTime(end) }
+                            typing = it.hasFocus
+                        },
+                        keyboardType = KeyboardType.Number, textAlign = TextAlign.End, onDone = { focusManager.clearFocus() },
+                    )
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(30, 60, 90).forEach { d ->
