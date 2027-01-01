@@ -141,9 +141,16 @@ struct PlaybackSettingsSection: View {
                 Label(tr("streaming_quality"), systemImage: "slider.horizontal.below.rectangle")
             }
             .stashyGroupedBlockRow(index: 13, count: 14)
-            // Both hints below the card: a footer between the rows would split it.
-            stashyScrollingSectionFooter(tr("hint_playback_source") + "\n\n" + tr("hint_streaming_quality"))
         }
+    }
+
+    /// Rows of the Feeds card: the Verticals rule only with stashy+, the background switch only on the Mac.
+    private var feedsRowCount: Int {
+        #if os(macOS)
+        verticalsAvailable ? 10 : 9
+        #else
+        verticalsAvailable ? 9 : 8
+        #endif
     }
 
     /// Feeds playback (Scenes / Markers rows).
@@ -158,7 +165,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("action_start_position"), systemImage: "forward.end")
             }
-            .stashyGroupedBlockRow(index: 0, count: verticalsAvailable ? 9 : 8)
+            .stashyGroupedBlockRow(index: 0, count: feedsRowCount)
 
             // Feeds › Markers: length of a marker without an end time.
             Picker(selection: $tabManager.feedsMarkerDefaultSeconds) {
@@ -168,7 +175,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("marker_length"), systemImage: "bookmark")
             }
-            .stashyGroupedBlockRow(index: 1, count: verticalsAvailable ? 9 : 8)
+            .stashyGroupedBlockRow(index: 1, count: feedsRowCount)
 
             // Feeds' own interval; follows the player's until one is picked here.
             Picker(selection: $tabManager.feedsSkipSeconds) {
@@ -178,7 +185,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("action_skip_interval"), systemImage: "goforward")
             }
-            .stashyGroupedBlockRow(index: 2, count: verticalsAvailable ? 9 : 8)
+            .stashyGroupedBlockRow(index: 2, count: feedsRowCount)
 
             Picker(selection: $tabManager.holdSpeedFeeds) {
                 ForEach(TabManager.holdSpeedOptions, id: \.self) { rate in
@@ -187,14 +194,14 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(tr("hold_to_speed_up"), systemImage: "forward.frame.fill")
             }
-            .stashyGroupedBlockRow(index: 3, count: verticalsAvailable ? 9 : 8)
+            .stashyGroupedBlockRow(index: 3, count: feedsRowCount)
 
             // Swiping sideways on the picture moves through the video.
             Toggle(isOn: $tabManager.feedsSwipeScrub) {
                 Label(tr("swipe_to_seek"), systemImage: "hand.draw")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 4, count: verticalsAvailable ? 9 : 8)
+            .stashyGroupedBlockRow(index: 4, count: feedsRowCount)
 
             Picker(selection: $tabManager.playCountFeedsSeconds) {
                 ForEach(TabManager.playCountThresholdOptions, id: \.self) { seconds in
@@ -203,7 +210,7 @@ struct PlaybackSettingsSection: View {
             } label: {
                 Label(verticalsAvailable ? tr("count_as_played_scenes") : tr("count_as_played"), systemImage: "rectangle.stack.badge.play")
             }
-            .stashyGroupedBlockRow(index: 5, count: verticalsAvailable ? 9 : 8)
+            .stashyGroupedBlockRow(index: 5, count: feedsRowCount)
 
             if verticalsAvailable {
                 Picker(selection: $tabManager.playCountVerticalsSeconds) {
@@ -213,7 +220,7 @@ struct PlaybackSettingsSection: View {
                 } label: {
                     Label(tr("count_as_played_verticals"), systemImage: "rectangle.portrait")
                 }
-                .stashyGroupedBlockRow(index: 6, count: 9)
+                .stashyGroupedBlockRow(index: 6, count: feedsRowCount)
             }
 
             // Feeds › Scenes: a marker at the current position, beside the rating.
@@ -221,15 +228,14 @@ struct PlaybackSettingsSection: View {
                 Label(tr("action_add_marker_button"), systemImage: "plus.square.fill.on.square.fill")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: verticalsAvailable ? 7 : 6, count: verticalsAvailable ? 9 : 8)
+            .stashyGroupedBlockRow(index: verticalsAvailable ? 7 : 6, count: feedsRowCount)
 
             // Feeds › Scenes: double tap left / right goes to the previous / next marker.
             Toggle(isOn: $tabManager.feedsDoubleTapMarkers) {
                 Label(tr("double_tap_jumps_to_markers"), systemImage: "bookmark")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: verticalsAvailable ? 8 : 7, count: verticalsAvailable ? 9 : 8)
-            stashyScrollingSectionFooter(tr("hint_double_tap_jumps_to_markers"))
+            .stashyGroupedBlockRow(index: verticalsAvailable ? 8 : 7, count: feedsRowCount)
 
             #if os(macOS)
             // Another app or window in front (second display) leaves Feeds playing.
@@ -237,8 +243,7 @@ struct PlaybackSettingsSection: View {
                 Label(tr("feeds_keep_playing_in_background_mac"), systemImage: "macwindow.on.rectangle")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: 0, count: 1)
-            stashyScrollingSectionFooter(tr("hint_feeds_keep_playing_in_background_mac"))
+            .stashyGroupedBlockRow(index: feedsRowCount - 1, count: feedsRowCount)
             #endif
         }
     }
