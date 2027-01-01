@@ -242,13 +242,11 @@ struct SettingsView: View {
         Section {
             stashyScrollingSectionHeader(tr("backup_and_transfer"))
             SettingsTransferControls(groupedRows: true)
-            stashyScrollingSectionFooter(tr("hint_servers_settings_default_filters_dashboard"))
         }
 
         Section {
             stashyScrollingSectionHeader("iCloud")
             ICloudSettingsSyncRow()
-            stashyScrollingSectionFooter(tr("hint_keeps_servers_api_keys_and"))
         }
 
         aboutSection
@@ -302,7 +300,6 @@ struct SettingsView: View {
                 stashyScrollingSectionHeader(tr("custom_app_icons"))
                 StashyPlusAppIconSettings()
                     .stashyGroupedSettingsRow()
-                stashyScrollingSectionFooter(StashyPlusFeatureCopy.appIcons)
             }
 
             Section {
@@ -312,7 +309,6 @@ struct SettingsView: View {
                 }
                 .tint(appearanceManager.tintColor)
                 .stashyGroupedSettingsRow()
-                stashyScrollingSectionFooter(StashyPlusFeatureCopy.miniPlayer)
             }
 
             Section {
@@ -343,13 +339,11 @@ struct SettingsView: View {
                             .stashyGroupedBlockRow(index: 3, count: magazineRowCount)
                     }
                 }
-                stashyScrollingSectionFooter(StashyPlusFeatureCopy.magazine)
             }
 
             Section {
                 stashyScrollingSectionHeader(tr("ai_subtitles_and_translation"), isBeta: true)
                 StashyPlusAISubtitlesSettings()
-                stashyScrollingSectionFooter(StashyPlusFeatureCopy.aiSubtitles)
             }
 
             Section {
@@ -358,7 +352,6 @@ struct SettingsView: View {
                     Label(tr("recommendations"), systemImage: "sparkles")
                 }
                 .stashyGroupedSettingsRow()
-                stashyScrollingSectionFooter(StashyPlusFeatureCopy.tagSuggestions)
             }
 
             Section {
@@ -367,7 +360,6 @@ struct SettingsView: View {
                     Label(AIMotionCopy.name, systemImage: "bolt.fill")
                 }
                 .stashyGroupedSettingsRow()
-                stashyScrollingSectionFooter(StashyPlusFeatureCopy.aiMotion)
             }
         } else {
             Section {
@@ -1215,7 +1207,6 @@ struct HandySettingsView: View {
                 .pickerStyle(.segmented)
                 .disabled(!handyManager.isEnabled)
                 .stashyGroupedSettingsRow()
-                stashyScrollingSectionFooter(tr("hint_handy_uses_hamp_protocol_oh"))
             }
 
             if handyManager.deviceType == "The Handy" {
@@ -1294,8 +1285,6 @@ struct HandySettingsView: View {
                 }
                 .disabled(!handyManager.isEnabled)
                 .stashyGroupedBlockRow(index: 3, count: 4)
-
-                stashyScrollingSectionFooter(tr("hint_stashy_now_automatically_uploads_local"))
             }
         }
         .stashySettingsList()
@@ -1363,7 +1352,6 @@ struct StashSyncSettingsView: View {
                     Label(AIMotionCopy.requiresPlus, systemImage: "lock.fill")
                         .foregroundColor(.secondary)
                         .stashyGroupedSettingsRow()
-                    stashyScrollingSectionFooter(tr("hint_unlock_stashy_plus_to_use"))
                 }
             }
 
@@ -1375,7 +1363,6 @@ struct StashSyncSettingsView: View {
                 .tint(appearanceManager.tintColor)
                 .disabled(!stashyPlus.isUnlocked)
                 .stashyGroupedSettingsRow()
-                stashyScrollingSectionFooter(AIMotionCopy.disclaimer)
             }
 
             Section {

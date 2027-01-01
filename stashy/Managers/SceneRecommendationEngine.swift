@@ -92,14 +92,6 @@ enum RecommendationDiscovery: String, CaseIterable, Identifiable {
         case .favorites: return tr("favorites")
         }
     }
-
-    var detail: String {
-        switch self {
-        case .fresh: return tr("hint_only_scenes_you_have_never")
-        case .balanced: return tr("hint_unplayed_scenes_and_scenes_you")
-        case .favorites: return tr("hint_scenes_with_o_counts_or")
-        }
-    }
 }
 
 /// One performer, studio or tag the user turned up, down or off for For You

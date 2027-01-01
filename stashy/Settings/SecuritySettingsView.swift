@@ -55,7 +55,6 @@ struct SecuritySettingsView: View {
                     Toggle(tr("auto_lock_on_background"), isOn: $securityManager.autoLockOnBackground)
                         .tint(appearanceManager.tintColor)
                         .stashyGroupedSettingsRow()
-                    stashyScrollingSectionFooter(tr("hint_app_will_automatically_lock_whenever"))
                 }
             }
         }

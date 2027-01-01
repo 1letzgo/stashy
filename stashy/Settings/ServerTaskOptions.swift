@@ -47,67 +47,67 @@ enum ServerTaskKind: String, CaseIterable, Identifiable {
         switch self {
         case .scan:
             all = [
-                .init(id: "scenes", titleKey: "scenes", footerKey: "hint_scan_generates_for_found_files", options: [
-                    .init(key: "scanGenerateCovers", titleKey: "covers", hintKey: "hint_option_covers", icon: "photo.fill"),
-                    .init(key: "scanGeneratePreviews", titleKey: "video_previews", hintKey: "hint_option_video_previews", icon: "play.rectangle.fill"),
-                    .init(key: "scanGenerateImagePreviews", titleKey: "animated_image_previews", hintKey: "hint_option_animated_image_previews",
+                .init(id: "scenes", titleKey: "scenes", options: [
+                    .init(key: "scanGenerateCovers", titleKey: "covers", icon: "photo.fill"),
+                    .init(key: "scanGeneratePreviews", titleKey: "video_previews", icon: "play.rectangle.fill"),
+                    .init(key: "scanGenerateImagePreviews", titleKey: "animated_image_previews",
                           icon: "photo.on.rectangle.angled", requires: "scanGeneratePreviews"),
-                    .init(key: "scanGenerateSprites", titleKey: "scrubber_sprites", hintKey: "hint_option_scrubber_sprites", icon: "square.grid.3x3.fill"),
-                    .init(key: "scanGeneratePhashes", titleKey: "video_perceptual_hashes", hintKey: "hint_option_video_phashes", icon: "number.square.fill"),
+                    .init(key: "scanGenerateSprites", titleKey: "scrubber_sprites", icon: "square.grid.3x3.fill"),
+                    .init(key: "scanGeneratePhashes", titleKey: "video_perceptual_hashes", icon: "number.square.fill"),
                 ]),
-                .init(id: "images", titleKey: "images", footerKey: nil, options: [
-                    .init(key: "scanGenerateThumbnails", titleKey: "image_thumbnails", hintKey: "hint_option_image_thumbnails", icon: "photo.on.rectangle"),
-                    .init(key: "scanGenerateClipPreviews", titleKey: "image_clip_previews", hintKey: "hint_option_image_clip_previews", icon: "play.rectangle.on.rectangle.fill"),
-                    .init(key: "scanGenerateImagePhashes", titleKey: "image_perceptual_hashes", hintKey: "hint_option_image_phashes",
+                .init(id: "images", titleKey: "images", options: [
+                    .init(key: "scanGenerateThumbnails", titleKey: "image_thumbnails", icon: "photo.on.rectangle"),
+                    .init(key: "scanGenerateClipPreviews", titleKey: "image_clip_previews", icon: "play.rectangle.on.rectangle.fill"),
+                    .init(key: "scanGenerateImagePhashes", titleKey: "image_perceptual_hashes",
                           icon: "number.circle.fill", needsStash031: true),
                 ]),
-                .init(id: "options", titleKey: "options", footerKey: nil, options: [
-                    .init(key: "rescan", titleKey: "rescan", hintKey: "hint_option_rescan", icon: "arrow.clockwise", isModifier: true),
+                .init(id: "options", titleKey: "options", options: [
+                    .init(key: "rescan", titleKey: "rescan", icon: "arrow.clockwise", isModifier: true),
                 ]),
             ]
         case .generate:
             all = [
-                .init(id: "scenes", titleKey: "scenes", footerKey: nil, options: [
-                    .init(key: "covers", titleKey: "covers", hintKey: "hint_option_covers", icon: "photo.fill"),
-                    .init(key: "previews", titleKey: "video_previews", hintKey: "hint_option_video_previews", icon: "play.rectangle.fill"),
+                .init(id: "scenes", titleKey: "scenes", options: [
+                    .init(key: "covers", titleKey: "covers", icon: "photo.fill"),
+                    .init(key: "previews", titleKey: "video_previews", icon: "play.rectangle.fill"),
                     // Stash renders these only inside the video preview task: alone they are a job
                     // that does nothing. Turning them on turns the previews on.
-                    .init(key: "imagePreviews", titleKey: "animated_image_previews", hintKey: "hint_option_animated_image_previews",
+                    .init(key: "imagePreviews", titleKey: "animated_image_previews",
                           icon: "photo.on.rectangle.angled", requires: "previews"),
-                    .init(key: "sprites", titleKey: "scrubber_sprites", hintKey: "hint_option_scrubber_sprites", icon: "square.grid.3x3.fill"),
-                    .init(key: "phashes", titleKey: "video_perceptual_hashes", hintKey: "hint_option_video_phashes", icon: "number.square.fill"),
-                    .init(key: "transcodes", titleKey: "transcodes", hintKey: "hint_option_transcodes", icon: "film.stack"),
-                    .init(key: "interactiveHeatmapsSpeeds", titleKey: "interactive_heatmaps_and_speeds", hintKey: "hint_option_heatmaps", icon: "waveform.path.ecg"),
+                    .init(key: "sprites", titleKey: "scrubber_sprites", icon: "square.grid.3x3.fill"),
+                    .init(key: "phashes", titleKey: "video_perceptual_hashes", icon: "number.square.fill"),
+                    .init(key: "transcodes", titleKey: "transcodes", icon: "film.stack"),
+                    .init(key: "interactiveHeatmapsSpeeds", titleKey: "interactive_heatmaps_and_speeds", icon: "waveform.path.ecg"),
                 ]),
-                .init(id: "markers", titleKey: "markers", footerKey: nil, options: [
-                    .init(key: "markers", titleKey: "marker_previews", hintKey: "hint_option_marker_previews", icon: "mappin.and.ellipse"),
-                    .init(key: "markerImagePreviews", titleKey: "marker_animated_image_previews", hintKey: "hint_option_marker_animated_image_previews", icon: "mappin.and.ellipse.circle.fill"),
-                    .init(key: "markerScreenshots", titleKey: "marker_screenshots", hintKey: "hint_option_marker_screenshots", icon: "camera.fill"),
+                .init(id: "markers", titleKey: "markers", options: [
+                    .init(key: "markers", titleKey: "marker_previews", icon: "mappin.and.ellipse"),
+                    .init(key: "markerImagePreviews", titleKey: "marker_animated_image_previews", icon: "mappin.and.ellipse.circle.fill"),
+                    .init(key: "markerScreenshots", titleKey: "marker_screenshots", icon: "camera.fill"),
                 ]),
-                .init(id: "images", titleKey: "images", footerKey: nil, options: [
-                    .init(key: "imageThumbnails", titleKey: "image_thumbnails", hintKey: "hint_option_image_thumbnails", icon: "photo.on.rectangle"),
-                    .init(key: "clipPreviews", titleKey: "image_clip_previews", hintKey: "hint_option_image_clip_previews", icon: "play.rectangle.on.rectangle.fill"),
+                .init(id: "images", titleKey: "images", options: [
+                    .init(key: "imageThumbnails", titleKey: "image_thumbnails", icon: "photo.on.rectangle"),
+                    .init(key: "clipPreviews", titleKey: "image_clip_previews", icon: "play.rectangle.on.rectangle.fill"),
                     // Image phashes arrived with Stash 0.31; older servers reject the whole job.
-                    .init(key: "imagePhashes", titleKey: "image_perceptual_hashes", hintKey: "hint_option_image_phashes",
+                    .init(key: "imagePhashes", titleKey: "image_perceptual_hashes",
                           icon: "number.circle.fill", needsStash031: true),
                 ]),
-                .init(id: "options", titleKey: "options", footerKey: nil, options: [
-                    .init(key: "overwrite", titleKey: "overwrite_existing_files", hintKey: "hint_option_overwrite", icon: "arrow.triangle.2.circlepath", isModifier: true),
+                .init(id: "options", titleKey: "options", options: [
+                    .init(key: "overwrite", titleKey: "overwrite_existing_files", icon: "arrow.triangle.2.circlepath", isModifier: true),
                 ]),
             ]
         case .autoTag:
             all = [
-                .init(id: "autoTag", titleKey: "auto_tag", footerKey: "hint_auto_tag_matches_paths", options: [
-                    .init(key: "performers", titleKey: "performers", hintKey: "hint_auto_tag_performers", icon: "person.2.fill"),
-                    .init(key: "studios", titleKey: "studios", hintKey: "hint_auto_tag_studios", icon: "building.2.fill"),
-                    .init(key: "tags", titleKey: "tags", hintKey: "hint_auto_tag_tags", icon: "tag.fill"),
+                .init(id: "autoTag", titleKey: "auto_tag", options: [
+                    .init(key: "performers", titleKey: "performers", icon: "person.2.fill"),
+                    .init(key: "studios", titleKey: "studios", icon: "building.2.fill"),
+                    .init(key: "tags", titleKey: "tags", icon: "tag.fill"),
                 ]),
             ]
         }
         // Options the server is too old for are left out, so they can never be sent.
         return all.compactMap { group in
             let options = group.options.filter(\.isAvailable)
-            return options.isEmpty ? nil : ServerTaskOptionGroup(id: group.id, titleKey: group.titleKey, footerKey: group.footerKey, options: options)
+            return options.isEmpty ? nil : ServerTaskOptionGroup(id: group.id, titleKey: group.titleKey, options: options)
         }
     }
 
@@ -177,7 +177,6 @@ enum ServerTaskKind: String, CaseIterable, Identifiable {
 struct ServerTaskOptionGroup: Identifiable {
     let id: String
     let titleKey: String
-    let footerKey: String?
     let options: [ServerTaskOption]
 }
 
@@ -185,7 +184,6 @@ struct ServerTaskOption: Identifiable {
     /// The field of the task's GraphQL input.
     let key: String
     let titleKey: String
-    let hintKey: String
     let icon: String
     /// Another option this one only renders inside of.
     var requires: String? = nil
@@ -640,7 +638,6 @@ struct IdentifyServerSetup {
     let sources: [Source]
     /// The server's saved setup as a selection, or the fallback.
     let defaults: IdentifySelection
-    let usesServerSetup: Bool
     /// Tags for skipped scenes, from the server's setup; passed through.
     let skipMultipleMatchTag: String?
     let skipSingleNamePerformerTag: String?
@@ -792,7 +789,6 @@ struct IdentifyServerSetup {
         return IdentifyServerSetup(
             sources: all,
             defaults: defaults,
-            usesServerSetup: usesServerSetup,
             skipMultipleMatchTag: (savedOptions?["skipMultipleMatchTag"] as? String).flatMap { $0.isEmpty ? nil : $0 },
             skipSingleNamePerformerTag: (savedOptions?["skipSingleNamePerformerTag"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         )

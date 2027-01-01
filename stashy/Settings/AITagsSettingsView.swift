@@ -28,7 +28,6 @@ struct AITagsSettingsView: View {
                     Label(tr("recommendations_require_stashy_plus"), systemImage: "lock.fill")
                         .foregroundColor(.secondary)
                         .stashyGroupedSettingsRow()
-                    stashyScrollingSectionFooter(tr("hint_unlock_stashy_plus_to_use"))
                 }
             }
 
@@ -98,9 +97,9 @@ struct AITagsSettingsView: View {
             .disabled(!isUnlocked)
             .stashyGroupedBlockRow(index: 1, count: 2)
 
-            stashyScrollingSectionFooter(forYou.hasStatistics
-                ? tr("hint_scenes_picked_from_your_plays")
-                : tr("hint_needs_tag_suggestions_or_similar"))
+            if !forYou.hasStatistics {
+                stashyScrollingSectionFooter(tr("hint_needs_tag_suggestions_or_similar"))
+            }
         }
     }
 
@@ -126,9 +125,9 @@ struct AITagsSettingsView: View {
             .disabled(!isUnlocked)
             .stashyGroupedBlockRow(index: 1, count: 2)
 
-            stashyScrollingSectionFooter(forgotten.hasStatistics
-                ? tr("hint_top_scenes_you_have_not")
-                : tr("hint_needs_tag_suggestions_or_similar"))
+            if !forgotten.hasStatistics {
+                stashyScrollingSectionFooter(tr("hint_needs_tag_suggestions_or_similar"))
+            }
         }
     }
 
@@ -173,8 +172,6 @@ struct AITagsSettingsView: View {
                 .disabled(!manager.needsStatistics)
                 .stashyGroupedBlockRow(index: 1, count: 2)
             }
-
-            stashyScrollingSectionFooter(tr("refreshed_every_12_hours"))
         }
     }
 
@@ -308,10 +305,6 @@ struct IgnoredTagsView: View {
                             .foregroundColor(.secondary)
                         Text(tr("empty_no_ignored_tags"))
                             .font(.headline)
-                        Text(tr("hint_ignored_tags"))
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 24)
@@ -342,7 +335,6 @@ struct IgnoredTagsView: View {
                                 }
                             }
                     }
-                    stashyScrollingSectionFooter(tr("hint_ignored_tags"))
                 }
 
                 Section {

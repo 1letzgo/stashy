@@ -80,8 +80,6 @@ struct RecommendationSettingsView: View {
             }
             .disabled(engine.isRefreshing)
             .stashyGroupedBlockRow(index: 1, count: 2)
-
-            stashyScrollingSectionFooter(tr("hint_picked_on_this_device_from"))
         }
     }
 
@@ -110,8 +108,6 @@ struct RecommendationSettingsView: View {
                 }
             }
             .stashyGroupedBlockRow(index: 1, count: 2)
-
-            stashyScrollingSectionFooter(tr("hint_scenes_played_in_this_period"))
         }
     }
 
@@ -128,8 +124,6 @@ struct RecommendationSettingsView: View {
             .labelsHidden()
             .padding(.vertical, 4)
             .stashyGroupedSettingsRow()
-
-            stashyScrollingSectionFooter(engine.discovery.detail)
         }
     }
 
@@ -143,8 +137,6 @@ struct RecommendationSettingsView: View {
             weightRow(tr("tags"), icon: "tag.fill", value: $engine.tagWeight, index: 3)
             weightRow(tr("o_counts"), icon: appearanceManager.oCounterIcon, value: $engine.oCountWeight, index: 4)
             weightRow(tr("ratings"), icon: "star.fill", value: $engine.ratingWeight, index: 5)
-
-            stashyScrollingSectionFooter(tr("hint_how_much_each_part_steers"))
         }
     }
 
@@ -161,8 +153,6 @@ struct RecommendationSettingsView: View {
                 }
             }
             .stashyGroupedSettingsRow()
-
-            stashyScrollingSectionFooter(tr("hint_also_from_menu_below_card"))
         }
     }
 
@@ -271,10 +261,6 @@ struct RecommendationAdjustmentsView: View {
                             }
                     }
                 }
-            }
-
-            Section {
-                stashyScrollingSectionFooter(tr("hint_hidden_never_shows_it_above_1"))
             }
 
             if !engine.adjustments.isEmpty {

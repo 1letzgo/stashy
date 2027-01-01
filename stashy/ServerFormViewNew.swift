@@ -65,17 +65,6 @@ struct ServerFormViewNew: View {
         return !name.isEmpty && !serverAddress.isEmpty
     }
 
-    private var authFooterText: String {
-        switch authMethod {
-        case .none:
-            return tr("empty_authentication_will_be_used")
-        case .login:
-            return tr("hint_login_with_your_stash_credentials")
-        case .apiKey:
-            return tr("hint_enter_your_stash_api_key")
-        }
-    }
-    
     var currentBaseURL: String {
         let parsed = ServerConfig.parseAddress(serverAddress)
         let effectivePort = parsed.port ?? serverProtocol.defaultPort
@@ -187,7 +176,6 @@ struct ServerFormViewNew: View {
                     .disabled(isTestingLocal)
                     .stashyGroupedBlockRow(index: 1, count: 2)
                 }
-                stashyScrollingSectionFooter(tr("hint_optional_used_instead_of_address"))
             }
 
             Section {
@@ -249,8 +237,6 @@ struct ServerFormViewNew: View {
                     .padding(.vertical, 4)
                     .stashyGroupedBlockRow(index: 1, count: authCount)
                 }
-
-                stashyScrollingSectionFooter(authFooterText)
             }
 
             Section {
@@ -595,8 +581,6 @@ struct ServerCustomHeadersEditor: View {
         }
         .buttonStyle(.borderless)
         .stashyGroupedBlockRow(index: headers.count, count: rowCount)
-
-        stashyScrollingSectionFooter(tr("hint_sent_with_every_request_to_this_server"))
     }
 
     private func binding(for id: UUID, _ keyPath: WritableKeyPath<ServerHTTPHeader, String>) -> Binding<String> {

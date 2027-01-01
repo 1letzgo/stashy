@@ -33,7 +33,6 @@ struct AppearanceSettingsView: View {
             }
             .pickerStyle(.segmented)
             .stashyGroupedSettingsRow()
-            stashyScrollingSectionFooter(tr("hint_choose_appearance_of_app"))
         }
     }
 
@@ -55,7 +54,6 @@ struct AppearanceSettingsView: View {
 
             glassDemo
                 .stashyGroupedBlockRow(index: 1, count: 2)
-            stashyScrollingSectionFooter(tr("hint_how_much_of_content_shows"))
         }
     }
 
@@ -143,7 +141,6 @@ struct AppearanceSettingsView: View {
             }
             .padding(.vertical, 8)
             .stashyGroupedBlockRow(index: 1, count: 2)
-            stashyScrollingSectionFooter(tr("hint_this_color_will_be_applied"))
         }
     }
 
@@ -157,7 +154,6 @@ struct AppearanceSettingsView: View {
             }
             .padding(.vertical, 8)
             .stashyGroupedSettingsRow()
-            stashyScrollingSectionFooter(tr("hint_choose_which_icon_to_display"))
         }
     }
 

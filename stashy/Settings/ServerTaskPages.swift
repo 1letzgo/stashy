@@ -36,16 +36,6 @@ enum ServerTaskEntry: String, CaseIterable, Identifiable {
         }
     }
 
-    var hint: String {
-        switch self {
-        case .scan: return tr("hint_task_scan")
-        case .generate: return tr("hint_task_generate")
-        case .autoTag: return tr("hint_task_auto_tag")
-        case .identify: return tr("hint_task_identify_sources")
-        case .maintenance: return tr("hint_task_maintenance")
-        }
-    }
-
     var icon: String {
         switch self {
         case .scan: return "arrow.triangle.2.circlepath"
@@ -110,21 +100,15 @@ extension ServerTaskEntry {
     }
 }
 
-/// One row of the overview: icon, task name, one line on what it does.
+/// One row of the overview: icon and task name.
 struct ServerTaskEntryRow: View {
     let entry: ServerTaskEntry
     @ObservedObject private var appearance = AppearanceManager.shared
 
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title)
-                    .foregroundColor(.primary)
-                Text(entry.hint)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(entry.title)
+                .foregroundColor(.primary)
         } icon: {
             Image(systemName: entry.icon)
                 .foregroundColor(appearance.tintColor)
@@ -245,9 +229,6 @@ struct ServerTaskOptionsView: View {
                         optionRow(option)
                             .stashyGroupedBlockRow(index: index, count: group.options.count)
                     }
-                    if let footerKey = group.footerKey {
-                        stashyScrollingSectionFooter(tr(footerKey))
-                    }
                 }
             }
 
@@ -262,7 +243,6 @@ struct ServerTaskOptionsView: View {
                     .buttonStyle(.borderless)
                     .disabled(!hasSavedSelection)
                     .stashyGroupedSettingsRow()
-                    stashyScrollingSectionFooter(tr("hint_task_options_remembered"))
                 }
             }
         }
@@ -356,7 +336,6 @@ struct ServerTaskOptionsView: View {
                 }
                 .buttonStyle(.borderless)
                 .stashyGroupedBlockRow(index: count - 1, count: count)
-                stashyScrollingSectionFooter(tr("hint_task_folders"))
             }
         }
     }
@@ -389,14 +368,8 @@ struct ServerTaskOptionsView: View {
             set: { setOption(option, isOn: $0) }
         )) {
             Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tr(option.titleKey))
-                        .foregroundColor(.primary)
-                    Text(tr(option.hintKey))
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(tr(option.titleKey))
+                    .foregroundColor(.primary)
             } icon: {
                 Image(systemName: option.icon)
                     .foregroundColor(appearance.tintColor)
@@ -539,9 +512,9 @@ struct ServerFolderPickerSheet: View {
                                 .stashyGroupedBlockRow(index: index, count: folders.count)
                         }
                     }
-                    stashyScrollingSectionFooter(
-                        selection.isEmpty ? tr("hint_task_folders") : tr("hint_scope_folders_selected_arg", selection.joined(separator: "\n"))
-                    )
+                    if !selection.isEmpty {
+                        stashyScrollingSectionFooter(tr("hint_scope_folders_selected_arg", selection.joined(separator: "\n")))
+                    }
                 }
             }
             .stashySettingsList()
@@ -676,7 +649,7 @@ struct ServerIdentifyTaskView: View {
                 if let selection {
                     sourceSection(setup, selection)
                     fieldSection(selection)
-                    optionSection(setup, selection)
+                    optionSection(selection)
                     if StashServerCapabilities.supports031 {
                         genderSection(selection)
                     }
@@ -738,7 +711,6 @@ struct ServerIdentifyTaskView: View {
                     .stashyGroupedBlockRow(index: index, count: selection.sources.count)
                 }
             }
-            stashyScrollingSectionFooter(tr("hint_identify_sources_order"))
         }
     }
 
@@ -786,12 +758,11 @@ struct ServerIdentifyTaskView: View {
                 .padding(.vertical, 2)
                 .stashyGroupedBlockRow(index: index, count: fields.count)
             }
-            stashyScrollingSectionFooter(tr("hint_identify_fields_default"))
         }
     }
 
     @ViewBuilder
-    private func optionSection(_ setup: IdentifyServerSetup, _ selection: IdentifySelection) -> some View {
+    private func optionSection(_ selection: IdentifySelection) -> some View {
         let rows: [(key: String, path: WritableKeyPath<IdentifySelection, Bool>)] = {
             var rows: [(key: String, path: WritableKeyPath<IdentifySelection, Bool>)] = [
                 ("set_cover_image", \.setCoverImage),
@@ -815,9 +786,6 @@ struct ServerIdentifyTaskView: View {
                 .tint(appearance.tintColor)
                 .stashyGroupedBlockRow(index: index, count: rows.count)
             }
-            if setup.skipMultipleMatchTag != nil || setup.skipSingleNamePerformerTag != nil {
-                stashyScrollingSectionFooter(tr("hint_identify_skip_tags_from_server"))
-            }
         }
     }
 
@@ -839,7 +807,6 @@ struct ServerIdentifyTaskView: View {
                 .disabled(isOn && ticked.count == 1)
                 .stashyGroupedBlockRow(index: index, count: genders.count)
             }
-            stashyScrollingSectionFooter(tr("hint_identify_genders"))
         }
     }
 
@@ -857,9 +824,6 @@ struct ServerIdentifyTaskView: View {
             .buttonStyle(.borderless)
             .disabled(!hasSavedSelection)
             .stashyGroupedSettingsRow()
-            stashyScrollingSectionFooter(setup.usesServerSetup
-                ? tr("hint_identify_prefilled_from_server")
-                : tr("hint_identify_prefilled_fallback"))
         }
     }
 

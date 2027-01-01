@@ -42,7 +42,6 @@ struct ForgottenFavoritesSettingsView: View {
                         .multilineTextAlignment(.trailing)
                 }
                 .stashyGroupedSettingsRow()
-                stashyScrollingSectionFooter(tr("hint_favorites_you_have_not_played"))
             }
 
             Section {

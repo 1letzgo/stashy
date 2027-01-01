@@ -57,10 +57,6 @@ struct ToolsSettingsView: View {
                 }
                 .tint(appearanceManager.tintColor)
                 .stashyGroupedSettingsRow()
-
-                // Order and per-tool visibility used to live here. The Tools landing groups the
-                // tools into fixed categories, so their order is part of that layout now.
-                stashyScrollingSectionFooter(tr("hint_tools_are_grouped_on_tools"))
             }
 
         }

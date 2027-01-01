@@ -37,8 +37,6 @@ enum SceneDetailCard: String, CaseIterable, Identifiable {
 
     var subtitle: String? {
         switch self {
-        case .heatmap: return tr("interactive_scenes_with_funscript")
-        case .aiMotion: return tr("while_ai_motion_is_syncing")
         case .similarScenes: return "stashy+"
         default: return nil
         }
@@ -166,8 +164,6 @@ struct SceneDetailLayoutSettingsView: View {
                 .onMove { indices, newOffset in
                     layout.move(from: indices, to: newOffset)
                 }
-                stashyScrollingSectionFooter(tr("hint_drag_to_reorder_cards_below_video"))
-                    .moveDisabled(true)
             }
 
             Section {
