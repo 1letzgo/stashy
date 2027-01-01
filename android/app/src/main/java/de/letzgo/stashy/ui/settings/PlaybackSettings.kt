@@ -38,17 +38,12 @@ import de.letzgo.stashy.data.SubtitleFontSize
 import de.letzgo.stashy.data.SubtitleTextColorChoice
 import de.letzgo.stashy.data.TabConfigLogic
 import de.letzgo.stashy.data.TabManager
-import de.letzgo.stashy.ui.Nav
 import de.letzgo.stashy.ui.SF
 import de.letzgo.stashy.ui.SFS
-import de.letzgo.stashy.ui.Screen
 import java.util.Locale
 
-/** iOS: `PlaybackSettingsSection` — the way to the player page, Activity and Downloads on the main settings page. */
+/** iOS: `PlaybackSettingsSection` — Activity and Downloads on the main settings page. */
 fun LazyListScope.playbackSections() {
-    settingsSection(header = tr(R.string.playback), key = "playback") {
-        SettingsNavRow(tr(R.string.player), SF.playRectangle) { Nav.push(PlayerSettingsScreen()) }
-    }
     // Stash web "Track activity": play count, history, resume point, watch time.
     settingsSection(header = tr(R.string.activity), key = "activity") {
         SettingsToggleRow(tr(R.string.playback_activity), TabManager.tracksPlaybackActivity, Icons.Outlined.History) { TabManager.tracksPlaybackActivity = it }
@@ -60,17 +55,11 @@ fun LazyListScope.playbackSections() {
     }
 }
 
-/** iOS: `PlayerSettingsView` — Settings › Player: the scene player, Feeds playback and subtitles on one page. */
-class PlayerSettingsScreen : Screen {
-    override val key = "settings-player"
-
-    @Composable override fun Content() = SettingsDetailScaffold(tr(R.string.player)) { top ->
-        SettingsList(top) { playerPageSections() }
-    }
-}
-
-/** Only persists the values (same keys as iOS); the player and Feeds read them from [TabManager]. */
-private fun LazyListScope.playerPageSections() {
+/**
+ * iOS: `PlayerSettingsSections` — Settings › Player: the scene player, Feeds playback and subtitles.
+ * Only persists the values (same keys as iOS); the player and Feeds read them from [TabManager].
+ */
+fun LazyListScope.playerSections() {
     // The scene player (scene detail, fullscreen, PiP).
     settingsSection(header = tr(R.string.player), key = "player") {
         SettingsToggleRow(tr(R.string.picture_in_picture), TabManager.isPiPEnabled, SFS.pip) { TabManager.isPiPEnabled = it }

@@ -41,18 +41,24 @@ import de.letzgo.stashy.ui.tools.stashyPlusSettingsItems
 
 /** iOS: `SettingsView.SettingsSection` (titles = chip labels). */
 enum class SettingsSection(@androidx.annotation.StringRes private val titleRes: Int, val icon: ImageVector) {
-    Main(R.string.settings, SFS.gearshapeFill), Design(R.string.design, SFS.paintbrushFill), Actions(R.string.server, SFS.serverRack), StashyPlus(0, SF.sparkles);
+    Main(R.string.settings, SFS.gearshapeFill), Player(R.string.player, SFS.playRectangleFill), Design(R.string.design, SFS.paintbrushFill), Actions(R.string.server, SFS.serverRack), StashyPlus(0, SF.sparkles);
 
     /** Read on use: a constant must not freeze its text at class load. */
     val title: String get() = if (this == StashyPlus) "stashy+" else tr(titleRes)
 }
 
-/** iOS: `SettingsView` — floating section chips (Settings · Design · Server · stashy+). */
+/** iOS: `SettingsView` — floating section chips (Settings · Player · Design · Server · stashy+). */
 @Composable
 fun SettingsScreen() {
     val p = Theme.palette
     var selectedName by rememberSaveable { androidx.compose.runtime.mutableStateOf(SettingsSection.Main.name) }
-    val sections = if (StashyPlus.isUnlocked) SettingsSection.entries else SettingsSection.entries.filter { it != SettingsSection.StashyPlus }
+    val sections = SettingsSection.entries.filter {
+        when (it) {
+            SettingsSection.Player -> ServerConfigManager.activeConfig != null
+            SettingsSection.StashyPlus -> StashyPlus.isUnlocked
+            else -> true
+        }
+    }
     val active = SettingsSection.valueOf(selectedName).takeIf { it in sections } ?: SettingsSection.Main
     LaunchedEffect(Unit) { de.letzgo.stashy.data.TabManager.ensureLoaded() }
 
@@ -60,6 +66,7 @@ fun SettingsScreen() {
         val top = catalogTopPadding()
         when (active) {
             SettingsSection.Main -> SettingsList(top) { mainSettings() }
+            SettingsSection.Player -> SettingsList(top) { playerSections() }
             SettingsSection.Design -> SettingsList(top) { designSettings() }
             SettingsSection.Actions -> ServerTasksContent(top)
             SettingsSection.StashyPlus -> SettingsList(top) { stashyPlusSettings() }
