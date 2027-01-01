@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">Nie można zaktualizować znacznika</string>
   <string name="hint_marker_times_may_be_off">Serwer konwertuje ten film. Początek i koniec mogą być nieco przesunięte.</string>
     <string name="swipe_to_seek">Przesuń, aby przewinąć</string>
+  <string name="error_account_not_allowed">Twoje konto na tym serwerze nie ma do tego uprawnień.</string>
+  <string name="error_login_two_step">To konto używa logowania dwuetapowego, którego stashy nie obsługuje. Poproś administratora serwera o swój osobisty klucz API i wpisz go tutaj.</string>
+  <string name="error_login_account_has_no_key">Na tym serwerze klucz API mogą odczytać tylko administratorzy. Poproś administratora serwera o swój osobisty klucz API i wpisz go tutaj.</string>
 </resources>

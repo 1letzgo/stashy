@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">No se pudo actualizar el marcador</string>
   <string name="hint_marker_times_may_be_off">El servidor convierte este vídeo. El inicio y el fin pueden desviarse ligeramente.</string>
     <string name="swipe_to_seek">Desliza para avanzar o retroceder</string>
+  <string name="error_account_not_allowed">Tu cuenta en este servidor no tiene permiso para hacer esto.</string>
+  <string name="error_login_two_step">Esta cuenta usa el inicio de sesión en dos pasos, que stashy no admite. Pide al administrador del servidor tu clave de API personal e introdúcela aquí.</string>
+  <string name="error_login_account_has_no_key">En este servidor, solo los administradores pueden ver la clave de API. Pide al administrador del servidor tu clave de API personal e introdúcela aquí.</string>
 </resources>

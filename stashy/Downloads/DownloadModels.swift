@@ -30,6 +30,8 @@ struct DownloadedScene: Codable, Identifiable {
     /// Where offline playback stopped, in seconds. Optional so metadata written before this
     /// existed still decodes. Cleared once the file was watched to the end.
     var resumeTime: Double?
+    /// The scene is this part of the downloaded file (`Scene.part`); the download is the whole file.
+    var part: ScenePart?
 
     var id_uuid: String { id }
 }

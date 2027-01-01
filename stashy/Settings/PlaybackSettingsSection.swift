@@ -193,13 +193,19 @@ struct PlayerSettingsSections: View {
         }
     }
 
-    /// Rows of the Feeds card: the Verticals rule only with stashy+, the background switch only on the Mac.
+    /// Rows of the Feeds card: the Verticals rule only with stashy+, the marker button only for
+    /// accounts that may edit, the background switch only on the Mac.
     private var feedsRowCount: Int {
         #if os(macOS)
-        verticalsAvailable ? 10 : 9
+        feedsDoubleTapRow + 2
         #else
-        verticalsAvailable ? 9 : 8
+        feedsDoubleTapRow + 1
         #endif
+    }
+
+    private var feedsMarkerButtonRow: Int { verticalsAvailable ? 7 : 6 }
+    private var feedsDoubleTapRow: Int {
+        feedsMarkerButtonRow + (ServerAccess.current.canEdit ? 1 : 0)
     }
 
     /// Feeds playback (Scenes / Markers rows).
@@ -273,18 +279,20 @@ struct PlayerSettingsSections: View {
             }
 
             // Feeds › Scenes: a marker at the current position, beside the rating.
-            Toggle(isOn: $tabManager.feedsAddMarkerButton) {
-                Label(tr("action_add_marker_button"), systemImage: "plus.square.fill.on.square.fill")
+            if ServerAccess.current.canEdit {
+                Toggle(isOn: $tabManager.feedsAddMarkerButton) {
+                    Label(tr("action_add_marker_button"), systemImage: "plus.square.fill.on.square.fill")
+                }
+                .tint(appearanceManager.tintColor)
+                .stashyGroupedBlockRow(index: feedsMarkerButtonRow, count: feedsRowCount)
             }
-            .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: verticalsAvailable ? 7 : 6, count: feedsRowCount)
 
             // Feeds › Scenes: double tap left / right goes to the previous / next marker.
             Toggle(isOn: $tabManager.feedsDoubleTapMarkers) {
                 Label(tr("double_tap_jumps_to_markers"), systemImage: "bookmark")
             }
             .tint(appearanceManager.tintColor)
-            .stashyGroupedBlockRow(index: verticalsAvailable ? 8 : 7, count: feedsRowCount)
+            .stashyGroupedBlockRow(index: feedsDoubleTapRow, count: feedsRowCount)
 
             #if os(macOS)
             // Another app or window in front (second display) leaves Feeds playing.

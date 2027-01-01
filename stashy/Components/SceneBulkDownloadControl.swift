@@ -60,8 +60,10 @@ extension View {
 
 /// Chrome slot for the scenes tab of a detail screen.
 enum SceneBulkDownloadChrome {
-    static func slot(action: @escaping () -> Void) -> CatalogChromeSlot {
-        CatalogChromeSlot(
+    /// None when the account may not download.
+    static func slot(action: @escaping () -> Void) -> CatalogChromeSlot? {
+        guard ServerAccess.current.canDownload else { return nil }
+        return CatalogChromeSlot(
             systemImage: "arrow.down.doc",
             accessibilityLabel: tr("action_download_scenes"),
             accessibilityHint: tr("hint_downloads_newest_scenes_or_all")

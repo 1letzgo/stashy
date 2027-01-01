@@ -13,6 +13,9 @@ enum TVDiscoverTool: String, Hashable, CaseIterable, Identifiable {
     case match
     case rateMe
 
+    /// Match writes ratings to performers, so it is only there for accounts that may edit.
+    static var available: [TVDiscoverTool] { ServerAccess.current.canEdit ? allCases : [.rateMe] }
+
     var id: String { rawValue }
 
     /// Same names and icons as `ToolsItem` on iOS.
@@ -52,7 +55,7 @@ struct TVDiscoverView: View {
                     .fontWeight(.bold)
 
                 HStack(alignment: .top, spacing: 48) {
-                    ForEach(TVDiscoverTool.allCases) { tool in
+                    ForEach(TVDiscoverTool.available) { tool in
                         tile(tool)
                     }
                 }

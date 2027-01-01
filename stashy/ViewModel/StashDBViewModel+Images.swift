@@ -206,7 +206,8 @@ extension StashDBViewModel {
                 )
 
                 // 3) Delete the underlying files (best-effort; DB entity is already gone)
-                guard let self, !fileIds.isEmpty else {
+                // and only an admin may remove files.
+                guard let self, !fileIds.isEmpty, ServerAccess.current.canAdminister else {
                     AppLog.debug("✅ IMAGE DELETE: Success for image \(imageId) (no files to delete)")
                     completion(true)
                     return

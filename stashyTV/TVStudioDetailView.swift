@@ -99,7 +99,9 @@ struct TVStudioDetailView: View {
     /// Favorite and rating, like the iOS detail page. Present from the first frame (they
     /// no-op until the studio is loaded): the first one is the header's focus anchor, and
     /// swapping the anchor out mid-load let tvOS move focus into the scene grid.
+    /// None for an account that may not edit.
     private var headerActions: [TVDetailHeaderAction] {
+        guard ServerAccess.current.canEdit else { return [] }
         let isFavorite = studio?.favorite == true
         return [
             TVDetailHeaderAction(

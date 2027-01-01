@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">İşaretçi güncellenemedi</string>
   <string name="hint_marker_times_may_be_off">Sunucu bu videoyu dönüştürüyor. Başlangıç ve bitiş biraz kayabilir.</string>
     <string name="swipe_to_seek">Sarmak için kaydır</string>
+  <string name="error_account_not_allowed">Bu sunucudaki hesabının buna izni yok.</string>
+  <string name="error_login_two_step">Bu hesap, stashy\'nin desteklemediği iki adımlı girişi kullanıyor. Sunucu yöneticisinden kişisel API anahtarını iste ve buraya gir.</string>
+  <string name="error_login_account_has_no_key">Bu sunucuda API anahtarını yalnızca yöneticiler görebilir. Sunucu yöneticisinden kişisel API anahtarını iste ve buraya gir.</string>
 </resources>

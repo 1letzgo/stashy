@@ -1947,8 +1947,10 @@ struct FullScreenImageView: View {
                     // play, pause and mute from the time bar; a still or an animation keeps a
                     // play button here only while continuous play can pause the auto-advance.
                     VStack(alignment: .trailing, spacing: 8) {
-                        fullScreenRateChrome(image: image)
-                            .fullScreenChromeHidden(!showUI && !keepsRatingVisible)
+                        if ServerAccess.current.canEdit {
+                            fullScreenRateChrome(image: image)
+                                .fullScreenChromeHidden(!showUI && !keepsRatingVisible)
+                        }
 
                         if !isVideo && continuousPlay {
                             ChromePillIconButton(
@@ -2179,7 +2181,8 @@ struct FullScreenImageView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("action_share"))
 
-                if let image = currentImage {
+                if let image = currentImage,
+                   ServerAccess.current.canDownload || downloadManager.isGalleryDownloaded(id: "image-" + image.id) {
                     let entryId = "image-" + image.id
                     let isDownloaded = downloadManager.isGalleryDownloaded(id: entryId)
                     let isDownloading = downloadManager.activeDownloads[entryId] != nil
@@ -2196,7 +2199,7 @@ struct FullScreenImageView: View {
                     .accessibilityLabel(isDownloaded ? tr("downloaded") : (isDownloading ? tr("downloading") : tr("action_download")))
                 }
 
-                if !performers.isEmpty {
+                if !performers.isEmpty, ServerAccess.current.canEdit {
                     Button {
                         performerImageTargetPerformers = performers
                         showingSetPerformerImagePicker = true
@@ -2211,7 +2214,7 @@ struct FullScreenImageView: View {
                 }
 
                 // Like the performer picture: this image becomes the cover of its gallery.
-                if let galleries = currentImage?.galleries, !galleries.isEmpty {
+                if let galleries = currentImage?.galleries, !galleries.isEmpty, ServerAccess.current.canEdit {
                     Button {
                         galleryCoverTargets = galleries
                         showingSetGalleryCoverPicker = true

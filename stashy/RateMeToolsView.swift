@@ -140,6 +140,9 @@ final class RateMeViewModel: ObservableObject {
         case scenes
         case images
 
+        /// Every account may rate scenes, only editors may rate images.
+        static var available: [Mode] { ServerAccess.current.canEdit ? allCases : [.scenes] }
+
         var id: String { rawValue }
 
         var label: String {
@@ -253,7 +256,7 @@ final class RateMeViewModel: ObservableObject {
 
     init() {
         if let raw = UserDefaults.standard.string(forKey: Self.modeDefaultsKey),
-           let restored = Mode(rawValue: raw) {
+           let restored = Mode(rawValue: raw), Mode.available.contains(restored) {
             mode = restored
         }
         if let raw = UserDefaults.standard.string(forKey: Self.imageMediaKindDefaultsKey),
@@ -848,7 +851,8 @@ struct RateMeToolsView: View {
     @State private var didRunInitialRateMeLoad = false
     @State private var showDeleteConfirmation = false
     /// Settings › Design › Editing › Show Delete Button.
-    @DeleteActionsShown private var showsDeleteActions
+    @DeleteActionsShown(deletesFiles: true) private var showsDeleteActions
+    @ObservedObject private var accessStore = ServerAccessStore.shared
     @State private var themePicker: ThemePickerKind?
     @Environment(\.toolsBreadcrumb) private var toolsBreadcrumb
 
@@ -902,7 +906,7 @@ struct RateMeToolsView: View {
         .toolsBreadcrumbChrome(toolsBreadcrumb, crumb: {
             ToolsCrumbPickerMenu(
                 title: tr("rateme_section"),
-                options: RateMeViewModel.Mode.allCases.map {
+                options: RateMeViewModel.Mode.available.map {
                     ToolsRowMenuOption(value: $0, title: $0.label, systemImage: $0.emptyIcon)
                 },
                 selection: Binding(
@@ -913,6 +917,9 @@ struct RateMeToolsView: View {
             )
         }) {
             themeMenu
+        }
+        .onChange(of: accessStore.access) { _, _ in
+            if !RateMeViewModel.Mode.available.contains(model.mode) { model.mode = .scenes }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let item = model.item {

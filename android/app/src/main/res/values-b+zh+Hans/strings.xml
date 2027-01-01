@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">无法更新标记</string>
   <string name="hint_marker_times_may_be_off">服务器正在转换此视频，开始和结束时间可能略有偏差。</string>
     <string name="swipe_to_seek">滑动调整进度</string>
+  <string name="error_account_not_allowed">你在此服务器上的账户无权执行此操作。</string>
+  <string name="error_login_two_step">此账户使用两步登录，stashy 不支持。请向服务器管理员索取你的个人 API 密钥，并在此输入。</string>
+  <string name="error_login_account_has_no_key">在此服务器上，只有管理员可以读取 API 密钥。请向服务器管理员索取你的个人 API 密钥，并在此输入。</string>
 </resources>

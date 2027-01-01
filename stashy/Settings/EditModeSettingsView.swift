@@ -8,7 +8,7 @@ struct EditModeSettingsView: View {
     var body: some View {
         List {
             Section {
-                Toggle(tr("action_enable_editing"), isOn: $appearanceManager.isEditModeEnabled)
+                Toggle(tr("action_enable_editing"), isOn: $appearanceManager.isEditingSwitchedOn)
                     .tint(appearanceManager.tintColor)
                     .stashyGroupedSettingsRow()
                 stashyScrollingSectionFooter(tr("hint_show_edit_buttons_on_scene"))

@@ -19,6 +19,11 @@ import SwiftUI
 enum ServerTaskEntry: String, CaseIterable, Identifiable {
     case scan, generate, autoTag, identify, maintenance
 
+    /// Cleaning, backup and database optimisation are for admins.
+    static var available: [ServerTaskEntry] {
+        ServerAccess.current.canAdminister ? allCases : allCases.filter { $0 != .maintenance }
+    }
+
     var id: String { rawValue }
 
     var title: String {

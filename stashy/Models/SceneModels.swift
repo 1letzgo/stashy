@@ -118,6 +118,8 @@ struct Scene: Codable, Identifiable, Equatable {
     let stashIds: [StashID]?
     let captions: [VideoCaption]?
     let customFields: [String: StashJSONValue]?
+    /// Set when the scene is one part of a longer file (Stasharr).
+    let part: ScenePart?
     /// Earliest marker time from `findScenesFeed`'s `feed_marker_seconds` alias (Feeds ›
     /// Scenes start position). Deliberately not `scene_markers`: those would be partial
     /// markers that detail views take for the real list. Decode-only — never encoded, and
@@ -175,11 +177,11 @@ struct Scene: Codable, Identifiable, Equatable {
         if let path = paths?.stream, let url = URL(string: path) {
             return signedURL(url)
         }
-        return aetherVideoURL
+        return originalFileURL
     }
     
     enum CodingKeys: String, CodingKey {
-        case id, title, code, details, director, date, duration, studio, performers, files, tags, galleries, groups, organized, rating100, paths, interactive, captions
+        case id, title, code, details, director, date, duration, studio, performers, files, tags, galleries, groups, organized, rating100, paths, interactive, captions, part
         case resumeTime = "resume_time"
         case playCount = "play_count"
         case playDuration = "play_duration"
@@ -193,7 +195,7 @@ struct Scene: Codable, Identifiable, Equatable {
     }
 
     // Explicit initializer for copy-constructors
-    init(id: String, title: String?, details: String?, director: String? = nil, date: String?, duration: Double?, studio: SceneStudio?, performers: [ScenePerformer], files: [SceneFile]?, tags: [Tag]?, galleries: [Gallery]?, groups: [SceneGroupEntry]? = nil, organized: Bool?, resumeTime: Double?, playCount: Int?, oCounter: Int?, rating100: Int?, createdAt: String?, updatedAt: String?, paths: ScenePaths?, sceneMarkers: [SceneMarker]?, interactive: Bool?, stashIds: [StashID]? = nil, captions: [VideoCaption]? = nil, customFields: [String: StashJSONValue]? = nil, playDuration: Double? = nil, lastPlayedAt: String? = nil, code: String? = nil) {
+    init(id: String, title: String?, details: String?, director: String? = nil, date: String?, duration: Double?, studio: SceneStudio?, performers: [ScenePerformer], files: [SceneFile]?, tags: [Tag]?, galleries: [Gallery]?, groups: [SceneGroupEntry]? = nil, organized: Bool?, resumeTime: Double?, playCount: Int?, oCounter: Int?, rating100: Int?, createdAt: String?, updatedAt: String?, paths: ScenePaths?, sceneMarkers: [SceneMarker]?, interactive: Bool?, stashIds: [StashID]? = nil, captions: [VideoCaption]? = nil, customFields: [String: StashJSONValue]? = nil, playDuration: Double? = nil, lastPlayedAt: String? = nil, code: String? = nil, part: ScenePart? = nil) {
         self.id = id
         self.title = title
         self.code = code
@@ -222,6 +224,7 @@ struct Scene: Codable, Identifiable, Equatable {
         self.stashIds = stashIds
         self.captions = captions
         self.customFields = customFields
+        self.part = part
     }
 
     // Decodable init
@@ -255,6 +258,7 @@ struct Scene: Codable, Identifiable, Equatable {
         stashIds = try container.decodeIfPresent([StashID].self, forKey: .stashIds)
         captions = try container.decodeIfPresent([VideoCaption].self, forKey: .captions)
         customFields = try container.decodeIfPresent([String: StashJSONValue].self, forKey: .customFields)
+        part = (try? container.decodeIfPresent(ScenePart.self, forKey: .part))?.validated
 
         // `feed_marker_seconds: scene_markers { seconds }` — tolerant, it is only a start hint.
         if let extra = try? decoder.container(keyedBy: FeedCodingKeys.self),
@@ -433,7 +437,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: newResumeTime, playCount: playCount, oCounter: oCounter,
             rating100: rating100, createdAt: createdAt, updatedAt: updatedAt,
             paths: paths, sceneMarkers: sceneMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: customFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 
@@ -446,7 +450,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: resumeTime, playCount: playCount, oCounter: oCounter,
             rating100: rating100, createdAt: createdAt, updatedAt: updatedAt,
             paths: paths, sceneMarkers: newMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: customFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 
@@ -459,7 +463,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: resumeTime, playCount: playCount, oCounter: oCounter,
             rating100: rating100, createdAt: createdAt, updatedAt: updatedAt,
             paths: paths, sceneMarkers: sceneMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: customFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 
@@ -472,7 +476,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: resumeTime, playCount: playCount, oCounter: oCounter,
             rating100: rating100, createdAt: createdAt, updatedAt: updatedAt,
             paths: paths, sceneMarkers: sceneMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: customFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 
@@ -485,7 +489,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: resumeTime, playCount: playCount, oCounter: oCounter,
             rating100: newRating, createdAt: createdAt, updatedAt: updatedAt,
             paths: paths, sceneMarkers: sceneMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: customFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 
@@ -498,7 +502,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: resumeTime, playCount: newPlayCount, oCounter: oCounter,
             rating100: rating100, createdAt: createdAt, updatedAt: updatedAt,
             paths: paths, sceneMarkers: sceneMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: customFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 
@@ -511,7 +515,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: resumeTime, playCount: playCount, oCounter: newOCounter,
             rating100: rating100, createdAt: createdAt, updatedAt: updatedAt,
             paths: paths, sceneMarkers: sceneMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: customFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 
@@ -566,7 +570,8 @@ struct Scene: Codable, Identifiable, Equatable {
             customFields: customFields,
             playDuration: playDuration,
             lastPlayedAt: lastPlayedAt,
-            code: other.code ?? code
+            code: other.code ?? code,
+            part: other.part ?? part
         )
     }
 
@@ -625,7 +630,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: resumeTime, playCount: playCount, oCounter: oCounter,
             rating100: rating100, createdAt: createdAt, updatedAt: newUpdatedAt,
             paths: paths, sceneMarkers: sceneMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: customFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 
@@ -638,7 +643,7 @@ struct Scene: Codable, Identifiable, Equatable {
             resumeTime: resumeTime, playCount: playCount, oCounter: oCounter,
             rating100: rating100, createdAt: createdAt, updatedAt: updatedAt,
             paths: paths, sceneMarkers: sceneMarkers, interactive: interactive, stashIds: stashIds, captions: captions, customFields: newFields,
-            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code
+            playDuration: playDuration, lastPlayedAt: lastPlayedAt, code: code, part: part
         )
     }
 

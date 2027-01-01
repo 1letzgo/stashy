@@ -2371,4 +2371,7 @@
     <string name="error_update_marker">Failed to update marker</string>
     <string name="hint_marker_times_may_be_off">The server converts this video. Start and end may be slightly off.</string>
     <string name="swipe_to_seek">Swipe to seek</string>
+    <string name="error_account_not_allowed">Your account on this server isn\'t allowed to do this.</string>
+    <string name="error_login_two_step">This account uses two-step login, which stashy doesn\'t support. Ask the server\'s admin for your personal API key and enter it here.</string>
+    <string name="error_login_account_has_no_key">Only admins can read the API key on this server. Ask the server\'s admin for your personal API key and enter it here.</string>
 </resources>

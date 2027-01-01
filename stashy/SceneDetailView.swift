@@ -57,7 +57,7 @@ struct SceneDetailView: View {
     @State private var aetherEngine: AetherSceneEngine?
     @State private var showDeleteWithFilesConfirmation = false
     /// Settings › Design › Editing › Show Delete Button.
-    @DeleteActionsShown private var showsDeleteActions
+    @DeleteActionsShown(deletesFiles: true) private var showsDeleteActions
     @State private var isDeleting = false
     @State private var isIdentifying = false
     @State private var isStartingRescan = false
@@ -135,7 +135,7 @@ struct SceneDetailView: View {
 
     private var sceneActionSlots: [CatalogChromeSlot] {
         var actions: [CatalogChromeSlot] = []
-        if !activeScene.hasStashID {
+        if !activeScene.hasStashID, ServerAccess.current.canEdit {
             actions.append(CatalogChromeSlot(
                 systemImage: isIdentifying ? "hourglass" : "person.crop.square.filled.and.at.rectangle",
                 isActive: isIdentifying,
@@ -168,12 +168,13 @@ struct SceneDetailView: View {
             actions.append(CatalogChromeSlot(systemImage: "checkmark.circle.fill", accessibilityLabel: tr("downloaded"), tint: .green) {})
         } else if let active = downloadManager.activeDownloads[activeScene.id], !active.failed {
             actions.append(CatalogChromeSlot(systemImage: "arrow.down.circle.dotted", isActive: true, accessibilityLabel: tr("downloading")) {})
-        } else {
+        } else if ServerAccess.current.canDownload {
             actions.append(CatalogChromeSlot(systemImage: "arrow.down.doc", accessibilityLabel: tr("action_download_scene")) {
                 HapticManager.light()
                 downloadManager.downloadScene(activeScene)
             })
         }
+        guard ServerAccess.current.canEdit || showsDeleteActions else { return actions }
         // Rarely used, so in one menu: a fifth circle would not fit beside Back on a small iPhone.
         actions.append(CatalogChromeSlot(
             systemImage: isStartingRescan ? "hourglass" : "ellipsis",
@@ -186,14 +187,16 @@ struct SceneDetailView: View {
 
     @ViewBuilder
     private var moreMenu: some View {
-        Button(action: startRescan) {
-            Label(tr("rescan"), systemImage: "arrow.clockwise")
-        }
-        .disabled(isStartingRescan)
-        Button {
-            showingGenerateSheet = true
-        } label: {
-            Label(tr("action_generate"), systemImage: "wand.and.stars")
+        if ServerAccess.current.canEdit {
+            Button(action: startRescan) {
+                Label(tr("rescan"), systemImage: "arrow.clockwise")
+            }
+            .disabled(isStartingRescan)
+            Button {
+                showingGenerateSheet = true
+            } label: {
+                Label(tr("action_generate"), systemImage: "wand.and.stars")
+            }
         }
         if showsDeleteActions {
             Divider()
@@ -330,10 +333,10 @@ struct SceneDetailView: View {
                     isFullscreen: $isFullscreen,
                     isPreviewing: $isPreviewing,
                     isMuted: $isMuted,
-                    onAddMarker: {
+                    onAddMarker: ServerAccess.current.canEdit ? {
                         capturedMarkerTime = aetherEngine?.currentTime ?? 0
                         showingAddMarkerSheet = true
-                    },
+                    } : nil,
                     onEditMarker: { markerToEdit = $0 },
                     onDeleteMarker: { markerToDelete = $0 },
                     subtitleController: subtitleController,
@@ -657,10 +660,10 @@ struct SceneDetailView: View {
                     onToggleFullscreen: { isFullscreen = false },
                     isFullscreen: true,
                     markers: activeScene.timeBarMarkers,
-                    onAddMarker: {
+                    onAddMarker: ServerAccess.current.canEdit ? {
                         capturedMarkerTime = aetherEngine?.currentTime ?? 0
                         showingFullscreenAddMarkerSheet = true
-                    },
+                    } : nil,
                     extraMenuItems: { extrasController.menuItems() },
                     subtitleMenuExtras: { extrasController.aiSubtitleMenuItems() },
                     onHostSubtitleOff: { extrasController.turnOffAISubtitles() },

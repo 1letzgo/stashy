@@ -339,7 +339,8 @@ class DownloadManager: NSObject, ObservableObject {
                 duration: scene.sceneDuration,
                 videoURL: urlByRemovingApiKeyQuery(videoURL),
                 thumbnailURL: scene.thumbnailURL.map(urlByRemovingApiKeyQuery),
-                fileExtension: scene.downloadFileExtension
+                fileExtension: scene.downloadFileExtension,
+                part: scene.part
             ))
             activeDownloads[scene.id] = ActiveDownload(
                 id: scene.id, title: scene.title ?? tr("unknown_scene"), progress: 0, totalSize: 0, downloadedSize: 0
@@ -454,7 +455,8 @@ class DownloadManager: NSObject, ObservableObject {
                 downloadDate: Date(),
                 localVideoPath: "\(job.id)/\(job.videoFileName)",
                 localThumbnailPath: "\(job.id)/thumbnail.jpg",
-                duration: job.duration
+                duration: job.duration,
+                part: job.part
             ))
             saveMetadata()
         }
@@ -617,6 +619,10 @@ class DownloadManager: NSObject, ObservableObject {
 
     #if !os(tvOS)
     func requireDownloadEntitlement() -> Bool {
+        guard ServerAccess.current.canDownload else {
+            notifyDownload(tr("error_account_not_allowed"), icon: "lock.fill", isError: true)
+            return false
+        }
         guard StashyPlusManager.isUnlockedNow else {
             ToastManager.shared.show(
                 tr("hint_downloads_are_part_of_stashy"),
@@ -628,7 +634,7 @@ class DownloadManager: NSObject, ObservableObject {
         return true
     }
     #else
-    func requireDownloadEntitlement() -> Bool { true }
+    func requireDownloadEntitlement() -> Bool { ServerAccess.current.canDownload }
     #endif
 
     /// Local file of a finished download. The metadata path wins; the store's `video.*` lookup

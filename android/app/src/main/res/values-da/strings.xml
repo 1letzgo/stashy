@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">Kunne ikke opdatere markør</string>
   <string name="hint_marker_times_may_be_off">Serveren konverterer denne video. Start og slut kan afvige en smule.</string>
     <string name="swipe_to_seek">Swipe for at spole</string>
+  <string name="error_account_not_allowed">Din konto på denne server må ikke gøre dette.</string>
+  <string name="error_login_two_step">Denne konto bruger totrinslogin, som stashy ikke understøtter. Bed serverens administrator om din personlige API-nøgle, og indtast den her.</string>
+  <string name="error_login_account_has_no_key">På denne server kan kun administratorer læse API-nøglen. Bed serverens administrator om din personlige API-nøgle, og indtast den her.</string>
 </resources>

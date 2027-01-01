@@ -44,6 +44,8 @@ struct ReelsViewBody: View {
     @State var showDeleteConfirmation = false
     /// Settings › Design › Editing (formerly a Feeds switch of its own).
     @DeleteActionsShown var showsDeleteActions
+    /// For scenes: their Delete removes the file too.
+    @DeleteActionsShown(deletesFiles: true) var showsSceneDeleteActions
     /// Item behind the optional overlay delete button (scene / preview with files, or clip image).
     @State var reelsItemToDelete: ReelItemData?
     @State var reelsMode: ReelsMode = Self.sessionRestoredReelsMode()

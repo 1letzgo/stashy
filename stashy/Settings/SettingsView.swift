@@ -256,20 +256,24 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var designSettings: some View {
+        // The editing switches mean nothing for an account that may not edit.
+        let showsEditing = ServerAccess.current.canEdit
         Section {
             stashyScrollingSectionHeader(tr("appearance"))
             NavigationLink(destination: AppearanceSettingsView()) {
                 Label(tr("appearance"), systemImage: "paintbrush")
             }
-            .stashyGroupedBlockRow(index: 0, count: 3)
-            NavigationLink(destination: EditModeSettingsView()) {
-                Label(tr("editing"), systemImage: "pencil.circle")
+            .stashyGroupedBlockRow(index: 0, count: showsEditing ? 3 : 2)
+            if showsEditing {
+                NavigationLink(destination: EditModeSettingsView()) {
+                    Label(tr("editing"), systemImage: "pencil.circle")
+                }
+                .stashyGroupedBlockRow(index: 1, count: 3)
             }
-            .stashyGroupedBlockRow(index: 1, count: 3)
             NavigationLink(destination: SceneDetailLayoutSettingsView()) {
                 Label(tr("scene_view"), systemImage: "rectangle.stack")
             }
-            .stashyGroupedBlockRow(index: 2, count: 3)
+            .stashyGroupedBlockRow(index: showsEditing ? 2 : 1, count: showsEditing ? 3 : 2)
         }
 
         Section {

@@ -789,7 +789,7 @@ final class AITagSuggestionManager: ObservableObject {
     @Published private(set) var itemCount: Int = 0
 
     /// Available and allowed to run right now.
-    var isActive: Bool { isEnabled && StashyPlusManager.isUnlockedNow }
+    var isActive: Bool { isEnabled && StashyPlusManager.isUnlockedNow && ServerAccess.current.canEdit }
 
     /// Someone consumes the statistics: tag suggestions or Similar Scenes. Building is allowed
     /// (and happens automatically) as long as either switch is on.

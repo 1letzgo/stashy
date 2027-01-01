@@ -38,7 +38,7 @@ struct DownloadsView: View {
 
             VStack(spacing: 0) {
             searchChrome
-            if !jobStore.jobs.isEmpty {
+            if !jobStore.jobs.isEmpty, ServerAccess.current.canDownload {
                 syncJobRow
             }
 
@@ -321,13 +321,15 @@ struct DownloadsView: View {
     private var searchChrome: some View {
         HStack(spacing: DesignTokens.Spacing.sm) {
             ToolsSearchField(prompt: tr("search_downloads"), text: $searchText)
-            Button {
-                showingJobSheet = true
-            } label: {
-                ToolsAddButtonLabel()
+            if ServerAccess.current.canDownload {
+                Button {
+                    showingJobSheet = true
+                } label: {
+                    ToolsAddButtonLabel()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr("new_sync_job"))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(tr("new_sync_job"))
         }
         .padding(.horizontal, DesignTokens.Tools.contentPadding)
         .padding(.top, DesignTokens.Tools.menuTopPadding)
@@ -1012,7 +1014,8 @@ struct DownloadDetailView: View {
         // The mini player and any other page player stop here: the download plays offline on
         // its own engine, and both soundtracks ran on top of each other.
         NotificationCenter.default.post(name: .stashyPauseBackgroundPlayers, object: nil)
-        let videoURL = downloadManager.getLocalVideoURL(for: downloaded)
+        let fileURL = downloadManager.getLocalVideoURL(for: downloaded)
+        let videoURL = downloaded.part?.validated?.attached(to: fileURL) ?? fileURL
         let storedResume = downloadManager.downloads.first(where: { $0.id == downloaded.id })?.resumeTime
         let startAt: Double? = resume ? storedResume : nil
 
@@ -1187,7 +1190,7 @@ extension DownloadsView {
     /// Sync and delete for a downloaded gallery / tag — behind a swipe to the left on the row.
     private func swipeActions(for entry: DownloadedGallery) -> [StashySwipeAction] {
         var actions: [StashySwipeAction] = []
-        if !entry.isSingleImage {
+        if !entry.isSingleImage, ServerAccess.current.canDownload {
             actions.append(StashySwipeAction(title: tr("action_sync"), systemImage: "arrow.triangle.2.circlepath", tint: .gray) {
                 if entry.resolvedKind == .tag {
                     downloadManager.syncTagImages(entryId: entry.id, limit: nil)
@@ -1395,7 +1398,7 @@ struct DownloadedGalleryDetailView: View {
                 downloadManager.cancelGalleryDownload(id: entryId)
             })
         } else {
-            if entry?.isSingleImage == false {
+            if entry?.isSingleImage == false, ServerAccess.current.canDownload {
                 actions.append(CatalogChromeSlot(systemImage: "arrow.triangle.2.circlepath", accessibilityLabel: tr("action_sync_newest")) {
                     HapticManager.light()
                     sync(limit: nil)

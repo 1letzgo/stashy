@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">Kunne ikke oppdatere markøren</string>
   <string name="hint_marker_times_may_be_off">Serveren konverterer denne videoen. Start og slutt kan avvike litt.</string>
     <string name="swipe_to_seek">Sveip for å spole</string>
+  <string name="error_account_not_allowed">Kontoen din på denne serveren har ikke lov til dette.</string>
+  <string name="error_login_two_step">Denne kontoen bruker totrinnsinnlogging, som stashy ikke støtter. Be serverens administrator om din personlige API-nøkkel og skriv den inn her.</string>
+  <string name="error_login_account_has_no_key">På denne serveren kan bare administratorer lese API-nøkkelen. Be serverens administrator om din personlige API-nøkkel og skriv den inn her.</string>
 </resources>

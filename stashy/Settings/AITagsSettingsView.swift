@@ -50,12 +50,16 @@ struct AITagsSettingsView: View {
         Section {
             stashyScrollingSectionHeader(tr("features"), isBeta: true)
 
-            Toggle(isOn: enabledBinding) {
-                Label(tr("tag_suggestions"), systemImage: "tag")
+            // Suggestions show up while editing; an account without that right has no use for them.
+            let suggestsTags = ServerAccess.current.canEdit
+            if suggestsTags {
+                Toggle(isOn: enabledBinding) {
+                    Label(tr("tag_suggestions"), systemImage: "tag")
+                }
+                .tint(appearanceManager.tintColor)
+                .disabled(!isUnlocked)
+                .stashyGroupedBlockRow(index: 0, count: 2)
             }
-            .tint(appearanceManager.tintColor)
-            .disabled(!isUnlocked)
-            .stashyGroupedBlockRow(index: 0, count: 2)
 
             Toggle(isOn: Binding(
                 get: { isUnlocked && similar.isEnabled },
@@ -68,7 +72,7 @@ struct AITagsSettingsView: View {
             }
             .tint(appearanceManager.tintColor)
             .disabled(!isUnlocked)
-            .stashyGroupedBlockRow(index: 1, count: 2)
+            .stashyGroupedBlockRow(index: suggestsTags ? 1 : 0, count: suggestsTags ? 2 : 1)
         }
     }
 

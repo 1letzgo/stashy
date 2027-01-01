@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">Marker konnte nicht aktualisiert werden</string>
   <string name="hint_marker_times_may_be_off">Der Server wandelt dieses Video um. Start und Ende können leicht abweichen.</string>
     <string name="swipe_to_seek">Wischen zum Spulen</string>
+  <string name="error_account_not_allowed">Dein Konto auf diesem Server darf das nicht.</string>
+  <string name="error_login_two_step">Dieses Konto nutzt die Anmeldung in zwei Schritten, die stashy nicht unterstützt. Bitte den Admin des Servers um deinen persönlichen API-Schlüssel und gib ihn hier ein.</string>
+  <string name="error_login_account_has_no_key">Auf diesem Server können nur Admins den API-Schlüssel abrufen. Bitte den Admin des Servers um deinen persönlichen API-Schlüssel und gib ihn hier ein.</string>
 </resources>

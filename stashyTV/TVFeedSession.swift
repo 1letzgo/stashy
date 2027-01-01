@@ -163,6 +163,11 @@ enum TVFeedItem: Identifiable {
     enum RatingTarget: Hashable {
         case scene(String)
         case image(String)
+
+        var isImage: Bool {
+            if case .image = self { return true }
+            return false
+        }
     }
 
     var ratingTarget: RatingTarget? {

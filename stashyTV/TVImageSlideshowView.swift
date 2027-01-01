@@ -275,11 +275,13 @@ struct TVImageSlideshowView: View {
     @ViewBuilder
     private var actionButtons: some View {
         let current = TVEntityRating.stars(currentImage?.rating100)
-        Button(tr("action_add_o")) { addO() }
-        ForEach((0...5).reversed(), id: \.self) { stars in
-            let label = stars == 0 ? tr("empty_rating") : String(repeating: "★", count: stars)
-            Button(stars == current ? "✓ \(label)" : label) {
-                setRating(stars == 0 ? nil : stars * 20)
+        if ServerAccess.current.canEdit {
+            Button(tr("action_add_o")) { addO() }
+            ForEach((0...5).reversed(), id: \.self) { stars in
+                let label = stars == 0 ? tr("empty_rating") : String(repeating: "★", count: stars)
+                Button(stars == current ? "✓ \(label)" : label) {
+                    setRating(stars == 0 ? nil : stars * 20)
+                }
             }
         }
         Button(tr("every_arg", TVSlideshowSettings.label(for: interval))) { cycleInterval() }

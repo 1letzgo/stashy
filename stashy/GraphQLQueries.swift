@@ -44,7 +44,7 @@ class GraphQLQueries {
     static func loadQuery(named fileName: String) -> String {
         // Check cache first (thread-safe)
         if let cached = getCachedQuery(fileName) {
-            return cached
+            return sceneQueryNames.contains(fileName) ? withScenePart(cached) : cached
         }
         
         #if DEBUG
@@ -118,7 +118,19 @@ class GraphQLQueries {
         
         // Cache the result (even if empty, to avoid repeated lookups)
         setCachedQuery(fileName, value: content)
-        return content
+        return sceneQueryNames.contains(fileName) ? withScenePart(content) : content
+    }
+
+    /// The files that select scenes to play. They are shared with Android and go to every server,
+    /// so `part` (Stasharr only) is added here instead of there.
+    private static let sceneQueryNames: Set<String> = [
+        "fragment_SceneFields", "fragment_SceneListFields", "findSceneMarkers", "findScenesCompact"
+    ]
+
+    /// Asks for `Scene.part` next to `interactive`, on servers that know it.
+    private static func withScenePart(_ query: String) -> String {
+        guard ServerAccess.current.hasSceneParts else { return query }
+        return query.replacing(#/\binteractive\b/#, with: "interactive part { start end }")
     }
     
     // MARK: - Query Composition (with caching)
@@ -126,7 +138,8 @@ class GraphQLQueries {
     /// A query with exactly the fragments it spreads (cached). They come from the text itself:
     /// a server rejects a missing fragment and an unused one alike.
     static func queryWithFragments(_ queryName: String) -> String {
-        if let cached = getComposedQuery(queryName) {
+        let cacheKey = ServerAccess.current.hasSceneParts ? queryName + "+part" : queryName
+        if let cached = getComposedQuery(cacheKey) {
             return cached
         }
         var parts = [loadQuery(named: queryName)]
@@ -139,7 +152,7 @@ class GraphQLQueries {
             next += 1
         }
         let composed = parts.joined(separator: "\n")
-        setComposedQuery(queryName, value: composed)
+        setComposedQuery(cacheKey, value: composed)
         return composed
     }
 
@@ -344,7 +357,9 @@ class GraphQLQueries {
     /// The statistics census of scenes. For You and Similar Scenes keep each row on the device and
     /// show, rank and play from it, so it has what a card and the player read; nothing the server
     /// has to count per performer.
-    static let statsScenesQuery = """
+    static var statsScenesQuery: String { withScenePart(statsScenesBaseQuery) }
+
+    private static let statsScenesBaseQuery = """
         query StatsScenes($filter: FindFilterType, $scene_filter: SceneFilterType) {
             findScenes(filter: $filter, scene_filter: $scene_filter) {
                 count

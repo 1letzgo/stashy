@@ -71,9 +71,9 @@ struct TVImageDetailView: View {
             }
         }
         .focusable()
-        // Select: rating and O Count.
+        // Select: rating and O Count, for accounts that may change images.
         .onTapGesture {
-            guard images.indices.contains(currentIndex), slideshow == nil else { return }
+            guard images.indices.contains(currentIndex), slideshow == nil, ServerAccess.current.canEdit else { return }
             showingActions = true
         }
         .confirmationDialog(tr("rating"), isPresented: $showingActions, titleVisibility: .visible) {

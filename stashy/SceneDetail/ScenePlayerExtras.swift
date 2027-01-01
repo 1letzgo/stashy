@@ -178,22 +178,26 @@ final class ScenePlayerExtrasController: ObservableObject {
             })
         }
 
-        items.append(.action(
-            id: "extras.sceneCover",
-            title: tr("action_use_frame_as_scene_cover"),
-            systemImage: "photo",
-            isDisabled: isBusyCapturing
-        ) { [weak self] in
-            self?.requestSceneCoverReplacement()
-        })
-        items.append(.action(
-            id: "extras.tagImage",
-            title: tr("action_use_frame_as_tag_image"),
-            systemImage: "tag",
-            isDisabled: isBusyCapturing
-        ) { [weak self] in
-            self?.captureTagImageFrameAndPresentSheet()
-        })
+        if ServerAccess.current.canEdit {
+            items.append(.action(
+                id: "extras.sceneCover",
+                title: tr("action_use_frame_as_scene_cover"),
+                systemImage: "photo",
+                isDisabled: isBusyCapturing
+            ) { [weak self] in
+                self?.requestSceneCoverReplacement()
+            })
+            items.append(.action(
+                id: "extras.tagImage",
+                title: tr("action_use_frame_as_tag_image"),
+                systemImage: "tag",
+                isDisabled: isBusyCapturing
+            ) { [weak self] in
+                self?.captureTagImageFrameAndPresentSheet()
+            })
+        }
+        // A viewer without any other scene tool gets no empty section.
+        if items.count == 1 { items.removeAll() }
 
         if let resolution = sourceResolutionLabel {
             items.append(.separator(id: "extras.section.info"))
@@ -462,6 +466,8 @@ final class ScenePlayerExtrasController: ObservableObject {
                 self?.setTeleprompterMode(mode, userInitiated: false)
             }
         }
+        // An account that may not edit keeps the language for this playback only.
+        guard ServerAccess.current.canEdit else { return }
         viewModel.updateSceneLanguage(sceneId: previous.id, languageCode: code) { [weak self] success in
             DispatchQueue.main.async {
                 if success {
@@ -605,7 +611,7 @@ final class ScenePlayerExtrasController: ObservableObject {
         }
         let url = activeScene.transcriptionStreamURL ?? engineURL
         var extras: [URL] = []
-        if let original = activeScene.aetherVideoURL, original != url {
+        if let original = activeScene.originalFileURL, original != url {
             extras.append(original)
         }
 
@@ -691,7 +697,8 @@ final class ScenePlayerExtrasController: ObservableObject {
                     mode: mode,
                     aether: engine,
                     sceneID: activeScene.id,
-                    sceneDuration: activeScene.sceneDuration,
+                    // Captions run in the file's time, also for a scene that is a part of it.
+                    sceneDuration: activeScene.part?.end ?? activeScene.sceneDuration,
                     sceneLanguage: sceneLanguage,
                     streamURL: url,
                     extraCandidateURLs: extras

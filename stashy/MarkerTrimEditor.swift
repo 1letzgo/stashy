@@ -953,12 +953,16 @@ struct EditMarkerSheet: View {
 }
 
 /// "Edit Marker" for a marker's context menu, above `MarkerDeleteMenuButton`.
+/// Nothing for an account that may not edit.
 struct MarkerEditMenuButton: View {
     let action: () -> Void
+    @ObservedObject private var accessStore = ServerAccessStore.shared
 
     var body: some View {
-        Button(action: action) {
-            Label(tr("action_edit_marker"), systemImage: "slider.horizontal.below.rectangle")
+        if accessStore.access.canEdit {
+            Button(action: action) {
+                Label(tr("action_edit_marker"), systemImage: "slider.horizontal.below.rectangle")
+            }
         }
     }
 }

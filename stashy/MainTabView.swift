@@ -329,6 +329,7 @@ struct ToolsView: View {
     @EnvironmentObject private var coordinator: NavigationCoordinator
     @ObservedObject private var tabManager = TabManager.shared
     @ObservedObject private var stashyPlus = StashyPlusManager.shared
+    @ObservedObject private var accessStore = ServerAccessStore.shared
     /// Shared across Tools sub-tabs so Overview / Charts stay warm when switching Downloads / Match.
     @StateObject private var statisticsViewModel = StashDBViewModel()
     @StateObject private var topListsViewModel = TopListsViewModel()
@@ -386,7 +387,15 @@ struct ToolsView: View {
     ]
     }
 
-    private var visibleToolGroups: [(title: String, tools: [ToolsTab])] { Self.toolGroups }
+    /// Tools that only write to the server; an account that may not edit does not see them.
+    private static let editingTools: Set<ToolsTab> = [.filters, .mergeTags, .mergeStudios, .hotOrNot]
+
+    private var visibleToolGroups: [(title: String, tools: [ToolsTab])] {
+        guard !accessStore.access.canEdit else { return Self.toolGroups }
+        return Self.toolGroups
+            .map { (title: $0.title, tools: $0.tools.filter { !Self.editingTools.contains($0) }) }
+            .filter { !$0.tools.isEmpty }
+    }
 
     private var sortedTabs: [ToolsTab] {
         visibleToolGroups.flatMap(\.tools)
@@ -432,6 +441,7 @@ struct ToolsView: View {
             normalizeToolsSubTab()
         }
         .onChange(of: stashyPlus.isUnlocked) { _, _ in normalizeToolsSubTab() }
+        .onChange(of: accessStore.access) { _, _ in normalizeToolsSubTab() }
         .stashySectionChrome {
             ToolsBreadcrumbRow(tools: sortedTabs, current: nil) { select($0) }
         }
@@ -867,6 +877,7 @@ struct ToolsServerView: View {
 
     @ObservedObject private var configManager = ServerConfigManager.shared
     @ObservedObject private var appearanceManager = AppearanceManager.shared
+    @ObservedObject private var accessStore = ServerAccessStore.shared
     @StateObject private var viewModel = StashDBViewModel()
     
     @State private var alertTitle = ""
@@ -947,35 +958,38 @@ struct ToolsServerView: View {
         Group {
             if activeServer != nil {
                 List {
-                    Section {
-                        stashyScrollingSectionHeader(tr("jobs"))
-                        jobsBlock
-                    }
+                    if accessStore.access.canEdit {
+                        Section {
+                            stashyScrollingSectionHeader(tr("jobs"))
+                            jobsBlock
+                        }
 
-                    // Scan, Generate, Auto Tag and Identify each have a page that starts one
-                    // job with the chosen options; Maintenance holds the cleanup tasks.
-                    Section {
-                        stashyScrollingSectionHeader(tr("tasks"))
-                        ForEach(Array(ServerTaskEntry.allCases.enumerated()), id: \.element.id) { index, entry in
-                            NavigationLink {
-                                ServerTaskDestination(entry: entry, viewModel: viewModel)
-                            } label: {
-                                ServerTaskEntryRow(entry: entry)
+                        // Scan, Generate, Auto Tag and Identify each have a page that starts one
+                        // job with the chosen options; Maintenance holds the cleanup tasks.
+                        Section {
+                            stashyScrollingSectionHeader(tr("tasks"))
+                            let entries = ServerTaskEntry.available
+                            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                                NavigationLink {
+                                    ServerTaskDestination(entry: entry, viewModel: viewModel)
+                                } label: {
+                                    ServerTaskEntryRow(entry: entry)
+                                }
+                                .stashyGroupedBlockRow(index: index, count: entries.count)
                             }
-                            .stashyGroupedBlockRow(index: index, count: ServerTaskEntry.allCases.count)
                         }
-                    }
 
-                    Section {
-                        stashyScrollingSectionHeader(tr("library_cleanup"))
-                        taskRow(label: tr("action_remove_unused_tags"), icon: "tag.slash", taskId: "tags_unused", index: 0, count: 3) {
-                            findUnused(.tags)
-                        }
-                        taskRow(label: tr("action_remove_unused_performers"), icon: "person.slash", taskId: "performers_unused", index: 1, count: 3) {
-                            findUnused(.performers)
-                        }
-                        taskRow(label: tr("action_remove_unused_studios"), icon: "building.2.crop.circle", taskId: "studios_unused", index: 2, count: 3) {
-                            findUnused(.studios)
+                        Section {
+                            stashyScrollingSectionHeader(tr("library_cleanup"))
+                            taskRow(label: tr("action_remove_unused_tags"), icon: "tag.slash", taskId: "tags_unused", index: 0, count: 3) {
+                                findUnused(.tags)
+                            }
+                            taskRow(label: tr("action_remove_unused_performers"), icon: "person.slash", taskId: "performers_unused", index: 1, count: 3) {
+                                findUnused(.performers)
+                            }
+                            taskRow(label: tr("action_remove_unused_studios"), icon: "building.2.crop.circle", taskId: "studios_unused", index: 2, count: 3) {
+                                findUnused(.studios)
+                            }
                         }
                     }
 
@@ -1030,7 +1044,7 @@ struct ToolsServerView: View {
         .task(id: activeServer?.id) {
             guard activeServer != nil else { return }
             while !Task.isCancelled {
-                await refreshJobs()
+                if accessStore.access.canEdit { await refreshJobs() }
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }

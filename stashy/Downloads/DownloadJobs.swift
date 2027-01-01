@@ -26,6 +26,7 @@ struct PendingSceneDownload: Codable, Identifiable {
     let videoURL: URL
     let thumbnailURL: URL?
     let fileExtension: String
+    var part: ScenePart?
     /// Gave up after the automatic retries; waits for the user.
     var failed: Bool = false
 

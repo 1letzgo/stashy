@@ -58,9 +58,53 @@ extension AetherSceneEngine {
 }
 #endif
 
+/// A Stasharr scene that is one part of a longer file: where it starts and ends in that file, in
+/// seconds. Everything else about the scene (length, markers, resume time, sprites) counts from
+/// the part's own start. Plain Stash has no parts.
+nonisolated struct ScenePart: Codable, Equatable, Sendable {
+    let start: Double
+    let end: Double
+
+    var length: Double { end - start }
+
+    /// nil for values that describe no stretch of a file.
+    var validated: ScenePart? {
+        guard start.isFinite, end.isFinite, start >= 0, end > start else { return nil }
+        return self
+    }
+
+    // The part travels with the source URL as a media fragment (`#t=start,end`), so every player
+    // that loads the URL gets it. `AetherSceneEngine` takes it off before the file is opened.
+
+    private static let prefix = "t="
+
+    func attached(to url: URL) -> URL {
+        guard var comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        comps.fragment = "\(Self.prefix)\(start),\(end)"
+        return comps.url ?? url
+    }
+
+    /// The URL without its part, and the part.
+    static func split(_ url: URL) -> (url: URL, part: ScenePart?) {
+        guard let fragment = url.fragment, fragment.hasPrefix(prefix),
+              var comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return (url, nil) }
+        let times = fragment.dropFirst(prefix.count).split(separator: ",").compactMap { Double($0) }
+        guard times.count == 2, let part = ScenePart(start: times[0], end: times[1]).validated else { return (url, nil) }
+        comps.fragment = nil
+        return (comps.url ?? url, part)
+    }
+}
+
 extension Scene {
-    /// Original-file URL for the playback engine, or nil when no source is known.
+    /// Original-file URL for the playback engine, or nil when no source is known. Carries the
+    /// scene's part of the file, if it is one.
     var aetherVideoURL: URL? {
+        guard let url = originalFileURL else { return nil }
+        return part?.validated?.attached(to: url) ?? url
+    }
+
+    /// The whole original file, without the scene's part.
+    var originalFileURL: URL? {
         // 0. A finished local download wins (offline first).
         if let localURL = LocalDownloadStore.videoURL(sceneID: id) {
             return localURL

@@ -29,24 +29,26 @@ struct MarkerScene: Codable, Identifiable, Equatable {
     let oCounter: Int?
     let interactive: Bool?
     let paths: ScenePaths?
+    /// See `Scene.part`; the marker's times count from the part's start.
+    var part: ScenePart? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, title, date, files, performers, rating100, interactive, paths
+        case id, title, date, files, performers, rating100, interactive, paths, part
         case playCount = "play_count"
         case oCounter = "o_counter"
     }
 
     func withRating(_ rating: Int?) -> MarkerScene {
-        MarkerScene(id: id, title: title, date: date, files: files, performers: performers, rating100: rating, playCount: playCount, oCounter: oCounter, interactive: interactive, paths: paths)
+        MarkerScene(id: id, title: title, date: date, files: files, performers: performers, rating100: rating, playCount: playCount, oCounter: oCounter, interactive: interactive, paths: paths, part: part)
     }
     func withOCounter(_ count: Int?) -> MarkerScene {
-        MarkerScene(id: id, title: title, date: date, files: files, performers: performers, rating100: rating100, playCount: playCount, oCounter: count, interactive: interactive, paths: paths)
+        MarkerScene(id: id, title: title, date: date, files: files, performers: performers, rating100: rating100, playCount: playCount, oCounter: count, interactive: interactive, paths: paths, part: part)
     }
     func withPlayCount(_ count: Int?) -> MarkerScene {
-        MarkerScene(id: id, title: title, date: date, files: files, performers: performers, rating100: rating100, playCount: count, oCounter: oCounter, interactive: interactive, paths: paths)
+        MarkerScene(id: id, title: title, date: date, files: files, performers: performers, rating100: rating100, playCount: count, oCounter: oCounter, interactive: interactive, paths: paths, part: part)
     }
     func withPerformers(_ newPerformers: [ScenePerformer]?) -> MarkerScene {
-        MarkerScene(id: id, title: title, date: date, files: files, performers: newPerformers, rating100: rating100, playCount: playCount, oCounter: oCounter, interactive: interactive, paths: paths)
+        MarkerScene(id: id, title: title, date: date, files: files, performers: newPerformers, rating100: rating100, playCount: playCount, oCounter: oCounter, interactive: interactive, paths: paths, part: part)
     }
 
     func toScene() -> Scene {
@@ -70,7 +72,8 @@ struct MarkerScene: Codable, Identifiable, Equatable {
             updatedAt: nil,
             paths: paths,
             sceneMarkers: nil,
-            interactive: interactive
+            interactive: interactive,
+            part: part
         )
     }
 

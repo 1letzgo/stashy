@@ -420,6 +420,41 @@ final class AetherSceneEngine: ObservableObject {
     /// Seconds the sequential transcode was started at (`?start=`); the engine's clock is
     /// zero-based there, so this is added back on the way out.
     private var sourceTimeOffset: Double = 0
+
+    // MARK: Part of a longer file (Stasharr)
+
+    /// The stretch of the file the loaded item plays. Outside this class all times (playhead,
+    /// length, buffer, seeks, stills) count from its start; only the calls into the engine use the
+    /// file's own time. nil plays the whole file.
+    private var part: ScenePart?
+    /// The part of the item a host load asked for; becomes `part` when that load starts.
+    private var requestedPart: ScenePart?
+    /// Playback stopped at the part's end while the file goes on: `didEnd` without the engine's
+    /// own, terminal `.ended`.
+    private var endedAtPartEnd = false
+    /// How close to the part's end counts as the end.
+    private static let partEndSlack = 0.08
+
+    private func fileTime(_ seconds: Double) -> Double { seconds + (part?.start ?? 0) }
+
+    /// The file's time as this class publishes it.
+    private func itemTime(_ fileTime: Double) -> Double {
+        guard let part else { return fileTime }
+        return min(max(0, fileTime - part.start), part.length)
+    }
+
+    /// The file goes on after a part's end, so the stop (or loop) has to come from here.
+    private func handlePartEndIfNeeded(fileTime: Double) {
+        guard let part, fileTime >= part.end - Self.partEndSlack, !endedAtPartEnd, !didEnd,
+              isPlaying, !isLoading, !isSeekRunning, !loopSeekInFlight else { return }
+        if loopsAtEnd {
+            loopToStart()
+            return
+        }
+        endedAtPartEnd = true
+        engine.pause()
+        handleEnded()
+    }
     /// Fires when a load never shows a frame.
     private var firstFrameWatchdog: Task<Void, Never>?
     private static let firstFrameWatchdogSeconds: UInt64 = 20
@@ -513,11 +548,12 @@ final class AetherSceneEngine: ObservableObject {
                 // Never publish NaN / inf: every progress bar and scrubber multiplies this into a
                 // frame width, and a NaN geometry throws in Core Animation.
                 let raw = time + self.sourceTimeOffset
-                let adjusted = raw.isFinite ? raw : 0
+                let adjusted = raw.isFinite ? self.itemTime(raw) : 0
                 self.currentTime = adjusted
                 let dur = self.duration
                 self.onTime?(adjusted, dur)
                 self.handleLoopIfNeeded(time: adjusted, duration: dur)
+                if raw.isFinite { self.handlePartEndIfNeeded(fileTime: raw) }
             }
             .store(in: &cancellables)
 
@@ -530,7 +566,7 @@ final class AetherSceneEngine: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] value in
                 guard let self else { return }
-                self.duration = value.isFinite ? max(0, value) : 0
+                self.duration = self.itemDuration(fileDuration: value)
                 self.updateBufferedTime(enginePosition: self.engine.clock.bufferedPosition)
             }
             .store(in: &cancellables)
@@ -707,6 +743,12 @@ final class AetherSceneEngine: ObservableObject {
             .store(in: &cancellables)
     }
 
+    private func itemDuration(fileDuration: Double) -> Double {
+        guard fileDuration.isFinite, fileDuration > 0 else { return 0 }
+        guard let part else { return fileDuration }
+        return max(0, min(part.end, fileDuration) - part.start)
+    }
+
     private func handlePhase(_ phase: PlaybackPhase) {
         if audioOutputRestart != nil, phase == .paused { return }
         let playing: Bool
@@ -729,6 +771,9 @@ final class AetherSceneEngine: ObservableObject {
             isLoading = true
         case .playing, .paused:
             isLoading = false
+            // The pause at a part's end is the end, not a pause.
+            if endedAtPartEnd, phase == .paused { return }
+            endedAtPartEnd = false
             didEnd = false
             applyVolumeState()
             applyRateState()
@@ -760,11 +805,21 @@ final class AetherSceneEngine: ObservableObject {
     /// Near-end loop seek, so looping does not have to pass through the terminal `.ended` state.
     private func handleLoopIfNeeded(time: Double, duration: Double) {
         guard loopsAtEnd, duration > 0.5, !loopSeekInFlight else { return }
-        guard duration - time < 0.25 else { return }
+        // Before a part's seek has landed the playhead still counts from the file's start.
+        guard duration - time < 0.25, part == nil || (isPlaying && !isLoading) else { return }
+        loopToStart()
+    }
+
+    private func loopToStart() {
         loopSeekInFlight = true
         Task { [weak self] in
             guard let self else { return }
-            await self.engine.seek(to: 0)
+            if self.part != nil, self.activeSourceKind == .mp4Transcode {
+                // Sequential origin: back to the part's start is a new request.
+                await self.reloadCurrentSource(startAt: nil, autoplay: true)
+            } else {
+                await self.engine.seek(to: self.fileTime(0))
+            }
             self.loopSeekInFlight = false
         }
     }
@@ -852,6 +907,8 @@ final class AetherSceneEngine: ObservableObject {
             streamOverride = nil
         }
         primarySourceURL = url
+        let (url, part) = ScenePart.split(url)
+        requestedPart = part
         itemQuality = streamOverride?.quality ?? (prefersOriginalSource ? .original : PlaybackStreamQuality.stored())
         waitingLoadStart = startAt
         waitingLoadAutoplay = autoplay
@@ -915,9 +972,9 @@ final class AetherSceneEngine: ObservableObject {
         let total = duration
         var value = 0.0
         if enginePosition.isFinite, enginePosition > 0, total > 0, currentURL?.isFileURL == false {
-            let end = enginePosition + sourceTimeOffset
+            let end = enginePosition + sourceTimeOffset - (part?.start ?? 0)
             let step = max(0.25, total / 200)
-            value = end >= total - step ? total : (end / step).rounded(.down) * step
+            value = end >= total - step ? total : max(0, (end / step).rounded(.down) * step)
         }
         guard value != bufferedTime else { return }
         bufferedTime = value
@@ -931,6 +988,8 @@ final class AetherSceneEngine: ObservableObject {
     /// on the server's transcode. URL, headers and segment length must match `performLoad`,
     /// otherwise the engine does not use the bytes.
     static func prewarm(url: URL, startAt: Double?, fallbackSources: [URL]) async {
+        let (url, part) = ScenePart.split(url)
+        let startAt = part.map { $0.start + (startAt ?? 0) } ?? startAt
         guard !url.isFileURL else { return }
         if !fallbackSources.isEmpty {
             let mode = PlaybackSourceMode.stored()
@@ -996,12 +1055,16 @@ final class AetherSceneEngine: ObservableObject {
         // A seek that came in before this load reached the engine (a marker tapped during the
         // head sniff, or before a rung switch ran) is where it starts; used once.
         let startAt = pendingStartSeek.takeStart(requested: startAt)
+        part = requestedPart
+        endedAtPartEnd = false
+        // Where that is in the file: a part without a start of its own begins at the part.
+        let fileStart = part.map { $0.start + max(0, startAt ?? 0) } ?? startAt
 
         // The sequential transcode has no byte seeking: a shifted start is a different URL,
         // and its clock is zero-based, so the offset is carried here.
         var requestURL = url
-        var startPosition = startAt
-        if kind == .mp4Transcode, let target = startAt, target > 0.25 {
+        var startPosition = fileStart
+        if kind == .mp4Transcode, let target = fileStart, target > 0.25 {
             requestURL = PlaybackSourcePlan.appendingStartQuery(seconds: target, to: url)
             startPosition = nil
             sourceTimeOffset = target
@@ -1062,7 +1125,9 @@ final class AetherSceneEngine: ObservableObject {
             // Stash streams the progressive transcode forward-only; the tail read is gone with
             // it, so the duration has to be declared or the load fails with `zeroDuration`.
             options.sequentialOrigin = true
-            options.declaredDurationSeconds = fallbackDeclaredDuration
+            // For a part that is as far as the file has to reach; the scene's own length counts
+            // from the part's start.
+            options.declaredDurationSeconds = part?.end ?? fallbackDeclaredDuration
         }
         hostCustomizeOptions?(&options)
         // A host that caps the read-ahead by segment count (previews) counts default segments.
@@ -1344,7 +1409,7 @@ final class AetherSceneEngine: ObservableObject {
                     shown: shown, file: file, buffer: self.engine.liveTelemetry?.forwardBufferSeconds)
                 behind = isBehind ? behind + 1 : 0
                 guard behind >= DecoderOverloadPolicy.secondsBehind else { continue }
-                let serverKeepsUp = await self.serverConverts1080pInTime(from: self.currentTime)
+                let serverKeepsUp = await self.serverConverts1080pInTime(from: self.fileTime(self.currentTime))
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
                 guard serverKeepsUp else {
                     AppLog.error("The decoder is behind, but the server's 1080p is too slow: staying on the original")
@@ -1483,6 +1548,16 @@ final class AetherSceneEngine: ObservableObject {
     // MARK: - Transport
 
     func play() {
+        // At a part's end: again from its start, like a video that ended.
+        if endedAtPartEnd {
+            let token = hostLoadToken
+            Task { [weak self] in
+                // The next item may have taken over; its start is not ours to change.
+                guard let self, self.hostLoadToken == token, !self.isAwaitingHostLoad else { return }
+                await self.seek(to: 0)
+            }
+            return
+        }
         // A session the engine tore down while backgrounded (#127) has no transport left;
         // `engine.play()` would flip the state and play nothing. Rebuild it first.
         if isSessionTornDown {
@@ -1502,7 +1577,11 @@ final class AetherSceneEngine: ObservableObject {
     /// native host, and with it the route, while the video item is gone).
     private var isSessionTornDown: Bool {
         guard currentURL != nil, !didEnd, !isLoading else { return false }
-        return engine.needsForegroundVideoRestore || engine.videoRoute == .none
+        return isSessionLost
+    }
+
+    private var isSessionLost: Bool {
+        engine.needsForegroundVideoRestore || engine.videoRoute == .none
     }
 
     /// `reloadAtCurrentPosition` replays the mount's autoplay flag on a torn-down session, so a
@@ -1620,7 +1699,7 @@ final class AetherSceneEngine: ObservableObject {
         }
         // A torn-down session (background teardown) has no transport for the engine's toggle
         // to act on; `play()` rebuilds it first.
-        if isSessionTornDown {
+        if isSessionTornDown || endedAtPartEnd {
             play()
             return
         }
@@ -1631,7 +1710,7 @@ final class AetherSceneEngine: ObservableObject {
     /// follows it. tvOS fired one seek per remote click, and overlapping seeks (or transcode
     /// reloads) left the player glitching with the remote no longer getting through.
     func seek(to seconds: Double) async {
-        queuedSeekTarget = max(0, seconds)
+        queuedSeekTarget = min(max(0, seconds), part?.length ?? .infinity)
         // Shown at once; the running seek picks the newest target up when it finishes.
         currentTime = queuedSeekTarget ?? currentTime
         guard !isSeekRunning else { return }
@@ -1645,6 +1724,14 @@ final class AetherSceneEngine: ObservableObject {
 
     /// `.ended` is terminal on the engine, so that case reloads instead.
     private func performSeek(to target: Double) async {
+        if endedAtPartEnd, activeSourceKind != .mp4Transcode, !isSessionLost, !isAwaitingHostLoad, !isLoading {
+            // The session is still there, only paused at the part's end: no reload needed.
+            await engine.seek(to: fileTime(target), exact: seeksExactly)
+            endedAtPartEnd = false
+            didEnd = false
+            engine.play()
+            return
+        }
         switch PendingStartSeek.route(hostLoadWaiting: hostLoadWaiting,
                                       didEnd: didEnd,
                                       isSequentialTranscode: activeSourceKind == .mp4Transcode,
@@ -1662,7 +1749,7 @@ final class AetherSceneEngine: ObservableObject {
             await reloadCurrentSource(startAt: target, autoplay: wantsPlay)
         case .engineSeek:
             currentTime = target
-            await engine.seek(to: target, exact: seeksExactly)
+            await engine.seek(to: fileTime(target), exact: seeksExactly)
         }
     }
 
@@ -1678,6 +1765,13 @@ final class AetherSceneEngine: ObservableObject {
 
     // MARK: - Scrub stills
 
+    /// A still's time in the running source. A part on the sequential transcode counts from where
+    /// that stream was started.
+    private func stillTime(_ seconds: Double) -> Double {
+        guard part != nil else { return max(0, seconds) }
+        return max(0, fileTime(max(0, seconds)) - sourceTimeOffset)
+    }
+
     /// A still for the scrub preview. Prefers the engine's cache-backed still (decoded from
     /// bytes the active native session already produced — no second connection); on the
     /// software route it falls back to a session-coupled `FrameExtractor` over the same
@@ -1685,7 +1779,7 @@ final class AetherSceneEngine: ObservableObject {
     /// image"), so callers should keep whatever they last showed.
     func scrubThumbnail(at seconds: Double, maxWidth: CGFloat) async -> UIImage? {
         let width = Int(max(1, maxWidth.rounded()))
-        let target = max(0, seconds)
+        let target = stillTime(seconds)
 
         // The cache-backed still only covers bytes the session already produced (around the
         // playhead), so a nil there is the normal case when scrubbing far away: fall through
@@ -1708,7 +1802,7 @@ final class AetherSceneEngine: ObservableObject {
     /// keyframe-granular and its `maxWidth` is a thumbnail width, so it is only used when the
     /// extractor cannot open a second connection (single-connection sources).
     func captureFrame(at seconds: Double, maxSize: CGSize) async -> UIImage? {
-        let target = max(0, seconds)
+        let target = stillTime(seconds)
 
         if let extractor = scrubExtractorForCurrentURL(),
            let image = await extractor.snapshot(at: target, maxSize: maxSize) {
@@ -1727,6 +1821,8 @@ final class AetherSceneEngine: ObservableObject {
     /// The same still for a video no engine is at hand for (a marker set in Feeds, where the row
     /// owns its engine): a one-off extractor, closed again right after.
     static func captureFrame(from url: URL, at seconds: Double, maxSize: CGSize) async -> UIImage? {
+        let (url, part) = ScenePart.split(url)
+        let seconds = max(0, seconds) + (part?.start ?? 0)
         let headers = url.isFileURL
             ? [:]
             : (ServerConfigManager.shared.activeConfig?.requestHeaders(for: url) ?? [:])
@@ -1901,6 +1997,9 @@ final class AetherSceneEngine: ObservableObject {
         queuedSeekTarget = nil
         resetSourceLadder()
         primarySourceURL = nil
+        part = nil
+        requestedPart = nil
+        endedAtPartEnd = false
         hostCustomizeOptions = nil
         shutdownScrubExtractor()
         engine.removeAudioTap()

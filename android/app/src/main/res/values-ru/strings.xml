@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">Не удалось обновить маркер</string>
   <string name="hint_marker_times_may_be_off">Сервер преобразует это видео. Начало и конец могут немного отличаться.</string>
     <string name="swipe_to_seek">Проведите для перемотки</string>
+  <string name="error_account_not_allowed">У вашей учётной записи на этом сервере нет прав на это действие.</string>
+  <string name="error_login_two_step">Эта учётная запись использует двухэтапный вход, который stashy не поддерживает. Попросите у администратора сервера ваш личный ключ API и введите его здесь.</string>
+  <string name="error_login_account_has_no_key">На этом сервере ключ API доступен только администраторам. Попросите у администратора сервера ваш личный ключ API и введите его здесь.</string>
 </resources>

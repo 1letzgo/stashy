@@ -579,6 +579,7 @@ struct StudioDetailView: View {
 
     /// Favorite and Edit sit in the floating bar with the list's actions, not in the top chrome.
     private var entityActionSlots: [CatalogChromeSlot] {
+        guard ServerAccess.current.canEdit else { return [] }
         var actions = [CatalogChromeSlot(
             systemImage: isFavorite ? "heart.fill" : "heart",
             accessibilityLabel: isFavorite ? tr("action_remove_favorite") : tr("action_add_favorite"),

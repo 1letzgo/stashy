@@ -9,6 +9,7 @@ import Foundation
 import SwiftUI
 import Combine
 import Network
+import Synchronization
 
 extension Notification.Name {
     /// Nach Abschluss von `StashDBViewModel.initializeServerConnection()` (Filter + Statistik). z.B. tvOS-Dashboard nach Serverwechsel neu laden; vermeidet Race mit `GraphQLClient.cancelAllRequests()`.
@@ -863,9 +864,36 @@ enum StashServerCapabilities {
         UserDefaults.standard.set(version, forKey: versionKeyPrefix + serverID.uuidString)
     }
 
-    /// Asks the active server for its version without touching any view state.
+    /// Asks the active server for its version and the account's rights without touching any view
+    /// state. Calls for the same server and account share one run.
     static func refresh() async {
-        guard let id = ServerConfigManager.shared.activeConfig?.id else { return }
+        guard let config = ServerConfigManager.shared.activeConfig else { return }
+        let key = RefreshKey(id: config.id, baseURL: config.externalBaseURL, apiKey: config.secureApiKey)
+        let task = runningRefresh.withLock { running -> Task<Void, Never> in
+            if let running, running.key == key { return running.task }
+            let task = Task {
+                await refreshVersion(of: key.id)
+                await ServerAccessStore.refresh(serverID: key.id, using: client)
+                runningRefresh.withLock { if $0?.key == key { $0 = nil } }
+            }
+            running = (key, task)
+            return task
+        }
+        await task.value
+    }
+
+    private struct RefreshKey: Equatable, Sendable {
+        let id: UUID
+        let baseURL: String
+        let apiKey: String?
+    }
+
+    nonisolated private static let runningRefresh = Mutex<(key: RefreshKey, task: Task<Void, Never>)?>(nil)
+    /// Its own client: a server change cancels the shared one's requests, and a refused
+    /// question about rights must not start the next refresh.
+    private static let client = GraphQLClient(reportsForbidden: false)
+
+    private static func refreshVersion(of id: UUID) async {
         struct Response: Decodable {
             struct DataContainer: Decodable {
                 struct Version: Decodable { let version: String? }
@@ -875,9 +903,10 @@ enum StashServerCapabilities {
         }
         // `variables: [:]`: without variables GraphQLClient sends the string as the raw body
         // (meant for pre-encoded mutations) and Stash rejects it.
-        let response: Response? = try? await GraphQLClient.shared.execute(
+        let response: Response? = try? await client.execute(
             query: "{ version { version } }", variables: [:]
         )
+        guard ServerConfigManager.shared.activeConfig?.id == id else { return }
         if let version = response?.data?.version.version, !version.isEmpty {
             record(version: version, serverID: id)
         }
@@ -899,6 +928,8 @@ enum StashServerCapabilities {
 
     /// Stash 0.31: image phashes in Generate.
     static var supports031: Bool {
+        // Stasharr builds on Stash 0.32 but numbers its own versions.
+        if ServerAccess.current.isStasharr { return true }
         guard let id = ServerConfigManager.shared.activeConfig?.id,
               let version = UserDefaults.standard.string(forKey: versionKeyPrefix + id.uuidString),
               let parts = parse(version) else { return false }
@@ -913,9 +944,166 @@ enum StashServerCapabilities {
 
     /// Stash 0.32: `production_date`, recursive studio counts, tag count `depth`, new sorts.
     static var supports032: Bool {
+        if ServerAccess.current.isStasharr { return true }
         guard let id = ServerConfigManager.shared.activeConfig?.id else { return false }
         return isAtLeast032(UserDefaults.standard.string(forKey: versionKeyPrefix + id.uuidString))
     }
+}
+
+// MARK: - Account rights
+
+/// What the account behind the API key may do on a server. Plain Stash has one account that may
+/// do everything; Stasharr (a fork of Stash 0.32) has roles, and refuses what a role may not do.
+/// The app hides those parts. Same table on Android (`ServerAccess`).
+nonisolated struct ServerAccess: Codable, Equatable, Sendable {
+    enum Role: String, Codable, Sendable { case viewer = "VIEWER", editor = "EDITOR", admin = "ADMIN" }
+
+    var isStasharr = false
+    var role = Role.admin
+    /// Stasharr lets an admin forbid downloads per account tier.
+    var canDownload = true
+    /// Refused for accounts whose tier limits what they see.
+    var canListFolders = true
+    /// `Scene.part` came later than the roles.
+    var hasSceneParts = false
+
+    /// Plain Stash, and every server whose answer is not known yet.
+    static let full = ServerAccess()
+
+    /// Edit, rate anything but scenes, favourites, markers, saved filters, library scans.
+    var canEdit: Bool { role != .viewer }
+    /// Delete files, Clean, backup and database optimisation.
+    var canAdminister: Bool { role == .admin }
+
+    private static let keyPrefix = "stash_server_access_"
+    private static let cache = Mutex<[UUID: ServerAccess]>([:])
+
+    /// The rights on the active server.
+    static var current: ServerAccess {
+        guard let id = ServerConfigManager.shared.activeConfig?.id else { return full }
+        return stored(for: id) ?? full
+    }
+
+    /// Nil until the server answered once.
+    static func stored(for id: UUID) -> ServerAccess? {
+        cache.withLock { cache in
+            if let known = cache[id] { return known }
+            guard let data = UserDefaults.standard.data(forKey: keyPrefix + id.uuidString),
+                  let access = try? JSONDecoder().decode(ServerAccess.self, from: data) else { return nil }
+            cache[id] = access
+            return access
+        }
+    }
+
+    fileprivate static func store(_ access: ServerAccess, for id: UUID) {
+        cache.withLock { $0[id] = access }
+        if let data = try? JSONEncoder().encode(access) {
+            UserDefaults.standard.set(data, forKey: keyPrefix + id.uuidString)
+        }
+    }
+}
+
+/// `ServerAccess.current` for views: redraws them when the rights or the server change.
+final class ServerAccessStore: ObservableObject {
+    static let shared = ServerAccessStore()
+
+    @Published private(set) var access = ServerAccess.current
+    private var observers: [NSObjectProtocol] = []
+    private var lastForbidden = Date.distantPast
+
+    private init() {
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(
+            forName: NSNotification.Name("ServerConfigChanged"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.update() }
+        })
+        // An admin may have changed the account meanwhile.
+        observers.append(center.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in
+            Task { @MainActor in await StashServerCapabilities.refresh() }
+        })
+        observers.append(center.addObserver(
+            forName: .stashRequestForbidden, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.noteForbidden() }
+        })
+    }
+
+    @MainActor fileprivate func update() {
+        let current = ServerAccess.current
+        if access != current { access = current }
+    }
+
+    /// The server refused something the app still offered: ask for the rights again.
+    @MainActor private func noteForbidden() {
+        guard Date().timeIntervalSince(lastForbidden) > 5 else { return }
+        lastForbidden = Date()
+        Task { await StashServerCapabilities.refresh() }
+    }
+
+    fileprivate static func refresh(serverID id: UUID, using client: GraphQLClient) async {
+        guard let access = await ask(client, known: ServerAccess.stored(for: id)),
+              ServerConfigManager.shared.activeConfig?.id == id else { return }
+        ServerAccess.store(access, for: id)
+        await MainActor.run { shared.update() }
+    }
+
+    /// Nil when the server could not be asked: what was known stays.
+    private static func ask(_ client: GraphQLClient, known: ServerAccess?) async -> ServerAccess? {
+        struct Response: Decodable {
+            struct Me: Decodable {
+                let role: String?
+                let is_owner: Bool?
+                let can_download: Bool?
+            }
+            struct TypeName: Decodable { let name: String? }
+            struct DataContainer: Decodable {
+                let me: Me?
+                let partType: TypeName?
+            }
+            let data: DataContainer?
+        }
+        let response: Response
+        do {
+            response = try await client.execute(
+                query: #"{ me { role is_owner can_download } partType: __type(name: "ScenePart") { name } }"#,
+                variables: [:]
+            )
+        } catch GraphQLNetworkError.schemaMismatch(let messages)
+                    where messages.contains(where: { $0.contains(#"Cannot query field "me""#) }) {
+            return .full
+        } catch {
+            AppLog.debug("Account rights not available: \(error.localizedDescription)")
+            return nil
+        }
+        guard let data = response.data else { return nil }
+
+        var access = ServerAccess(isStasharr: true, role: .viewer, canDownload: false)
+        access.hasSceneParts = data.partType?.name != nil
+        if let me = data.me {
+            access.role = me.is_owner == true ? .admin : ServerAccess.Role(rawValue: me.role ?? "") ?? .viewer
+            access.canDownload = access.role == .admin || me.can_download ?? true
+        }
+        if access.role != .admin {
+            do {
+                _ = try await client.executeRaw(
+                    query: "{ findFolders(filter: { per_page: 1 }) { count } }", variables: [:]
+                )
+            } catch GraphQLNetworkError.forbidden {
+                access.canListFolders = false
+            } catch {
+                access.canListFolders = known?.canListFolders ?? true
+            }
+        }
+        return access
+    }
+}
+
+extension Notification.Name {
+    /// Stasharr refused a request because of the account's role.
+    nonisolated static let stashRequestForbidden = Notification.Name("StashRequestForbidden")
 }
 
 /// A sort option that some servers reject as an invalid sort.

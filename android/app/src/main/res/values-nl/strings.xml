@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">Kan markering niet bijwerken</string>
   <string name="hint_marker_times_may_be_off">De server converteert deze video. Start en einde kunnen iets afwijken.</string>
     <string name="swipe_to_seek">Veeg om te spoelen</string>
+  <string name="error_account_not_allowed">Je account op deze server mag dit niet.</string>
+  <string name="error_login_two_step">Dit account gebruikt inloggen in twee stappen, wat stashy niet ondersteunt. Vraag de beheerder van de server om je persoonlijke API-sleutel en voer die hier in.</string>
+  <string name="error_login_account_has_no_key">Op deze server kunnen alleen beheerders de API-sleutel lezen. Vraag de beheerder van de server om je persoonlijke API-sleutel en voer die hier in.</string>
 </resources>

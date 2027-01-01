@@ -160,7 +160,7 @@ extension ReelsViewBody {
                         #endif
                         // Delete sits left of the settings, for the item on screen (not in Pics,
                         // which deletes from its own image list). A marker deletes only itself.
-                        if reelsMode != .pics, showsDeleteActions, let currentItem {
+                        if reelsMode != .pics, let currentItem, showsDelete(for: currentItem) {
                             reelsDeletePill(for: currentItem)
                         }
                         reelsSortMenu
@@ -498,13 +498,29 @@ extension ReelsViewBody {
         }
     }
 
+    private func showsDelete(for item: ReelItemData) -> Bool {
+        switch item {
+        case .scene, .preview: return showsSceneDeleteActions
+        case .marker, .clip: return showsDeleteActions
+        }
+    }
+
+    /// O count and rating. Scenes may be rated by every account, images only by editors.
     @ViewBuilder
     private func reelsRateChrome(currentItem: ReelItemData?) -> some View {
+        if case .clip? = currentItem, !ServerAccess.current.canEdit {
+            EmptyView()
+        } else {
+            reelsRateButtons(currentItem: currentItem)
+        }
+    }
+
+    private func reelsRateButtons(currentItem: ReelItemData?) -> some View {
         let oCounter = currentItem?.oCounter ?? 0
         let rating100 = currentItem?.rating100 ?? 0
         let stars = max(0, min(5, Int(round(Double(rating100) / 20.0))))
 
-        HStack(spacing: 8) {
+        return HStack(spacing: 8) {
             Button {
                 if let item = currentItem {
                     handleOCounterChange(item: item, newCount: oCounter + 1)
@@ -586,7 +602,7 @@ extension ReelsViewBody {
             .accessibilityLabel(tr("rating"))
 
             // Optional (Settings › Feeds): a marker at the current position of a whole scene.
-            if tabManager.feedsAddMarkerButton, reelsMode == .scenes,
+            if tabManager.feedsAddMarkerButton, ServerAccess.current.canEdit, reelsMode == .scenes,
                case .scene(let scene)? = currentItem, currentItem?.playbackSegment == nil {
                 Button {
                     resumesAfterMarkerSheet = currentItemIsPlaying

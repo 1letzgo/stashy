@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">마커를 업데이트할 수 없음</string>
   <string name="hint_marker_times_may_be_off">서버가 이 비디오를 변환합니다. 시작과 끝이 약간 어긋날 수 있습니다.</string>
     <string name="swipe_to_seek">스와이프하여 탐색</string>
+  <string name="error_account_not_allowed">이 서버의 계정에는 이 작업을 할 권한이 없습니다.</string>
+  <string name="error_login_two_step">이 계정은 stashy가 지원하지 않는 2단계 로그인을 사용합니다. 서버 관리자에게 개인 API 키를 요청하여 여기에 입력하세요.</string>
+  <string name="error_login_account_has_no_key">이 서버에서는 관리자만 API 키를 볼 수 있습니다. 서버 관리자에게 개인 API 키를 요청하여 여기에 입력하세요.</string>
 </resources>

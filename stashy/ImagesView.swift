@@ -699,7 +699,7 @@ private struct ImagesViewBody: View {
             })
         }
         if let selectImagesSlot { actions.append(selectImagesSlot) }
-        if let gallery { actions.append(galleryDownloadSlot(gallery)) }
+        if let gallery, let slot = galleryDownloadSlot(gallery) { actions.append(slot) }
         return actions
     }
 
@@ -862,7 +862,7 @@ private struct ImagesViewBody: View {
     }
 
     /// Download / sync control for the gallery currently being browsed.
-    private func galleryDownloadSlot(_ gallery: Gallery) -> CatalogChromeSlot {
+    private func galleryDownloadSlot(_ gallery: Gallery) -> CatalogChromeSlot? {
         let isDownloading = downloadManager.activeDownloads[gallery.id] != nil
         let stored = downloadManager.downloadedGallery(id: gallery.id)
 
@@ -878,6 +878,7 @@ private struct ImagesViewBody: View {
                 }
             )
         }
+        guard stored != nil || ServerAccess.current.canDownload else { return nil }
         return CatalogChromeSlot(
             systemImage: stored == nil ? "arrow.down.doc" : "checkmark.circle.fill",
             isActive: stored != nil,
@@ -1402,7 +1403,7 @@ struct ImageGroupCatalogCell: View {
                             .accessibilityLabel(tr("image_arg_of_arg", visibleIndex + 1, images.count))
                     }
                     Spacer(minLength: 0)
-                    if viewModel != nil {
+                    if viewModel != nil, ServerAccess.current.canEdit {
                         rateChrome
                     }
                 }
@@ -2235,10 +2236,12 @@ private struct GalleryDownloadOptionsAlert: ViewModifier {
         return content.alert(tr("gallery"), isPresented: $isPresented) {
             if let gallery {
                 if let stored {
-                    Button(tr("action_sync_newest")) {
-                        downloadManager.syncGallery(id: gallery.id)
+                    if ServerAccess.current.canDownload {
+                        Button(tr("action_sync_newest")) {
+                            downloadManager.syncGallery(id: gallery.id)
+                        }
                     }
-                    if DownloadManager.showsSyncNewestBatch(count: gallery.imageCount ?? stored.serverImageCount, batch: batch) {
+                    if ServerAccess.current.canDownload, DownloadManager.showsSyncNewestBatch(count: gallery.imageCount ?? stored.serverImageCount, batch: batch) {
                         Button(tr("action_sync_newest_arg", batch)) {
                             downloadManager.syncGallery(id: gallery.id, limit: batch)
                         }

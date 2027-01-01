@@ -25,7 +25,7 @@ struct TVRateMeView: View {
     private static let horizontalPadding: CGFloat = 60
 
     private var modeOptions: [TVPickerOption<RateMeViewModel.Mode>] {
-        RateMeViewModel.Mode.allCases.map { TVPickerOption($0, $0.label) }
+        RateMeViewModel.Mode.available.map { TVPickerOption($0, $0.label) }
     }
 
     private var themeOptions: [TVPickerOption<String>] {

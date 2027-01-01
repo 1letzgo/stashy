@@ -14,8 +14,19 @@ extension StashDBViewModel {
         isInitializing = true
         
         AppLog.debug("🚀 Starting staggered server initialization...")
-        Task { await StashServerCapabilities.refresh() }
-        
+        // A server seen for the first time: what it understands decides the first queries.
+        if let id = ServerConfigManager.shared.activeConfig?.id, ServerAccess.stored(for: id) == nil {
+            Task { @MainActor in
+                await StashServerCapabilities.refresh()
+                self.loadInitialData()
+            }
+        } else {
+            Task { await StashServerCapabilities.refresh() }
+            loadInitialData()
+        }
+    }
+
+    private func loadInitialData() {
         // 1. First, fetch saved filters as they are needed for dashboard row queries
         fetchSavedFilters { [weak self] success in
             guard let self = self else { return }

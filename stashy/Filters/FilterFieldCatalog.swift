@@ -31,9 +31,14 @@ enum FilterFieldCatalog {
 
     /// Fields only Stash 0.32+ knows; an older server rejects the whole query over one of them.
     private static let stash032Keys: Set<String> = ["production_date", "folder", "parent_folder"]
+    /// Need the folder list, which a server may refuse to an account.
+    private static let folderKeys: Set<String> = ["folder", "parent_folder"]
 
     private static func availableOnServer(_ fields: [FilterFieldDescriptor]) -> [FilterFieldDescriptor] {
-        StashServerCapabilities.supports032 ? fields : fields.filter { !stash032Keys.contains($0.key) }
+        fields.filter {
+            (StashServerCapabilities.supports032 || !stash032Keys.contains($0.key))
+                && (ServerAccess.current.canListFolders || !folderKeys.contains($0.key))
+        }
     }
 
     static func field(key: String, mode: StashDBViewModel.FilterMode) -> FilterFieldDescriptor? {

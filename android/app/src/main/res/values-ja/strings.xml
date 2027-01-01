@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">マーカーを更新できませんでした</string>
   <string name="hint_marker_times_may_be_off">この動画はサーバーで変換されています。開始点と終了点がわずかにずれることがあります。</string>
     <string name="swipe_to_seek">スワイプでシーク</string>
+  <string name="error_account_not_allowed">このサーバーのアカウントでは、この操作は許可されていません。</string>
+  <string name="error_login_two_step">このアカウントは2段階ログインを使用していますが、stashyは対応していません。サーバーの管理者に個人用のAPIキーを発行してもらい、ここに入力してください。</string>
+  <string name="error_login_account_has_no_key">このサーバーでは、管理者だけがAPIキーを取得できます。サーバーの管理者に個人用のAPIキーを発行してもらい、ここに入力してください。</string>
 </resources>

@@ -295,68 +295,31 @@ extension StashDBViewModel {
 
 // MARK: - Scene Deletion
 extension StashDBViewModel {
+    /// Deletes the scene and its files in one step, all or nothing. The server keeps a file that
+    /// another scene still uses, such as the other parts of a split file on Stasharr.
     func deleteSceneWithFiles(scene: Scene, completion: @escaping (Bool) -> Void) {
-        guard let config = ServerConfigManager.shared.loadConfig(),
-              config.hasValidConfig else {
-            completion(false)
-            return
+        struct Response: Decodable {
+            struct DataContainer: Decodable { let sceneDestroy: Bool? }
+            let data: DataContainer?
         }
-
-        let fileIds = scene.files?.compactMap { $0.id } ?? []
         let sceneId = scene.id
-        let sceneMutation = """
-        mutation {
-            sceneDestroy(input: { id: "\(sceneId)" })
-        }
-        """
-
-        let sceneRequestBody: [String: Any] = ["query": sceneMutation]
-
-        guard let url = URL(string: "\(config.baseURL)/graphql"),
-              let sceneJsonData = try? JSONSerialization.data(withJSONObject: sceneRequestBody) else {
-            completion(false)
-            return
-        }
-
-        var request = stashRequest(to: url, config: config)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = sceneJsonData
-
-        StashNetworking.session.dataTask(with: request) { [weak self] data, response, error in
-            if let error = error {
-                AppLog.error("Network error during scene deletion: \(error.localizedDescription)")
-                DispatchQueue.main.async { completion(false) }
-                return
-            }
-
-            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200,
-                  let data = data,
-                  let jsonResponse = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: Any],
-                  let dataDict = jsonResponse["data"] as? [String: Any],
-                  dataDict["sceneDestroy"] != nil else {
-                DispatchQueue.main.async { completion(false) }
-                return
-            }
-
-            if !fileIds.isEmpty {
-                Task { @MainActor [weak self] in
-                    self?.deleteSceneFiles(fileIds: fileIds, config: config) { success in
-                        DispatchQueue.main.async {
-                            if success {
-                                NotificationCenter.default.post(name: NSNotification.Name("SceneDeleted"), object: nil, userInfo: ["sceneId": sceneId])
-                            }
-                            completion(success)
-                        }
-                    }
+        Task { @MainActor in
+            do {
+                let response: Response = try await GraphQLClient.shared.execute(
+                    query: "mutation DeleteScene($input: SceneDestroyInput!) { sceneDestroy(input: $input) }",
+                    variables: ["input": ["id": sceneId, "delete_file": true] as [String: Any]]
+                )
+                guard response.data?.sceneDestroy == true else {
+                    completion(false)
+                    return
                 }
-            } else {
-                DispatchQueue.main.async {
-                    NotificationCenter.default.post(name: NSNotification.Name("SceneDeleted"), object: nil, userInfo: ["sceneId": sceneId])
-                    completion(true)
-                }
+                NotificationCenter.default.post(name: NSNotification.Name("SceneDeleted"), object: nil, userInfo: ["sceneId": sceneId])
+                completion(true)
+            } catch {
+                AppLog.error("Scene deletion failed: \(error.localizedDescription)")
+                completion(false)
             }
-        }.resume()
+        }
     }
 
     func deleteSceneFiles(fileIds: [String], config: ServerConfig, completion: @escaping (Bool) -> Void) {
@@ -383,8 +346,11 @@ extension StashDBViewModel {
                 return
             }
 
+            // A refusal also comes back as HTTP 200, with `errors` and no result.
+            let json = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let deleted = (json?["data"] as? [String: Any])?["deleteFiles"] as? Bool == true
             DispatchQueue.main.async {
-                completion((response as? HTTPURLResponse)?.statusCode == 200)
+                completion((response as? HTTPURLResponse)?.statusCode == 200 && deleted)
             }
         }.resume()
     }

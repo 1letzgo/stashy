@@ -1485,12 +1485,18 @@ enum DeleteActions {
     }
 }
 
-/// `@DeleteActionsShown private var showsDelete` — live, so a view on screen follows the switch.
+/// `@DeleteActionsShown private var showsDelete` — live, so a view on screen follows the switch
+/// and the account's rights. `deletesFiles` for a Delete that removes the file too (scenes):
+/// Stasharr leaves that to admins.
 @propertyWrapper
 struct DeleteActionsShown: DynamicProperty {
     @AppStorage(DeleteActions.key) private var value = true
-    init() {}
-    var wrappedValue: Bool { value }
+    @ObservedObject private var store = ServerAccessStore.shared
+    private let deletesFiles: Bool
+    init(deletesFiles: Bool = false) { self.deletesFiles = deletesFiles }
+    var wrappedValue: Bool {
+        value && (deletesFiles ? store.access.canAdminister : store.access.canEdit)
+    }
 }
 
 #if !os(tvOS)

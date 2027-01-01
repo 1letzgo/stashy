@@ -1436,10 +1436,12 @@ struct TagDetailView: View {
             let batch = DownloadManager.galleryNewestBatchSize
             // `image_count` is depth 0, like the download's tag criterion.
             if let stored = downloadManager.downloadedGallery(id: entryId) {
-                Button(tr("action_sync_newest")) {
-                    downloadManager.syncTagImages(entryId: entryId)
+                if ServerAccess.current.canDownload {
+                    Button(tr("action_sync_newest")) {
+                        downloadManager.syncTagImages(entryId: entryId)
+                    }
                 }
-                if DownloadManager.showsSyncNewestBatch(count: selectedTag.imageCount ?? stored.serverImageCount, batch: batch) {
+                if ServerAccess.current.canDownload, DownloadManager.showsSyncNewestBatch(count: selectedTag.imageCount ?? stored.serverImageCount, batch: batch) {
                     Button(tr("action_sync_newest_arg", batch)) {
                         downloadManager.syncTagImages(entryId: entryId, limit: batch)
                     }
@@ -1460,6 +1462,7 @@ struct TagDetailView: View {
 
     /// Favorite and Edit sit in the floating bar with the list's actions, not in the top chrome.
     private var entityActionSlots: [CatalogChromeSlot] {
+        guard ServerAccess.current.canEdit else { return [] }
         var actions = [CatalogChromeSlot(
             systemImage: isFavorite ? "heart.fill" : "heart",
             accessibilityLabel: isFavorite ? tr("action_remove_favorite") : tr("action_add_favorite"),
@@ -1500,7 +1503,7 @@ struct TagDetailView: View {
 
     /// Downloads the tag's images for offline use. Mirrors the gallery control: pick a batch size
     /// first, then sync or remove once something is stored.
-    private var tagImagesDownloadSlot: CatalogChromeSlot {
+    private var tagImagesDownloadSlot: CatalogChromeSlot? {
         let entryId = "tag-" + selectedTag.id
         let isDownloading = downloadManager.activeDownloads[entryId] != nil
         let stored = downloadManager.downloadedGallery(id: entryId)
@@ -1523,6 +1526,8 @@ struct TagDetailView: View {
                 HapticManager.light()
                 showingTagDownloadOptions = true
             }
+        } else if !ServerAccess.current.canDownload {
+            return nil
         } else {
             return CatalogChromeSlot(
                 systemImage: "arrow.down.doc",

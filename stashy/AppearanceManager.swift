@@ -70,11 +70,17 @@ class AppearanceManager: ObservableObject {
         }
     }
 
-    @Published var isEditModeEnabled: Bool {
+    /// Settings › Design › Editing. Views ask `isEditModeEnabled`.
+    @Published var isEditingSwitchedOn: Bool {
         didSet {
-            UserDefaults.standard.set(isEditModeEnabled, forKey: kEditModeEnabled)
+            UserDefaults.standard.set(isEditingSwitchedOn, forKey: kEditModeEnabled)
         }
     }
+
+    /// Switched on, and the account may edit on this server.
+    var isEditModeEnabled: Bool { isEditingSwitchedOn && ServerAccess.current.canEdit }
+
+    private var accessObserver: AnyCancellable?
 
 
     var currentTheme: AppTheme {
@@ -118,10 +124,14 @@ class AppearanceManager: ObservableObject {
         let savedTheme = UserDefaults.standard.string(forKey: kPreferredTheme) ?? AppTheme.darkBlue.rawValue
         self.preferredTheme = AppTheme(rawValue: savedTheme) ?? .darkBlue
         let editKeyExists = UserDefaults.standard.object(forKey: "kEditModeEnabled") != nil
-        self.isEditModeEnabled = editKeyExists ? UserDefaults.standard.bool(forKey: "kEditModeEnabled") : true
+        self.isEditingSwitchedOn = editKeyExists ? UserDefaults.standard.bool(forKey: "kEditModeEnabled") : true
         DeleteActions.migrateLegacyFeedsSetting()
 
         self.loadColor()
+        // `isEditModeEnabled` depends on the account's rights.
+        accessObserver = ServerAccessStore.shared.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
     }
     
     /// Re-reads everything from UserDefaults (after a settings import).
@@ -130,7 +140,7 @@ class AppearanceManager: ObservableObject {
         let storedGlass = UserDefaults.standard.object(forKey: kGlassTransparency) as? Double
         glassTransparency = min(1, max(0.2, storedGlass ?? Self.defaultGlassTransparency))
         preferredTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: kPreferredTheme) ?? "") ?? .darkBlue
-        isEditModeEnabled = UserDefaults.standard.object(forKey: kEditModeEnabled) as? Bool ?? true
+        isEditingSwitchedOn = UserDefaults.standard.object(forKey: kEditModeEnabled) as? Bool ?? true
         loadColor()
     }
 

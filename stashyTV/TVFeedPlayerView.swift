@@ -475,7 +475,7 @@ struct TVFeedPlayerView: View {
                 session.togglePlayPause()
             }
         }
-        if item.ratingTarget != nil {
+        if let target = item.ratingTarget, ServerAccess.current.canEdit || !target.isImage {
             // Same two actions, icons and picker as the scene page.
             overlayButton("\(session.oCount(for: item))", icon: "heart.circle.fill") {
                 session.addO(for: item)

@@ -2370,4 +2370,7 @@
   <string name="error_update_marker">Kunde inte uppdatera markör</string>
   <string name="hint_marker_times_may_be_off">Servern konverterar den här videon. Start och slut kan avvika något.</string>
     <string name="swipe_to_seek">Svep för att spola</string>
+  <string name="error_account_not_allowed">Ditt konto på den här servern får inte göra detta.</string>
+  <string name="error_login_two_step">Det här kontot använder tvåstegsinloggning, som stashy inte stöder. Be serverns administratör om din personliga API-nyckel och ange den här.</string>
+  <string name="error_login_account_has_no_key">På den här servern kan bara administratörer läsa API-nyckeln. Be serverns administratör om din personliga API-nyckel och ange den här.</string>
 </resources>

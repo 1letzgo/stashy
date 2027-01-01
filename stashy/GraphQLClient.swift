@@ -16,6 +16,8 @@ enum GraphQLNetworkError: LocalizedError {
     /// The server does not know a field of the query (an older or newer Stash). `serverMessages`
     /// are Stash's own, untranslated texts — match on these, never on `localizedDescription`.
     case schemaMismatch(serverMessages: [String])
+    /// The account's role does not allow this (Stasharr).
+    case forbidden
     case decodingError(Error)
     case networkError(Error)
     case timeout
@@ -34,6 +36,8 @@ enum GraphQLNetworkError: LocalizedError {
             return tr("graphql_error_arg", message)
         case .schemaMismatch:
             return tr("graphql_error_arg", tr("error_graphql_schema_not_compatible"))
+        case .forbidden:
+            return tr("error_account_not_allowed")
         case .decodingError(let error):
             return tr("error_decode_response_arg", error.localizedDescription)
         case .networkError(let error):
@@ -141,10 +145,12 @@ actor GraphQLClient {
 
     private var session: URLSession
     private let timeout: TimeInterval
+    private let reportsForbidden: Bool
     static let maxDatabaseRetries = 3
 
-    init(session: URLSession? = nil, timeout: TimeInterval = 30.0) {
+    init(session: URLSession? = nil, timeout: TimeInterval = 30.0, reportsForbidden: Bool = true) {
         self.timeout = timeout
+        self.reportsForbidden = reportsForbidden
         self.session = session ?? StashSessionFactory.make(timeout: timeout)
     }
 
@@ -374,6 +380,11 @@ actor GraphQLClient {
         case 200...299:
             try throwOnFatalGraphQLErrors(in: data)
 
+        case 422:
+            // Stash's answer to a query it does not understand, with the reason in the body.
+            try throwOnFatalGraphQLErrors(in: data)
+            throw GraphQLNetworkError.serverError(statusCode: 422, message: String(data: data, encoding: .utf8))
+
         case 401:
             NotificationCenter.default.post(name: NSNotification.Name("AuthError401"), object: nil)
             throw GraphQLNetworkError.unauthorized
@@ -384,16 +395,29 @@ actor GraphQLClient {
         }
     }
 
+    nonisolated static func isForbidden(_ message: String) -> Bool {
+        message.contains("your account does not have permission for this action")
+    }
+
     /// Throws when the response carries GraphQL errors *without* usable data
     /// (i.e. `"data"` is null or absent). Partial errors alongside real data are tolerated.
     private nonisolated func throwOnFatalGraphQLErrors(in data: Data) throws {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let errors = object["errors"] as? [[String: Any]], !errors.isEmpty,
-              object["data"] == nil || object["data"] is NSNull else {
+              let errors = object["errors"] as? [[String: Any]], !errors.isEmpty else {
             return
         }
-
         let messages = errors.compactMap { $0["message"] as? String }
+        let fields = (object["data"] as? [String: Any])?.values
+        // Before the check below: a refused mutation with a nullable result answers
+        // `{"data": {"sceneUpdate": null}}`, which would pass for a success.
+        if messages.contains(where: Self.isForbidden), fields?.allSatisfy({ $0 is NSNull }) ?? true {
+            if reportsForbidden {
+                NotificationCenter.default.post(name: .stashRequestForbidden, object: nil)
+            }
+            throw GraphQLNetworkError.forbidden
+        }
+        guard fields == nil else { return }
+
         if messages.contains(where: { $0.contains("Cannot query field") }) {
             throw GraphQLNetworkError.schemaMismatch(serverMessages: messages)
         }

@@ -717,26 +717,29 @@ struct CatalogSettingsSheetChromeBar: View {
 
                 // Ein Speichern-Dialog (Alert) wie bei Merge Tags/Studios: Update der
                 // gewählten Vorlage, neu anlegen, umbenennen, löschen.
-                Button {
-                    showSaveChoice = true
-                } label: {
-                    Text(tr("action_save"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundColor(.white)
-                        .modifier(StashyChromePillStyle(height: StashyExpandingDock.activeHeight))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tr("action_save_filter"))
-                .alert(tr("action_save_filter"), isPresented: $showSaveChoice) {
-                    if hasSelectedPreset {
-                        Button(selectedPresetName.map { tr("action_update_arg", $0) } ?? tr("action_update")) { onRequestSave() }
+                // Gespeicherte Filter liegen auf dem Server: nur mit Schreibrecht.
+                if ServerAccess.current.canEdit {
+                    Button {
+                        showSaveChoice = true
+                    } label: {
+                        Text(tr("action_save"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(.white)
+                            .modifier(StashyChromePillStyle(height: StashyExpandingDock.activeHeight))
                     }
-                    Button(tr("action_save_as_new")) { onRequestSaveAs() }
-                    if hasSelectedPreset {
-                        Button(tr("action_rename")) { onRequestRename() }
-                        Button(tr("action_delete"), role: .destructive) { onRequestDelete() }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(tr("action_save_filter"))
+                    .alert(tr("action_save_filter"), isPresented: $showSaveChoice) {
+                        if hasSelectedPreset {
+                            Button(selectedPresetName.map { tr("action_update_arg", $0) } ?? tr("action_update")) { onRequestSave() }
+                        }
+                        Button(tr("action_save_as_new")) { onRequestSaveAs() }
+                        if hasSelectedPreset {
+                            Button(tr("action_rename")) { onRequestRename() }
+                            Button(tr("action_delete"), role: .destructive) { onRequestDelete() }
+                        }
+                        Button(tr("action_cancel"), role: .cancel) {}
                     }
-                    Button(tr("action_cancel"), role: .cancel) {}
                 }
 
                 // Closing the sheet was swipe-only, which is awkward right after tapping Done in
