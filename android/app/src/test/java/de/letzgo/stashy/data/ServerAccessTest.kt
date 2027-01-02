@@ -87,6 +87,8 @@ class ServerAccessTest {
         ServerCapabilities.supports031 = true
         assertEquals(ToolsTab.entries.toSet(), ToolsTab.sorted.toSet())
         assertEquals(ServerTaskEntry.entries, ServerTaskEntry.available)
+        // Insights, Discover, Library.
+        assertEquals(listOf(ToolsTab.Overview, ToolsTab.HotOrNot, ToolsTab.Filters), ToolsTab.groups.map { it.second.first() })
         assertTrue(canSavePreset("7"))
         assertTrue(ServerAccess.canDeleteScenes && ServerAccess.canDownload)
     }

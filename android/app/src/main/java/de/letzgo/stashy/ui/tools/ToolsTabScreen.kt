@@ -105,12 +105,12 @@ enum class ToolsTab(private val titleText: UiText, val icon: ImageVector) {
          * on the Dashboard row opens Now Playing); a stored "Watchlist" sub-tab lands on the grid.
          */
         val groups: List<Pair<String, List<ToolsTab>>> get() = listOf(
+            tr(R.string.insights) to listOf(Overview, TopLists, OCount, Timeline),
+            tr(R.string.discover) to if (canEdit) listOf(HotOrNot, RateMe) else listOf(RateMe),
             // All of them only change shared content, like Match. Stash merges performers from 0.31 on.
             tr(R.string.library) to if (canEdit) {
                 listOfNotNull(Filters, MergeTags, MergeStudios, MergePerformers.takeIf { de.letzgo.stashy.data.ServerCapabilities.supports031 })
             } else emptyList(),
-            tr(R.string.insights) to listOf(Overview, TopLists, OCount, Timeline),
-            tr(R.string.discover) to if (canEdit) listOf(HotOrNot, RateMe) else listOf(RateMe),
         ).filter { it.second.isNotEmpty() }
         private val canEdit: Boolean get() = de.letzgo.stashy.data.ServerAccess.canEdit
         val sorted: List<ToolsTab> get() = groups.flatMap { it.second }
