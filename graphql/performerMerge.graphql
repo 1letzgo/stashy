@@ -1,0 +1,6 @@
+mutation PerformerMerge($input: PerformerMergeInput!) {
+  performerMerge(input: $input) {
+    id
+    name
+  }
+}

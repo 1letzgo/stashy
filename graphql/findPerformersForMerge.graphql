@@ -1,0 +1,10 @@
+query FindPerformersForMerge($filter: FindFilterType) {
+  findPerformers(filter: $filter) {
+    count
+    performers {
+      id name disambiguation scene_count image_count gallery_count group_count
+      alias_list
+      stash_ids { endpoint stash_id }
+    }
+  }
+}

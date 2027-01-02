@@ -143,6 +143,7 @@
   <string name="action_merge_into">Flet ind i</string>
   <string name="action_merge_into_menu">Flet ind i…</string>
   <string name="action_merge_studios">Flet studier</string>
+  <string name="action_merge_performers">Flet kunstnere</string>
   <string name="action_merge_tags">Flet tags</string>
   <string name="action_move_down">Flyt ned</string>
   <string name="action_move_to_top">Flyt øverst</string>
@@ -589,6 +590,7 @@
   <string name="confirm_end_tournament">Afslut turnering?</string>
   <string name="confirm_include_api_keys">Medtag API-nøgler?</string>
   <string name="confirm_merge_studios">Flet studier?</string>
+  <string name="confirm_merge_performers">Flet kunstnere?</string>
   <string name="confirm_merge_tags">Flet tags?</string>
   <string name="confirm_passcode">Bekræft adgangskode</string>
   <string name="confirm_pin">Bekræft pinkode</string>
@@ -1114,6 +1116,7 @@
   <string name="hint_connection_timed_out_check_address">Forbindelsen fik timeout. Tjek adresse, port og protokol.</string>
   <string name="hint_connect_to_stash_server_to">Forbind til en Stash-server for at administrere dine gemte filtre.</string>
   <string name="hint_connect_to_stash_server_to_merge_studios">Opret forbindelse til en Stash-server for at flette studier.</string>
+  <string name="hint_connect_to_stash_server_to_merge_performers">Opret forbindelse til en Stash-server for at flette kunstnere.</string>
   <string name="hint_connect_to_stash_server_to_merge_tags">Opret forbindelse til en Stash-server for at flette tags.</string>
   <string name="hint_connect_to_stash_server_to_see">Forbind til en Stash-server for at se dine charts.</string>
   <string name="hint_content_settings_require_active_server">Indholdsindstillinger kræver en aktiv server.</string>
@@ -1345,6 +1348,7 @@
   <string name="hint_this_license_key_is_not">Denne licensnøgle er ikke gyldig.</string>
   <string name="hint_this_scene_language_is_not">Dette scenesprog understøttes ikke af Apples SpeechTranscriber (f.eks. er tjekkisk ikke på listen).</string>
   <string name="hint_this_server_has_no_studios">Denne server har ingen studier endnu.</string>
+  <string name="hint_this_server_has_no_performers">Denne server har ingen kunstnere endnu.</string>
   <string name="hint_this_server_has_no_tags">Denne server har ingen tags endnu.</string>
   <string name="hint_this_version_of_stashy_unlocks">Denne version af stashy låser stashy+ op med en licensnøgle. Den virker offline og bliver på denne enhed.</string>
   <string name="hint_this_version_of_stashy_unlocks_stashy">Denne version af stashy låser stashy+ op med en licensnøgle. Indsæt den nøgle, du har modtaget – den virker offline og bliver på denne enhed.</string>

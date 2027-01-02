@@ -143,6 +143,7 @@
   <string name="action_merge_into">병합 대상</string>
   <string name="action_merge_into_menu">병합 대상…</string>
   <string name="action_merge_studios">스튜디오 병합</string>
+  <string name="action_merge_performers">배우 병합</string>
   <string name="action_merge_tags">태그 병합</string>
   <string name="action_move_down">아래로 이동</string>
   <string name="action_move_to_top">맨 위로 이동</string>
@@ -589,6 +590,7 @@
   <string name="confirm_end_tournament">토너먼트를 종료하겠습니까?</string>
   <string name="confirm_include_api_keys">API 키를 포함하겠습니까?</string>
   <string name="confirm_merge_studios">스튜디오를 병합할까요?</string>
+  <string name="confirm_merge_performers">배우를 병합할까요?</string>
   <string name="confirm_merge_tags">태그를 병합할까요?</string>
   <string name="confirm_passcode">암호 확인</string>
   <string name="confirm_pin">PIN 확인</string>
@@ -1114,6 +1116,7 @@
   <string name="hint_connection_timed_out_check_address">연결 시간이 초과되었습니다. 주소, 포트 및 프로토콜을 확인하세요.</string>
   <string name="hint_connect_to_stash_server_to">저장된 필터를 관리하려면 Stash 서버에 연결하세요.</string>
   <string name="hint_connect_to_stash_server_to_merge_studios">스튜디오를 병합하려면 Stash 서버에 연결하세요.</string>
+  <string name="hint_connect_to_stash_server_to_merge_performers">배우를 병합하려면 Stash 서버에 연결하세요.</string>
   <string name="hint_connect_to_stash_server_to_merge_tags">태그를 병합하려면 Stash 서버에 연결하세요.</string>
   <string name="hint_connect_to_stash_server_to_see">Charts를 보려면 Stash 서버에 연결하세요.</string>
   <string name="hint_content_settings_require_active_server">콘텐츠 설정을 사용하려면 활성 서버가 필요합니다.</string>
@@ -1345,6 +1348,7 @@
   <string name="hint_this_license_key_is_not">이 라이선스 키는 유효하지 않습니다.</string>
   <string name="hint_this_scene_language_is_not">이 영상 언어는 Apple의 SpeechTranscriber에서 지원되지 않습니다(예: 체코어는 목록에 없음).</string>
   <string name="hint_this_server_has_no_studios">이 서버에는 아직 스튜디오가 없습니다.</string>
+  <string name="hint_this_server_has_no_performers">이 서버에는 아직 배우가 없습니다.</string>
   <string name="hint_this_server_has_no_tags">이 서버에는 아직 태그가 없습니다.</string>
   <string name="hint_this_version_of_stashy_unlocks">이 버전의 stashy는 라이선스 키로 stashy+를 잠금 해제합니다. 오프라인에서 작동하며 이 기기에만 유지됩니다.</string>
   <string name="hint_this_version_of_stashy_unlocks_stashy">이 버전의 stashy는 라이선스 키로 stashy+를 잠금 해제합니다. 받은 키를 붙여넣으세요. 오프라인에서 작동하며 이 기기에만 유지됩니다.</string>

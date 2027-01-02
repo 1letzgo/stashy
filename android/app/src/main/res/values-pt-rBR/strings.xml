@@ -143,6 +143,7 @@
   <string name="action_merge_into">Mesclar em</string>
   <string name="action_merge_into_menu">Mesclar em…</string>
   <string name="action_merge_studios">Mesclar estúdios</string>
+  <string name="action_merge_performers">Mesclar artistas</string>
   <string name="action_merge_tags">Mesclar etiquetas</string>
   <string name="action_move_down">Mover para baixo</string>
   <string name="action_move_to_top">Mover para o topo</string>
@@ -589,6 +590,7 @@
   <string name="confirm_end_tournament">Encerrar torneio?</string>
   <string name="confirm_include_api_keys">Incluir chaves de API?</string>
   <string name="confirm_merge_studios">Mesclar estúdios?</string>
+  <string name="confirm_merge_performers">Mesclar artistas?</string>
   <string name="confirm_merge_tags">Mesclar etiquetas?</string>
   <string name="confirm_passcode">Confirmar código</string>
   <string name="confirm_pin">Confirmar PIN</string>
@@ -1114,6 +1116,7 @@
   <string name="hint_connection_timed_out_check_address">A conexão expirou. Verifique o endereço, a porta e o protocolo.</string>
   <string name="hint_connect_to_stash_server_to">Conecte-se a um servidor Stash para gerenciar seus filtros salvos.</string>
   <string name="hint_connect_to_stash_server_to_merge_studios">Conecte-se a um servidor Stash para mesclar estúdios.</string>
+  <string name="hint_connect_to_stash_server_to_merge_performers">Conecte-se a um servidor Stash para mesclar artistas.</string>
   <string name="hint_connect_to_stash_server_to_merge_tags">Conecte-se a um servidor Stash para mesclar etiquetas.</string>
   <string name="hint_connect_to_stash_server_to_see">Conecte-se a um servidor Stash para ver seus Charts.</string>
   <string name="hint_content_settings_require_active_server">Os ajustes de conteúdo exigem um servidor ativo.</string>
@@ -1345,6 +1348,7 @@
   <string name="hint_this_license_key_is_not">Esta chave de licença não é válida.</string>
   <string name="hint_this_scene_language_is_not">O idioma desta cena não é compatível com o SpeechTranscriber da Apple (ex.: tcheco não está na lista).</string>
   <string name="hint_this_server_has_no_studios">Este servidor ainda não tem estúdios.</string>
+  <string name="hint_this_server_has_no_performers">Este servidor ainda não tem artistas.</string>
   <string name="hint_this_server_has_no_tags">Este servidor ainda não tem etiquetas.</string>
   <string name="hint_this_version_of_stashy_unlocks">Esta versão do stashy desbloqueia o stashy+ com uma chave de licença. Funciona offline e fica neste dispositivo.</string>
   <string name="hint_this_version_of_stashy_unlocks_stashy">Esta versão do stashy desbloqueia o stashy+ com uma chave de licença. Cole a chave que você recebeu — funciona offline e fica neste dispositivo.</string>
