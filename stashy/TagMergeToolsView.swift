@@ -3,7 +3,8 @@
 //  stashy
 //
 //  Tools → Merge Tags: mehrere Tags auf einen einzigen zusammenführen.
-//  Die Seite selbst ist `MergeToolsView` (MergeTools.swift), geteilt mit Merge Studios.
+//  Die Seite selbst ist `MergeToolsView` (MergeTools.swift), geteilt mit Merge Studios
+//  und Merge Performers.
 //
 
 #if !os(tvOS)

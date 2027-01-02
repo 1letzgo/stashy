@@ -1,0 +1,10 @@
+query FindPerformersMergeDetails($ids: [ID!]) {
+  findPerformers(ids: $ids) {
+    performers {
+      id name alias_list urls gender birthdate death_date ethnicity country hair_color eye_color height_cm weight
+      penis_length circumcised measurements fake_tits career_start career_end tattoos piercings details
+      favorite rating100 image_path custom_fields
+      stash_ids { endpoint stash_id updated_at }
+    }
+  }
+}

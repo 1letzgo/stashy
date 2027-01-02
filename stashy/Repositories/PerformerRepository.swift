@@ -321,3 +321,267 @@ final class CoPerformerCache {
         lists = lists.filter { !$0.key.hasPrefix(k + "_") }
     }
 }
+
+#if !os(tvOS)
+// MARK: - Merge (Tools → Merge Performers, Stash 0.31+)
+
+/// A performer as the merge page needs it: `Performer` has neither `stash_ids` nor the group
+/// count. Names are only unique together with the disambiguation, so both are shown.
+struct MergePerformer: Decodable, MergeableItem {
+    let id: String
+    let name: String
+    let mergeUsageSummary: String
+    let mergeStashIds: [MergePresetStashId]
+    /// Left empty on purpose: two people often share an alias, a template must not take the
+    /// wrong one.
+    let mergeAliases: [String] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, disambiguation
+        case sceneCount = "scene_count"
+        case imageCount = "image_count"
+        case galleryCount = "gallery_count"
+        case groupCount = "group_count"
+        case stashIds = "stash_ids"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        let plainName = try container.decode(String.self, forKey: .name)
+        let disambiguation = try container.decodeIfPresent(String.self, forKey: .disambiguation) ?? ""
+        name = disambiguation.isEmpty ? plainName : "\(plainName) (\(disambiguation))"
+        mergeStashIds = MergePresetStashId.from(try container.decodeIfPresent([StashID].self, forKey: .stashIds))
+
+        func count(_ key: CodingKeys) throws -> Int? { try container.decodeIfPresent(Int.self, forKey: key) }
+        var parts: [String] = []
+        MergeUsage.append(&parts, try count(.sceneCount), one: "arg_count_scene", other: "arg_count_scenes")
+        MergeUsage.append(&parts, try count(.imageCount), one: "arg_count_image", other: "arg_count_images")
+        MergeUsage.append(&parts, try count(.galleryCount), one: "arg_count_gallery", other: "arg_count_galleries")
+        MergeUsage.append(&parts, try count(.groupCount), one: "arg_count_group", other: "arg_count_groups")
+        mergeUsageSummary = parts.isEmpty ? tr("unused") : parts.joined(separator: " · ")
+    }
+
+    /// Same name but another ID at the same stash-box: a different person.
+    func isNameMatch(for entry: MergePresetEntry) -> Bool {
+        !mergeStashIds.contains { own in
+            entry.stashIds.contains { $0.endpoint == own.endpoint }
+                && !entry.stashIds.contains(own)
+        }
+    }
+}
+
+enum PerformerMergeError: LocalizedError {
+    case noData
+    case server(String)
+    case image
+
+    var errorDescription: String? {
+        switch self {
+        case .noData: return tr("server_returned_no_data")
+        case .server(let message): return message
+        case .image: return tr("error_load_image")
+        }
+    }
+}
+
+/// `performerMerge` moves scenes, galleries, images and tags, then deletes the sources with
+/// everything else they know. What the destination should keep goes along as `values`; the
+/// same rules as the merge dialog of Stash's web interface. Sources count in the given order.
+enum PerformerMergeValues {
+    /// Taken from the first source that has one, when the destination has none.
+    private static let singleFields = [
+        "gender", "birthdate", "death_date", "ethnicity", "country", "hair_color", "eye_color",
+        "height_cm", "weight", "penis_length", "circumcised", "measurements", "fake_tits",
+        "career_start", "career_end", "tattoos", "piercings", "details", "rating100"
+    ]
+
+    /// Only fields that are set: a null would clear the field. Name and disambiguation never go
+    /// along, they must be unique while the sources still exist.
+    static func build(destination: [String: Any], sources: [[String: Any]]) -> [String: Any] {
+        var values: [String: Any] = [:]
+        values["id"] = destination["id"]
+
+        for field in singleFields where !isSet(destination[field]) {
+            if let value = sources.lazy.compactMap({ $0[field] }).first(where: { isSet($0) }) {
+                values[field] = value
+            }
+        }
+        dropImpossibleDates(from: &values, destination: destination)
+
+        if destination["favorite"] as? Bool != true, sources.contains(where: { $0["favorite"] as? Bool == true }) {
+            values["favorite"] = true
+        }
+
+        let aliases = mergedAliases(destination: destination, sources: sources)
+        if aliases != strings(destination["alias_list"]) { values["alias_list"] = aliases }
+
+        let urls = unique(([destination] + sources).flatMap { strings($0["urls"]) }, key: { $0 })
+        if urls != strings(destination["urls"]) { values["urls"] = urls }
+
+        // One ID per stash-box, the destination's own first.
+        let ownIds = stashIds(destination)
+        let allIds = unique(ownIds + sources.flatMap(stashIds), key: { $0["endpoint"] as? String ?? "" })
+        if allIds.count > ownIds.count { values["stash_ids"] = allIds }
+
+        let ownFields = destination["custom_fields"] as? [String: Any] ?? [:]
+        var addedFields: [String: Any] = [:]
+        for source in sources {
+            for (key, value) in source["custom_fields"] as? [String: Any] ?? [:]
+            where isSet(value) && !isSet(ownFields[key]) && addedFields[key] == nil {
+                addedFields[key] = value
+            }
+        }
+        if !addedFields.isEmpty { values["custom_fields"] = ["partial": addedFields] }
+        return values
+    }
+
+    /// Stash answers with a placeholder (`…/image?default=true`) for a performer without one.
+    static func hasOwnImage(_ performer: [String: Any]) -> Bool {
+        guard let path = performer["image_path"] as? String, !path.isEmpty else { return false }
+        return !path.contains("default=true")
+    }
+
+    private static func isSet(_ value: Any?) -> Bool {
+        guard let value, !(value is NSNull) else { return false }
+        if let text = value as? String { return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return true
+    }
+
+    private static func strings(_ value: Any?) -> [String] { value as? [String] ?? [] }
+
+    private static func stashIds(_ performer: [String: Any]) -> [[String: Any]] {
+        (performer["stash_ids"] as? [[String: Any]] ?? []).map { $0.filter { isSet($0.value) } }
+    }
+
+    private static func unique<T>(_ items: [T], key: (T) -> String) -> [T] {
+        var seen: Set<String> = []
+        return items.filter { seen.insert(key($0)).inserted }
+    }
+
+    /// Stash does not check `performerMerge` for double aliases, so it happens here.
+    private static func mergedAliases(destination: [String: Any], sources: [[String: Any]]) -> [String] {
+        let ownName = (destination["name"] as? String ?? "").lowercased()
+        let all = strings(destination["alias_list"]) + sources.flatMap { source in
+            [source["name"] as? String ?? ""] + strings(source["alias_list"])
+        }
+        return unique(all.filter { isSet($0) && $0.lowercased() != ownName }, key: { $0.lowercased() })
+    }
+
+    /// Birth and death can come from different records. A filled in date that contradicts the
+    /// other one is left out. Dates may be just a year or year and month.
+    private static func dropImpossibleDates(from values: inout [String: Any], destination: [String: Any]) {
+        guard let birth = (values["birthdate"] ?? destination["birthdate"]) as? String,
+              let death = (values["death_date"] ?? destination["death_date"]) as? String else { return }
+        let length = min(birth.count, death.count)
+        guard death.prefix(length) < birth.prefix(length) else { return }
+        values[values["death_date"] != nil ? "death_date" : "birthdate"] = nil
+    }
+}
+
+extension PerformerRepository {
+    /// Every performer with the fields the merge page needs, paged until exhausted.
+    func fetchEveryPerformerForMerge() async throws -> [MergePerformer] {
+        struct Response: Decodable {
+            struct Payload: Decodable { let findPerformers: Result }
+            struct Result: Decodable { let count: Int; let performers: [MergePerformer] }
+            let data: Payload?
+        }
+        let query = GraphQLQueries.loadQuery(named: "findPerformersForMerge")
+        let perPage = 500
+        var collected: [MergePerformer] = []
+        // The cap guards against a backend that always returns full pages.
+        for page in 1...200 {
+            let response: Response = try await graphQLClient.execute(query: query, variables: [
+                "filter": ["page": page, "per_page": perPage, "sort": "name", "direction": "ASC"]
+            ])
+            guard let result = response.data?.findPerformers else { throw PerformerMergeError.noData }
+            collected += result.performers
+            if result.performers.count < perPage || collected.count >= result.count { break }
+        }
+        return collected
+    }
+
+    /// Merges on the server in one transaction: either everything moves or nothing changes.
+    /// `sourceIds` in list order, the first source with a value fills an empty field.
+    func mergePerformers(sourceIds: [String], destinationId: String) async throws {
+        let ids = [destinationId] + sourceIds
+        let details = try await payload("findPerformersMergeDetails", variables: ["ids": ids])
+        let performers = (details["findPerformers"] as? [String: Any])?["performers"] as? [[String: Any]] ?? []
+        let byId = Dictionary(performers.compactMap { performer in
+            (performer["id"] as? String).map { ($0, performer) }
+        }, uniquingKeysWith: { first, _ in first })
+        let sources = sourceIds.compactMap { byId[$0] }
+        // A source whose record is unknown would be deleted without keeping its data.
+        guard let destination = byId[destinationId], !sources.isEmpty, sources.count == sourceIds.count else {
+            throw PerformerMergeError.noData
+        }
+
+        var values = PerformerMergeValues.build(destination: destination, sources: sources)
+        if !PerformerMergeValues.hasOwnImage(destination) {
+            for source in sources where PerformerMergeValues.hasOwnImage(source) {
+                guard let image = try await imageDataURL(source["image_path"] as? String) else { continue }
+                values["image"] = image
+                break
+            }
+        }
+
+        let result = try await payload("performerMerge", variables: [
+            "input": ["source": sourceIds, "destination": destinationId, "values": values]
+        ])
+        guard result["performerMerge"] is [String: Any] else { throw PerformerMergeError.noData }
+
+        let tookImage = values["image"] != nil
+        await MainActor.run {
+            for id in sourceIds {
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("PerformerDeleted"), object: nil, userInfo: ["performerId": id]
+                )
+                CoPerformerCache.shared.invalidate(id)
+            }
+            CoPerformerCache.shared.invalidate(destinationId)
+            if tookImage {
+                let base = ServerConfigManager.shared.loadConfig()?.baseURL ?? ""
+                let path = "\(base)/performer/\(destinationId)/image?t=\(Int(Date().timeIntervalSince1970 * 1000))"
+                // New revision first, then notify, like after "set as performer image".
+                ImageCache.shared.performerImageChanged(performerId: destinationId, newImagePath: path)
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("PerformerImageUpdated"), object: nil,
+                    userInfo: ["performerId": destinationId, "newImagePath": path]
+                )
+            }
+            StashDBViewModel.postEntityUpdated("PerformerUpdated", key: "performerId", id: destinationId)
+        }
+    }
+
+    /// The raw `data` object: custom fields hold any JSON. An error next to `data` counts as well,
+    /// a refused merge answers `{"performerMerge": null}`.
+    private func payload(_ queryName: String, variables: [String: Any]) async throws -> [String: Any] {
+        let raw = try await graphQLClient.executeRaw(
+            query: GraphQLQueries.loadQuery(named: queryName), variables: variables
+        )
+        guard let object = try JSONSerialization.jsonObject(with: raw) as? [String: Any] else {
+            throw PerformerMergeError.noData
+        }
+        if let errors = object["errors"] as? [[String: Any]], let message = errors.first?["message"] as? String {
+            throw PerformerMergeError.server(message)
+        }
+        return object["data"] as? [String: Any] ?? [:]
+    }
+
+    /// Loaded in the app: behind a login the server often cannot fetch its own address.
+    /// nil when there is no image after all (404). Any other failure throws, the merge would
+    /// delete the only copy.
+    private func imageDataURL(_ path: String?) async throws -> String? {
+        guard let path, let url = URL(string: path) else { throw PerformerMergeError.image }
+        let (data, response) = try await StashNetworking.session.data(for: authenticatedStashRequest(for: url))
+        guard let http = response as? HTTPURLResponse else { throw PerformerMergeError.image }
+        if http.statusCode == 404 { return nil }
+        // A login page in front of the server answers 200 with HTML.
+        guard http.statusCode == 200, !data.isEmpty, let type = http.mimeType, type.hasPrefix("image/") else {
+            throw PerformerMergeError.image
+        }
+        return "data:\(type);base64,\(data.base64EncodedString())"
+    }
+}
+#endif

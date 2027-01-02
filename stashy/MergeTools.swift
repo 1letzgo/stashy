@@ -2,7 +2,7 @@
 //  MergeTools.swift
 //  stashy
 //
-//  Tools → Merge Tags / Merge Studios: mehrere Einträge auf einen zusammenführen,
+//  Tools → Merge Tags / Merge Studios / Merge Performers: mehrere Einträge auf einen zusammenführen,
 //  mit lokal gespeicherten Vorlagen (Ziel + Quellen) pro Server.
 //
 
@@ -20,6 +20,12 @@ protocol MergeableItem: Identifiable where ID == String {
     /// unter neuer ID wieder an — wiedererkennbar ist er dann nur hierüber.
     var mergeStashIds: [MergePresetStashId] { get }
     var mergeAliases: [String] { get }
+    /// Darf ein reiner Namenstreffer für diesen Vorlagen-Eintrag gelten?
+    func isNameMatch(for entry: MergePresetEntry) -> Bool
+}
+
+extension MergeableItem {
+    func isNameMatch(for entry: MergePresetEntry) -> Bool { true }
 }
 
 extension Tag: MergeableItem {
@@ -188,13 +194,13 @@ struct MergeItemIndex<Item: MergeableItem> {
         }
         let name = entry.name.lowercased()
         guard !name.isEmpty else { return nil }
-        if let hit = byName[name] { return hit }
+        if let hit = byName[name], hit.isNameMatch(for: entry) { return hit }
         return byAlias[name]
     }
 }
 
-/// UserDefaults-Ablage unter `MergePresets_<kind>_<serverID>` — Tags und Studios
-/// getrennt, und ein anderer Server sieht die Vorlagen nicht.
+/// UserDefaults-Ablage unter `MergePresets_<kind>_<serverID>` — Tags, Studios und
+/// Darsteller getrennt, und ein anderer Server sieht die Vorlagen nicht.
 final class MergePresetStore: ObservableObject {
     let kind: String
     @Published private(set) var presets: [MergePreset] = []
@@ -250,9 +256,9 @@ final class MergePresetStore: ObservableObject {
 
 // MARK: - Configuration
 
-/// Alles, was Tags und Studios unterscheidet: Texte, Laden, Zusammenführen.
+/// Alles, was Tags, Studios und Darsteller unterscheidet: Texte, Laden, Zusammenführen.
 struct MergeToolsConfig<Item: MergeableItem> {
-    /// Nur für den Preset-Schlüssel (`tags`, `studios`).
+    /// Nur für den Preset-Schlüssel (`tags`, `studios`, `performers`).
     let kind: String
     let loadAll: () async throws -> [Item]
     let merge: (_ sourceIds: [String], _ destinationId: String) async throws -> Void
@@ -263,18 +269,26 @@ struct MergeToolsConfig<Item: MergeableItem> {
 /// Texte je Art. Jeder Satz hat seinen eigenen Key: ein eingesetztes "tag"/"studio" bliebe
 /// in jeder Übersetzung englisch und passt in vielen Sprachen grammatisch nicht.
 extension MergeToolsConfig {
-    private var isTags: Bool { kind == "tags" }
-    var title: String { tr(isTags ? "tags" : "studios") }
-    var searchSectionTitle: String { tr(isTags ? "search_tags" : "search_studios") }
-    var searchPrompt: String { tr(isTags ? "placeholder_search_tags" : "placeholder_search_studios") }
-    var confirmTitle: String { tr(isTags ? "confirm_merge_tags" : "confirm_merge_studios") }
-    var emptyServerText: String { tr(isTags ? "hint_this_server_has_no_tags" : "hint_this_server_has_no_studios") }
-    var mergeAction: String { tr(isTags ? "action_merge_tags" : "action_merge_studios") }
-    var loadError: String { tr(isTags ? "error_load_tags" : "error_load_studios") }
+    private func text(tags: String, studios: String, performers: String) -> String {
+        switch kind {
+        case "tags": return tags
+        case "performers": return performers
+        default: return studios
+        }
+    }
+    var title: String { tr(text(tags: "tags", studios: "studios", performers: "performers")) }
+    var searchSectionTitle: String { tr(text(tags: "search_tags", studios: "search_studios", performers: "search_performers")) }
+    var searchPrompt: String { tr(text(tags: "placeholder_search_tags", studios: "placeholder_search_studios", performers: "placeholder_search_performers")) }
+    var confirmTitle: String { tr(text(tags: "confirm_merge_tags", studios: "confirm_merge_studios", performers: "confirm_merge_performers")) }
+    var emptyServerText: String { tr(text(tags: "hint_this_server_has_no_tags", studios: "hint_this_server_has_no_studios", performers: "hint_this_server_has_no_performers")) }
+    var mergeAction: String { tr(text(tags: "action_merge_tags", studios: "action_merge_studios", performers: "action_merge_performers")) }
+    var loadError: String { tr(text(tags: "error_load_tags", studios: "error_load_studios", performers: "error_load_performers")) }
     /// "1 tag" / "3 studios".
     func counted(_ count: Int) -> String {
-        if isTags { return tr(count == 1 ? "arg_count_tag" : "arg_count_tags", count) }
-        return tr(count == 1 ? "arg_count_studio" : "arg_count_studios", count)
+        let key = count == 1
+            ? text(tags: "arg_count_tag", studios: "arg_count_studio", performers: "arg_count_performer")
+            : text(tags: "arg_count_tags", studios: "arg_count_studios", performers: "arg_count_performers")
+        return tr(key, count)
     }
 }
 
@@ -797,7 +811,7 @@ struct MergeToolsView<Item: MergeableItem>: View {
                 // Der Index wandert mit den vorherigen Merges; deshalb pro Vorlage neu auflösen.
                 let resolvedNow = await MainActor.run { resolveSources(of: job.preset).resolved }
                 guard !resolvedNow.isEmpty else { continue }
-                let sourceIds = resolvedNow.map(\.id)
+                let sourceIds = await MainActor.run { inListOrder(resolvedNow.map(\.id)) }
                 do {
                     try await config.merge(sourceIds, job.destination.id)
                     mergedTotal += sourceIds.count
@@ -905,6 +919,13 @@ struct MergeToolsView<Item: MergeableItem>: View {
         activePreset = nil
     }
 
+    /// Feste Reihenfolge statt der eines `Set`: bei Darstellern füllt die erste Quelle
+    /// leere Felder des Ziels.
+    private func inListOrder(_ ids: [String]) -> [String] {
+        let position = Dictionary(allItems.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ids.sorted { (position[$0] ?? .max, $0) < (position[$1] ?? .max, $1) }
+    }
+
     private func toggle(_ item: Item) {
         if sources.contains(item.id) {
             sources.remove(item.id)
@@ -942,7 +963,7 @@ struct MergeToolsView<Item: MergeableItem>: View {
 
     private func merge() {
         guard let destination, !sources.isEmpty else { return }
-        let sourceIds = Array(sources)
+        let sourceIds = inListOrder(Array(sources))
         let mergedCount = sourceIds.count
         isMerging = true
         HapticManager.light()
@@ -1078,6 +1099,28 @@ struct StudioMergeToolsView: View {
                 // Gelöschte Studios dürfen in Filter-Pickern und Logo-Caches nicht weiterleben.
                 FilterPickerOptionsStore.shared.invalidate()
                 Task { await StudioLogoStore.shared.forgetMissing() }
+            }
+        ))
+    }
+}
+
+// MARK: - Performers
+
+/// Tools → Merge Performers. Der Server macht es selbst (`performerMerge`, ab Stash 0.31);
+/// was vom Steckbrief der Quellen bleibt, steht in `PerformerMergeValues`.
+struct PerformerMergeToolsView: View {
+    private static let repository = PerformerRepository()
+
+    var body: some View {
+        MergeToolsView(config: MergeToolsConfig<MergePerformer>(
+            kind: "performers",
+            loadAll: { try await Self.repository.fetchEveryPerformerForMerge() },
+            merge: { sources, destination in
+                try await Self.repository.mergePerformers(sourceIds: sources, destinationId: destination)
+            },
+            didMerge: {
+                // Gelöschte Darsteller dürfen in Filter-Pickern nicht weiterleben.
+                FilterPickerOptionsStore.shared.invalidate()
             }
         ))
     }
