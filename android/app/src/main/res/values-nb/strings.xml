@@ -143,6 +143,7 @@
   <string name="action_merge_into">Slå sammen med</string>
   <string name="action_merge_into_menu">Slå sammen med…</string>
   <string name="action_merge_studios">Slå sammen studioer</string>
+  <string name="action_merge_performers">Slå sammen utøvere</string>
   <string name="action_merge_tags">Slå sammen tagger</string>
   <string name="action_move_down">Flytt ned</string>
   <string name="action_move_to_top">Flytt til toppen</string>
@@ -589,6 +590,7 @@
   <string name="confirm_end_tournament">Avslutte turneringen?</string>
   <string name="confirm_include_api_keys">Ta med API-nøkler?</string>
   <string name="confirm_merge_studios">Slå sammen studioer?</string>
+  <string name="confirm_merge_performers">Slå sammen utøvere?</string>
   <string name="confirm_merge_tags">Slå sammen tagger?</string>
   <string name="confirm_passcode">Bekreft kode</string>
   <string name="confirm_pin">Bekreft PIN</string>
@@ -1114,6 +1116,7 @@
   <string name="hint_connection_timed_out_check_address">Tidsavbrudd for tilkoblingen. Sjekk adresse, port og protokoll.</string>
   <string name="hint_connect_to_stash_server_to">Koble til en Stash-server for å administrere de lagrede filtrene dine.</string>
   <string name="hint_connect_to_stash_server_to_merge_studios">Koble til en Stash-server for å slå sammen studioer.</string>
+  <string name="hint_connect_to_stash_server_to_merge_performers">Koble til en Stash-server for å slå sammen utøvere.</string>
   <string name="hint_connect_to_stash_server_to_merge_tags">Koble til en Stash-server for å slå sammen tagger.</string>
   <string name="hint_connect_to_stash_server_to_see">Koble til en Stash-server for å se Charts.</string>
   <string name="hint_content_settings_require_active_server">Innholdsinnstillinger krever en aktiv server.</string>
@@ -1345,6 +1348,7 @@
   <string name="hint_this_license_key_is_not">Denne lisensnøkkelen er ikke gyldig.</string>
   <string name="hint_this_scene_language_is_not">Dette scenespråket støttes ikke av Apples SpeechTranscriber (f.eks. er ikke tsjekkisk på listen).</string>
   <string name="hint_this_server_has_no_studios">Denne serveren har ingen studioer ennå.</string>
+  <string name="hint_this_server_has_no_performers">Denne serveren har ingen utøvere ennå.</string>
   <string name="hint_this_server_has_no_tags">Denne serveren har ingen tagger ennå.</string>
   <string name="hint_this_version_of_stashy_unlocks">Denne versjonen av stashy låser opp stashy+ med en lisensnøkkel. Den fungerer uten nett og blir værende på denne enheten.</string>
   <string name="hint_this_version_of_stashy_unlocks_stashy">Denne versjonen av stashy låser opp stashy+ med en lisensnøkkel. Lim inn nøkkelen du fikk – den fungerer uten nett og blir værende på denne enheten.</string>

@@ -23,6 +23,7 @@ class ServerAccessTest {
     @After fun plainStashAgain() {
         ServerAccess.rights = AccountRights()
         ServerCapabilities.supports032 = false
+        ServerCapabilities.supports031 = false
     }
 
     @Test fun rolesFromTheServer() {
@@ -60,7 +61,7 @@ class ServerAccessTest {
     }
 
     @Test fun editorsChangeEntriesButNoFiles() {
-        for (f in listOf("sceneUpdate", "imageUpdate", "performerUpdate", "saveFilter", "metadataScan", "metadataGenerate", "stopJob", "tagsMerge", "imageDestroy")) assertTrue(f, allowed(editor, f))
+        for (f in listOf("sceneUpdate", "imageUpdate", "performerUpdate", "saveFilter", "metadataScan", "metadataGenerate", "stopJob", "tagsMerge", "performerMerge", "imageDestroy")) assertTrue(f, allowed(editor, f))
         for (f in listOf("deleteFiles", "metadataClean", "metadataCleanGenerated", "backupDatabase", "optimiseDatabase")) assertFalse(f, allowed(editor, f))
         assertTrue(allowed(editor, "imageDestroy", mapOf("id" to "1", "delete_file" to false)))
         assertFalse(allowed(editor, "imageDestroy", mapOf("id" to "1", "delete_file" to true)))
@@ -82,6 +83,8 @@ class ServerAccessTest {
     }
 
     @Test fun plainStashOffersEverything() {
+        assertEquals(ToolsTab.entries - ToolsTab.MergePerformers, ToolsTab.entries.filter { it in ToolsTab.sorted }) // Stash before 0.31
+        ServerCapabilities.supports031 = true
         assertEquals(ToolsTab.entries.toSet(), ToolsTab.sorted.toSet())
         assertEquals(ServerTaskEntry.entries, ServerTaskEntry.available)
         assertTrue(canSavePreset("7"))
@@ -97,6 +100,7 @@ class ServerAccessTest {
     }
 
     @Test fun editorsSeeEverythingButMaintenanceAndSceneDelete() {
+        ServerCapabilities.supports031 = true
         ServerAccess.rights = editor
         assertEquals(ToolsTab.entries.toSet(), ToolsTab.sorted.toSet())
         assertEquals(ServerTaskEntry.entries - ServerTaskEntry.Maintenance, ServerTaskEntry.available)

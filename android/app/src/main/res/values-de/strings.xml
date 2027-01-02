@@ -143,6 +143,7 @@
   <string name="action_merge_into">Zusammenführen in</string>
   <string name="action_merge_into_menu">Zusammenführen in…</string>
   <string name="action_merge_studios">Studios zusammenführen</string>
+  <string name="action_merge_performers">Darsteller zusammenführen</string>
   <string name="action_merge_tags">Tags zusammenführen</string>
   <string name="action_move_down">Nach unten</string>
   <string name="action_move_to_top">Ganz nach oben</string>
@@ -589,6 +590,7 @@
   <string name="confirm_end_tournament">Turnier beenden?</string>
   <string name="confirm_include_api_keys">API-Schlüssel einschließen?</string>
   <string name="confirm_merge_studios">Studios zusammenführen?</string>
+  <string name="confirm_merge_performers">Darsteller zusammenführen?</string>
   <string name="confirm_merge_tags">Tags zusammenführen?</string>
   <string name="confirm_passcode">Code bestätigen</string>
   <string name="confirm_pin">PIN bestätigen</string>
@@ -1114,6 +1116,7 @@
   <string name="hint_connection_timed_out_check_address">Zeitüberschreitung der Verbindung. Prüfe Adresse, Port und Protokoll.</string>
   <string name="hint_connect_to_stash_server_to">Verbinde dich mit einem Stash-Server, um deine gespeicherten Filter zu verwalten.</string>
   <string name="hint_connect_to_stash_server_to_merge_studios">Verbinde dich mit einem Stash-Server, um Studios zusammenzuführen.</string>
+  <string name="hint_connect_to_stash_server_to_merge_performers">Verbinde dich mit einem Stash-Server, um Darsteller zusammenzuführen.</string>
   <string name="hint_connect_to_stash_server_to_merge_tags">Verbinde dich mit einem Stash-Server, um Tags zusammenzuführen.</string>
   <string name="hint_connect_to_stash_server_to_see">Verbinde dich mit einem Stash-Server, um deine Charts zu sehen.</string>
   <string name="hint_content_settings_require_active_server">Inhaltseinstellungen erfordern einen aktiven Server.</string>
@@ -1345,6 +1348,7 @@
   <string name="hint_this_license_key_is_not">Dieser Lizenzschlüssel ist ungültig.</string>
   <string name="hint_this_scene_language_is_not">Die Sprache dieser Szene wird von Apples SpeechTranscriber nicht unterstützt (z. B. steht Tschechisch nicht auf der Liste).</string>
   <string name="hint_this_server_has_no_studios">Dieser Server hat noch keine Studios.</string>
+  <string name="hint_this_server_has_no_performers">Dieser Server hat noch keine Darsteller.</string>
   <string name="hint_this_server_has_no_tags">Dieser Server hat noch keine Tags.</string>
   <string name="hint_this_version_of_stashy_unlocks">Diese Version von stashy schaltet stashy+ mit einem Lizenzschlüssel frei. Er funktioniert offline und bleibt auf diesem Gerät.</string>
   <string name="hint_this_version_of_stashy_unlocks_stashy">Diese Version von stashy schaltet stashy+ mit einem Lizenzschlüssel frei. Füge den erhaltenen Schlüssel ein – er funktioniert offline und bleibt auf diesem Gerät.</string>

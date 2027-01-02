@@ -7,31 +7,39 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.letzgo.stashy.data.GraphQL
+import de.letzgo.stashy.data.ImageRefresh
+import de.letzgo.stashy.data.Net
 import de.letzgo.stashy.data.Prefs
 import de.letzgo.stashy.data.ServerConfigManager
 import de.letzgo.stashy.data.StashID
 import de.letzgo.stashy.data.arr
+import de.letzgo.stashy.data.await
 import de.letzgo.stashy.data.obj
 import de.letzgo.stashy.data.stringOrNull
 import de.letzgo.stashy.data.vars
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import okhttp3.Request
 import java.text.Collator
 import java.util.Locale
 import java.util.UUID
 import de.letzgo.stashy.data.ServerTasksRepository
 
 // iOS: `MergeTools.swift` (models, presets, index) + `TagRepository` / `StudioRepository`
-// merge functions. Tools → Merge Tags / Merge Studios.
+// merge functions. Tools → Merge Tags / Merge Studios / Merge Performers.
 
 private val MergeJson = kotlinx.serialization.json.Json {
     ignoreUnknownKeys = true
@@ -51,6 +59,8 @@ interface MergeableItem {
     /** Stable features for templates: a scraper re-creates a merged source under a new id. */
     val mergeStashIds: List<MergePresetStashId>
     val mergeAliases: List<String>
+    /** A template entry found by name alone must not contradict the item's stash_ids (performers share names). */
+    val mergeNameNeedsSameStashIds: Boolean get() = false
 }
 
 /** iOS: `Tag` as returned by `findTagsForMerge` (with aliases and stash_ids). */
@@ -99,6 +109,34 @@ data class MergeStudio(
         MergeUsage.append(parts, imageCount, R.string.arg_count_image, R.string.arg_count_images)
         MergeUsage.append(parts, galleryCount, R.string.arg_count_gallery, R.string.arg_count_galleries)
         MergeUsage.append(parts, performerCount, R.string.arg_count_performer, R.string.arg_count_performers)
+        return if (parts.isEmpty()) tr(R.string.unused) else parts.joinToString(" · ")
+    }
+}
+
+/** iOS: `MergePerformer` as returned by `findPerformersForMerge`. */
+@Serializable
+data class MergePerformer(
+    override val id: String,
+    @SerialName("name") val plainName: String = "",
+    val disambiguation: String? = null,
+    @SerialName("scene_count") val sceneCount: Int? = null,
+    @SerialName("image_count") val imageCount: Int? = null,
+    @SerialName("gallery_count") val galleryCount: Int? = null,
+    @SerialName("group_count") val groupCount: Int? = null,
+    @SerialName("stash_ids") val stashIds: List<StashID>? = null,
+) : MergeableItem {
+    /** "Anna (blonde)": only name and disambiguation together are unique in Stash. */
+    override val name: String get() = disambiguation?.trim()?.takeIf { it.isNotEmpty() }?.let { "$plainName ($it)" } ?: plainName
+    override val mergeStashIds: List<MergePresetStashId> get() = MergePresetStashId.from(stashIds)
+    /** None: another person may carry the same alias, and a merge cannot be undone. */
+    override val mergeAliases: List<String> get() = emptyList()
+    override val mergeNameNeedsSameStashIds: Boolean get() = true
+    override val mergeUsageSummary: String get() {
+        val parts = mutableListOf<String>()
+        MergeUsage.append(parts, sceneCount, R.string.arg_count_scene, R.string.arg_count_scenes)
+        MergeUsage.append(parts, imageCount, R.string.arg_count_image, R.string.arg_count_images)
+        MergeUsage.append(parts, galleryCount, R.string.arg_count_gallery, R.string.arg_count_galleries)
+        MergeUsage.append(parts, groupCount, R.string.arg_count_group, R.string.arg_count_groups)
         return if (parts.isEmpty()) tr(R.string.unused) else parts.joinToString(" · ")
     }
 }
@@ -224,8 +262,13 @@ class MergeItemIndex<T : MergeableItem>(items: List<T> = emptyList()) {
         for (s in entry.stashIds) byStashId[key(s)]?.let { return it }
         val n = entry.name.lowercase()
         if (n.isEmpty()) return null
-        return byName[n] ?: byAlias[n]
+        val hit = byName[n] ?: byAlias[n] ?: return null
+        return hit.takeUnless { it.mergeNameNeedsSameStashIds && contradicts(entry.stashIds, it.mergeStashIds) }
     }
+
+    /** Both know the same stash-box, but under different ids: two different persons. */
+    private fun contradicts(a: List<MergePresetStashId>, b: List<MergePresetStashId>): Boolean =
+        a.any { x -> b.any { it.endpoint == x.endpoint } && b.none { it == x } }
 }
 
 /**
@@ -267,6 +310,88 @@ class MergePresetStore(val kind: String) {
     private fun persist() = Prefs.setString(key, MergePresetCodec.encode(presets))
 }
 
+// MARK: - Performer values
+
+/**
+ * iOS: `PerformerMergeValues` — Stash's `performerMerge` only moves scenes, images, galleries and
+ * tags and then deletes the sources. What they know beyond that goes along as `values`, chosen like
+ * Stash's own merge dialog: lists are united, empty fields take the first source's value.
+ * Name and disambiguation stay the destination's (its own pair is the only one surely unique).
+ */
+object PerformerMergeValues {
+    private val singleFields = listOf(
+        "gender", "ethnicity", "country", "hair_color", "eye_color", "height_cm", "weight", "penis_length", "circumcised",
+        "measurements", "fake_tits", "career_start", "career_end", "tattoos", "piercings", "details", "rating100",
+    )
+
+    /** A `PerformerUpdateInput` with set fields only: Stash clears a field that is sent as null. */
+    fun build(destination: JsonObject, sources: List<JsonObject>, image: String? = null): JsonObject = buildJsonObject {
+        destination["id"]?.let { put("id", it) }
+
+        val name = destination["name"].stringOrNull.orEmpty()
+        val aliases = strings(destination, "alias_list")
+        // performerMerge does not clean the list itself, unlike performerUpdate.
+        val seen = mutableSetOf(name.trim().lowercase())
+        val allAliases = (aliases + sources.mapNotNull { it["name"].stringOrNull } + sources.flatMap { strings(it, "alias_list") })
+            .map { it.trim() }.filter { it.isNotEmpty() && seen.add(it.lowercase()) }
+        if (allAliases != aliases) put("alias_list", JsonArray(allAliases.map { JsonPrimitive(it) }))
+
+        val urls = strings(destination, "urls")
+        val allUrls = (urls + sources.flatMap { strings(it, "urls") }).filter { it.isNotBlank() }.distinct()
+        if (allUrls != urls) put("urls", JsonArray(allUrls.map { JsonPrimitive(it) }))
+
+        val stashIds = objects(destination, "stash_ids")
+        val known = stashIds.mapTo(mutableSetOf()) { it["endpoint"].stringOrNull }
+        val newStashIds = sources.flatMap { objects(it, "stash_ids") }.filter { known.add(it["endpoint"].stringOrNull) }
+        if (newStashIds.isNotEmpty()) put("stash_ids", JsonArray(stashIds + newStashIds))
+
+        for (field in singleFields) if (!isSet(destination[field])) firstSet(sources, field)?.let { put(field, it) }
+
+        // A life that ends before it starts would be nonsense from two different sources.
+        val birth = destination["birthdate"].takeIf(::isSet)
+        val death = destination["death_date"].takeIf(::isSet)
+        val newBirth = if (birth == null) firstSet(sources, "birthdate") else null
+        val newDeath = if (death == null) firstSet(sources, "death_date") else null
+        val fits = inOrder((birth ?: newBirth).stringOrNull, (death ?: newDeath).stringOrNull)
+        if (newBirth != null && (fits || death == null)) put("birthdate", newBirth)
+        if (newDeath != null && fits) put("death_date", newDeath)
+
+        val isFavorite = { o: JsonObject -> (o["favorite"] as? JsonPrimitive)?.booleanOrNull == true }
+        if (!isFavorite(destination) && sources.any(isFavorite)) put("favorite", JsonPrimitive(true))
+
+        val own = destination["custom_fields"].obj.orEmpty()
+        val missing = LinkedHashMap<String, JsonElement>()
+        for (source in sources) for ((key, value) in source["custom_fields"].obj.orEmpty()) {
+            if (isSet(value) && !isSet(own[key]) && key !in missing) missing[key] = value
+        }
+        if (missing.isNotEmpty()) put("custom_fields", JsonObject(mapOf("partial" to JsonObject(missing))))
+
+        if (image != null) put("image", JsonPrimitive(image))
+    }
+
+    /** Stash marks the silhouette of a performer without a picture with `default=true`. */
+    fun ownImage(performer: JsonObject): String? =
+        performer["image_path"].stringOrNull?.takeIf { it.isNotBlank() && !it.contains("default=true") }
+
+    private fun isSet(value: JsonElement?): Boolean = when (value) {
+        null, JsonNull -> false
+        is JsonPrimitive -> !value.isString || value.content.isNotBlank()
+        else -> true
+    }
+
+    private fun firstSet(sources: List<JsonObject>, field: String): JsonElement? = sources.firstNotNullOfOrNull { s -> s[field].takeIf(::isSet) }
+
+    /** Dates may be a year or a month only; the shared part decides. */
+    private fun inOrder(birth: String?, death: String?): Boolean {
+        if (birth == null || death == null) return true
+        val length = minOf(birth.length, death.length)
+        return birth.take(length) <= death.take(length)
+    }
+
+    private fun strings(o: JsonObject, field: String) = o[field].arr?.mapNotNull { it.stringOrNull }.orEmpty()
+    private fun objects(o: JsonObject, field: String) = o[field].arr?.mapNotNull { it.obj }.orEmpty()
+}
+
 // MARK: - Repository
 
 /** iOS: `StudioMergeError`. */
@@ -276,7 +401,13 @@ sealed class StudioMergeError(message: String) : Exception(message) {
     object DestroyFailed : StudioMergeError(tr(R.string.sources_could_not_be_deleted))
 }
 
-/** iOS: merge parts of `TagRepository` and `StudioRepository`. */
+/** iOS: `PerformerMergeError`; nothing was changed on the server yet. */
+sealed class PerformerMergeError(message: String) : Exception(message) {
+    object NoData : PerformerMergeError(tr(R.string.server_returned_no_data))
+    object ImageFailed : PerformerMergeError(tr(R.string.error_load_image))
+}
+
+/** iOS: merge parts of `TagRepository`, `StudioRepository` and `PerformerRepository`. */
 object MergeRepository {
     private const val PER_PAGE = 500
 
@@ -304,6 +435,53 @@ object MergeRepository {
         throw e
     } catch (e: Exception) {
         fetchEvery("findStudios", "findStudios", "studios", MergeStudio.serializer())
+    }
+
+    /** iOS: `fetchEveryPerformerForMerge` (Stash 0.31+, like the tool itself). */
+    suspend fun fetchEveryPerformerForMerge(): List<MergePerformer> =
+        fetchEvery("findPerformersForMerge", "findPerformers", "performers", MergePerformer.serializer())
+
+    /**
+     * iOS: `PerformerRepository.mergePerformers` — one `performerMerge`, all or nothing on the server.
+     * The profiles are read fresh right before, so an edit made meanwhile is not overwritten.
+     * [sourceIds] in list order: the first source with a value fills a gap of the destination.
+     */
+    suspend fun mergePerformers(sourceIds: List<String>, destinationId: String) {
+        val data = GraphQL.named("findPerformersMergeDetails", vars("ids" to (listOf(destinationId) + sourceIds)))
+        val byId = data["findPerformers"].obj?.get("performers").arr?.mapNotNull { it.obj }.orEmpty().associateBy { it["id"].stringOrNull }
+        val destination = byId[destinationId] ?: throw PerformerMergeError.NoData
+        val sources = sourceIds.map { byId[it] ?: throw PerformerMergeError.NoData }
+        val image = if (PerformerMergeValues.ownImage(destination) == null) firstImage(sources) else null
+        val values = PerformerMergeValues.build(destination, sources, image)
+        GraphQL.named("performerMerge", vars("input" to mapOf("source" to sourceIds, "destination" to destinationId, "values" to values)))
+        if (image != null) ImageRefresh.performerImageChanged(destinationId, null)
+        ServerTasksRepository.postDestroyed("performersDestroy", sourceIds)
+    }
+
+    /**
+     * The first source picture as a data URL: the server often cannot fetch its own address (sign-in).
+     * A picture that fails to load stops the merge, because it would be gone with its performer;
+     * only one the server does not have (404) is passed over.
+     */
+    private suspend fun firstImage(sources: List<JsonObject>): String? = withContext(Dispatchers.IO) {
+        for (url in sources.mapNotNull(PerformerMergeValues::ownImage)) {
+            val dataUrl = try {
+                Net.imageClient.newCall(Request.Builder().url(url).build()).await().use { response ->
+                    if (response.code == 404) return@use null
+                    val body = response.body
+                    val type = body?.contentType()
+                    val bytes = body?.bytes()
+                    if (!response.isSuccessful || type?.type != "image" || bytes == null || bytes.isEmpty()) throw PerformerMergeError.ImageFailed
+                    "data:image/${type.subtype};base64," + java.util.Base64.getEncoder().encodeToString(bytes)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw PerformerMergeError.ImageFailed
+            }
+            if (dataUrl != null) return@withContext dataUrl
+        }
+        null
     }
 
     private suspend fun <T> fetchEvery(doc: String, field: String, listField: String, ser: kotlinx.serialization.KSerializer<T>): List<T> {

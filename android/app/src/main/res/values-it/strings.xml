@@ -143,6 +143,7 @@
   <string name="action_merge_into">Unisci in</string>
   <string name="action_merge_into_menu">Unisci in…</string>
   <string name="action_merge_studios">Unisci studi</string>
+  <string name="action_merge_performers">Unisci performer</string>
   <string name="action_merge_tags">Unisci tag</string>
   <string name="action_move_down">Sposta giù</string>
   <string name="action_move_to_top">Sposta in cima</string>
@@ -589,6 +590,7 @@
   <string name="confirm_end_tournament">Terminare il torneo?</string>
   <string name="confirm_include_api_keys">Includere le chiavi API?</string>
   <string name="confirm_merge_studios">Unire gli studi?</string>
+  <string name="confirm_merge_performers">Unire i performer?</string>
   <string name="confirm_merge_tags">Unire i tag?</string>
   <string name="confirm_passcode">Conferma codice</string>
   <string name="confirm_pin">Conferma PIN</string>
@@ -1114,6 +1116,7 @@
   <string name="hint_connection_timed_out_check_address">Connessione scaduta. Controlla indirizzo, porta e protocollo.</string>
   <string name="hint_connect_to_stash_server_to">Connettiti a un server Stash per gestire i tuoi filtri salvati.</string>
   <string name="hint_connect_to_stash_server_to_merge_studios">Connettiti a un server Stash per unire gli studi.</string>
+  <string name="hint_connect_to_stash_server_to_merge_performers">Connettiti a un server Stash per unire i performer.</string>
   <string name="hint_connect_to_stash_server_to_merge_tags">Connettiti a un server Stash per unire i tag.</string>
   <string name="hint_connect_to_stash_server_to_see">Connettiti a un server Stash per vedere le tue Charts.</string>
   <string name="hint_content_settings_require_active_server">Le impostazioni dei contenuti richiedono un server attivo.</string>
@@ -1345,6 +1348,7 @@
   <string name="hint_this_license_key_is_not">Questa chiave di licenza non è valida.</string>
   <string name="hint_this_scene_language_is_not">Questa lingua della scena non è supportata da SpeechTranscriber di Apple (ad es. il ceco non è nell\'elenco).</string>
   <string name="hint_this_server_has_no_studios">Questo server non ha ancora studi.</string>
+  <string name="hint_this_server_has_no_performers">Questo server non ha ancora performer.</string>
   <string name="hint_this_server_has_no_tags">Questo server non ha ancora tag.</string>
   <string name="hint_this_version_of_stashy_unlocks">Questa versione di stashy sblocca stashy+ con una chiave di licenza. Funziona offline e resta su questo dispositivo.</string>
   <string name="hint_this_version_of_stashy_unlocks_stashy">Questa versione di stashy sblocca stashy+ con una chiave di licenza. Incolla la chiave che hai ricevuto: funziona offline e resta su questo dispositivo.</string>

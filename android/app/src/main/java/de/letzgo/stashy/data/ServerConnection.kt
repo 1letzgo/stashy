@@ -155,9 +155,9 @@ object ServerCapabilities {
     var supports032 by androidx.compose.runtime.mutableStateOf(false)
         internal set
 
-    /** Stash 0.31: image phashes in Generate and Scan (iOS `supports031`). */
+    /** Stash 0.31: image phashes in Generate and Scan, merging performers (iOS `supports031`). */
     var supports031 by androidx.compose.runtime.mutableStateOf(false)
-        private set
+        internal set
 
     fun isAtLeast031(version: String?): Boolean {
         val parts = version?.trim()?.trimStart('v', 'V')?.takeWhile { it.isDigit() || it == '.' }

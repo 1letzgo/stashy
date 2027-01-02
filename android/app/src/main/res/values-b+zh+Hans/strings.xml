@@ -143,6 +143,7 @@
   <string name="action_merge_into">合并到</string>
   <string name="action_merge_into_menu">合并到…</string>
   <string name="action_merge_studios">合并工作室</string>
+  <string name="action_merge_performers">合并演员</string>
   <string name="action_merge_tags">合并标签</string>
   <string name="action_move_down">下移</string>
   <string name="action_move_to_top">移到顶部</string>
@@ -589,6 +590,7 @@
   <string name="confirm_end_tournament">要结束锦标赛吗？</string>
   <string name="confirm_include_api_keys">要包含 API 密钥吗？</string>
   <string name="confirm_merge_studios">合并工作室？</string>
+  <string name="confirm_merge_performers">合并演员？</string>
   <string name="confirm_merge_tags">合并标签？</string>
   <string name="confirm_passcode">确认密码</string>
   <string name="confirm_pin">确认 PIN 码</string>
@@ -1114,6 +1116,7 @@
   <string name="hint_connection_timed_out_check_address">连接超时。请检查地址、端口和协议。</string>
   <string name="hint_connect_to_stash_server_to">连接到 Stash 服务器以管理你的已存过滤器。</string>
   <string name="hint_connect_to_stash_server_to_merge_studios">连接到 Stash 服务器以合并工作室。</string>
+  <string name="hint_connect_to_stash_server_to_merge_performers">连接到 Stash 服务器以合并演员。</string>
   <string name="hint_connect_to_stash_server_to_merge_tags">连接到 Stash 服务器以合并标签。</string>
   <string name="hint_connect_to_stash_server_to_see">连接到 Stash 服务器以查看你的 Charts。</string>
   <string name="hint_content_settings_require_active_server">内容设置需要当前服务器。</string>
@@ -1345,6 +1348,7 @@
   <string name="hint_this_license_key_is_not">此许可证密钥无效。</string>
   <string name="hint_this_scene_language_is_not">Apple 的 SpeechTranscriber 不支持此短片语言（例如捷克语不在列表中）。</string>
   <string name="hint_this_server_has_no_studios">此服务器上还没有工作室。</string>
+  <string name="hint_this_server_has_no_performers">此服务器上还没有演员。</string>
   <string name="hint_this_server_has_no_tags">此服务器上还没有标签。</string>
   <string name="hint_this_version_of_stashy_unlocks">此版本的 stashy 通过许可证密钥解锁 stashy+。它可离线使用并保留在此设备上。</string>
   <string name="hint_this_version_of_stashy_unlocks_stashy">此版本的 stashy 通过许可证密钥解锁 stashy+。粘贴你收到的密钥 — 它可离线使用并保留在此设备上。</string>

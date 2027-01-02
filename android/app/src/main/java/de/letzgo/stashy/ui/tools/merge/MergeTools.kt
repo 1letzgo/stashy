@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.letzgo.stashy.data.ServerConfigManager
+import de.letzgo.stashy.data.tools.MergePerformer
 import de.letzgo.stashy.data.tools.MergePreset
 import de.letzgo.stashy.data.tools.MergePresetEntry
 import de.letzgo.stashy.data.tools.MergePresetStore
@@ -95,9 +96,9 @@ import kotlinx.coroutines.launch
 // iOS: `MergeTools.swift` (`MergeToolsView`, `MergeDestinationSheet`, `StudioMergeToolsView`)
 // and `TagMergeToolsView.swift`.
 
-/** iOS: `MergeToolsConfig` — everything that differs between tags and studios. */
+/** iOS: `MergeToolsConfig` — everything that differs between tags, studios and performers. */
 class MergeToolsConfig<T : MergeableItem>(
-    /** Only for the template key (`tags`, `studios`). */
+    /** Only for the template key (`tags`, `studios`, `performers`). */
     val kind: String,
     val loadAll: suspend () -> List<T>,
     val merge: suspend (sourceIds: List<String>, destinationId: String) -> Unit,
@@ -106,19 +107,24 @@ class MergeToolsConfig<T : MergeableItem>(
 ) {
     // One key per sentence and kind: an inserted "tag"/"studio" would stay English in every
     // translation and rarely fits the grammar of the sentence around it.
-    private val isTags get() = kind == "tags"
-    val title: String get() = tr(if (isTags) R.string.tags else R.string.studios)
-    val searchPrompt: String get() = tr(if (isTags) R.string.placeholder_search_tags else R.string.placeholder_search_studios)
-    val confirmTitle: String get() = tr(if (isTags) R.string.confirm_merge_tags else R.string.confirm_merge_studios)
-    val emptyServerText: String get() = tr(if (isTags) R.string.hint_this_server_has_no_tags else R.string.hint_this_server_has_no_studios)
-    val mergeAction: String get() = tr(if (isTags) R.string.action_merge_tags else R.string.action_merge_studios)
-    val loadError: String get() = tr(if (isTags) R.string.error_load_tags else R.string.error_load_studios)
-    val noServerText: String get() = tr(if (isTags) R.string.hint_connect_to_stash_server_to_merge_tags else R.string.hint_connect_to_stash_server_to_merge_studios)
-    /** "1 tag" / "3 studios". */
-    fun counted(count: Int): String = when {
-        isTags -> tr(if (count == 1) R.string.arg_count_tag else R.string.arg_count_tags, count)
-        else -> tr(if (count == 1) R.string.arg_count_studio else R.string.arg_count_studios, count)
+    private fun <V> pick(tags: V, studios: V, performers: V): V = when (kind) {
+        "tags" -> tags
+        "performers" -> performers
+        else -> studios
     }
+    val title: String get() = tr(pick(R.string.tags, R.string.studios, R.string.performers))
+    val searchPrompt: String get() = tr(pick(R.string.placeholder_search_tags, R.string.placeholder_search_studios, R.string.placeholder_search_performers))
+    val confirmTitle: String get() = tr(pick(R.string.confirm_merge_tags, R.string.confirm_merge_studios, R.string.confirm_merge_performers))
+    val emptyServerText: String get() = tr(pick(R.string.hint_this_server_has_no_tags, R.string.hint_this_server_has_no_studios, R.string.hint_this_server_has_no_performers))
+    val mergeAction: String get() = tr(pick(R.string.action_merge_tags, R.string.action_merge_studios, R.string.action_merge_performers))
+    val loadError: String get() = tr(pick(R.string.error_load_tags, R.string.error_load_studios, R.string.error_load_performers))
+    val noServerText: String get() = tr(pick(R.string.hint_connect_to_stash_server_to_merge_tags, R.string.hint_connect_to_stash_server_to_merge_studios, R.string.hint_connect_to_stash_server_to_merge_performers))
+    /** "1 tag" / "3 studios" / "2 performers". */
+    fun counted(count: Int): String = tr(
+        if (count == 1) pick(R.string.arg_count_tag, R.string.arg_count_studio, R.string.arg_count_performer)
+        else pick(R.string.arg_count_tags, R.string.arg_count_studios, R.string.arg_count_performers),
+        count,
+    )
 }
 
 /** iOS: `MergeToolsLayout`. */
@@ -156,6 +162,22 @@ fun StudioMergeToolView(topPadding: Dp = toolsTopPadding()) {
             kind = "studios",
             loadAll = { MergeRepository.fetchEveryStudioForMerge() },
             merge = { sources, destination -> MergeRepository.mergeStudios(sources, destination) },
+        )
+    }
+    MergeToolsView(config, topPadding)
+}
+
+/**
+ * iOS: `PerformerMergeToolsView` — [MergeRepository.mergePerformers] moves everything and keeps the
+ * sources' names, links and details on the destination. Needs Stash 0.31 (`ToolsTab.groups`).
+ */
+@Composable
+fun PerformerMergeToolView(topPadding: Dp = toolsTopPadding()) {
+    val config = remember {
+        MergeToolsConfig<MergePerformer>(
+            kind = "performers",
+            loadAll = { MergeRepository.fetchEveryPerformerForMerge() },
+            merge = { sources, destination -> MergeRepository.mergePerformers(sources, destination) },
         )
     }
     MergeToolsView(config, topPadding)
@@ -338,7 +360,9 @@ private fun <T : MergeableItem> MergeToolsContent(config: MergeToolsConfig<T>, t
     fun merge() {
         val dest = destination ?: return
         if (sources.isEmpty()) return
-        val sourceIds = sources.toList()
+        // In list order: the first source that has a value fills the destination's gaps.
+        val sourceIds = selectedSources.map { it.id }
+        if (sourceIds.isEmpty()) return
         val mergedCount = sourceIds.size
         isMerging = true
         scope.launch {
@@ -373,7 +397,8 @@ private fun <T : MergeableItem> MergeToolsContent(config: MergeToolsConfig<T>, t
             for (job in jobs) {
                 val resolvedNow = resolveSources(job.preset).first
                 if (resolvedNow.isEmpty()) continue
-                val sourceIds = resolvedNow.map { it.id }
+                val wanted = resolvedNow.mapTo(mutableSetOf()) { it.id }
+                val sourceIds = allItems.filter { it.id in wanted }.map { it.id }
                 try {
                     config.merge(sourceIds, job.destination.id)
                     mergedTotal += sourceIds.size

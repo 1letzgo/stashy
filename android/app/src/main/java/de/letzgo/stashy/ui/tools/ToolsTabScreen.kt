@@ -62,6 +62,7 @@ import de.letzgo.stashy.ui.noRippleClickable
 import de.letzgo.stashy.ui.tools.charts.ChartsToolView
 import de.letzgo.stashy.ui.tools.filters.FiltersToolView
 import de.letzgo.stashy.ui.tools.match.MatchToolView
+import de.letzgo.stashy.ui.tools.merge.PerformerMergeToolView
 import de.letzgo.stashy.ui.tools.merge.StudioMergeToolView
 import de.letzgo.stashy.ui.tools.merge.TagMergeToolView
 import de.letzgo.stashy.ui.tools.rateme.RateMeToolView
@@ -82,6 +83,7 @@ enum class ToolsTab(private val titleText: UiText, val icon: ImageVector) {
     Filters(UiText(R.string.filters), SF.line3HorizontalDecreaseCircle),
     MergeTags(UiText(R.string.action_merge_tags), SF.arrowTriangleMerge),
     MergeStudios(UiText(R.string.action_merge_studios), SF.building2),
+    MergePerformers(UiText(R.string.action_merge_performers), SF.person2),
     HotOrNot(UiText(R.string.match), SF.flameFill),
     RateMe(UiText("RateMe"), SF.starFill);
     /** Read on use: a constant must not freeze its text at class load. */
@@ -92,6 +94,7 @@ enum class ToolsTab(private val titleText: UiText, val icon: ImageVector) {
         Overview -> "Overview"; OCount -> "O-Count"; Timeline -> "Timeline"
         TopLists -> "Charts"; HotOrNot -> "Match"; RateMe -> "RateMe"
         Filters -> "Filters"; MergeTags -> "Merge Tags"; MergeStudios -> "Merge Studios"
+        MergePerformers -> "Merge Performers"
     }
 
     companion object {
@@ -102,8 +105,10 @@ enum class ToolsTab(private val titleText: UiText, val icon: ImageVector) {
          * on the Dashboard row opens Now Playing); a stored "Watchlist" sub-tab lands on the grid.
          */
         val groups: List<Pair<String, List<ToolsTab>>> get() = listOf(
-            // All three only change shared content, like Match.
-            tr(R.string.library) to if (canEdit) listOf(Filters, MergeTags, MergeStudios) else emptyList(),
+            // All of them only change shared content, like Match. Stash merges performers from 0.31 on.
+            tr(R.string.library) to if (canEdit) {
+                listOfNotNull(Filters, MergeTags, MergeStudios, MergePerformers.takeIf { de.letzgo.stashy.data.ServerCapabilities.supports031 })
+            } else emptyList(),
             tr(R.string.insights) to listOf(Overview, TopLists, OCount, Timeline),
             tr(R.string.discover) to if (canEdit) listOf(HotOrNot, RateMe) else listOf(RateMe),
         ).filter { it.second.isNotEmpty() }
@@ -149,7 +154,7 @@ private fun ToolsView() {
         ToolsConfig.repairMissingToolsIfNeeded()
         normalizeToolsSubTab()
     }
-    LaunchedEffect(StashyPlus.isUnlocked, de.letzgo.stashy.data.ServerAccess.canEdit, de.letzgo.stashy.data.TabManager.isMiniPlayerEnabled) { normalizeToolsSubTab() }
+    LaunchedEffect(StashyPlus.isUnlocked, de.letzgo.stashy.data.ServerAccess.canEdit, de.letzgo.stashy.data.ServerCapabilities.supports031, de.letzgo.stashy.data.TabManager.isMiniPlayerEnabled) { normalizeToolsSubTab() }
     val selected = ToolsTab.from(ToolsNav.subTab)?.takeIf { it in ToolsTab.sorted }
     val p = Theme.palette
     AnimatedContent(
@@ -198,6 +203,7 @@ private fun ToolPage(tool: ToolsTab) {
             ToolsTab.Filters -> FiltersToolView()
             ToolsTab.MergeTags -> TagMergeToolView()
             ToolsTab.MergeStudios -> StudioMergeToolView()
+            ToolsTab.MergePerformers -> PerformerMergeToolView()
             ToolsTab.HotOrNot -> MatchToolView()
             ToolsTab.RateMe -> RateMeToolView()
         }
