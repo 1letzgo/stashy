@@ -457,7 +457,7 @@ struct ToolsView: View {
         if let tool = (showsLanding ? nil : effectiveTab) ?? lastTool {
             toolContent(tool)
                 // Scrolling a tool hides the Tools row like in Home (reaches the tool's scroll view).
-                .collapsesCatalogChrome()
+                .collapsesCatalogChrome(enabled: !Self.toolsWithFixedRow.contains(tool))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // Pushed pages don't inherit the grid's background.
                 .applyAppBackground()
@@ -504,6 +504,11 @@ struct ToolsView: View {
     /// Tools that put their own controls (sort / filter menu) at the right of the Tools row:
     /// they draw the row themselves from `toolsBreadcrumb`.
     static let toolsWithOwnControls: Set<ToolsTab> = [.topLists, .rateMe, .timeline, .hotOrNot]
+
+    /// The merge pages pin target, templates and heading above their list, so the Tools row stays
+    /// with them. Hiding it also depended on saved templates: their horizontal row can be the
+    /// scroll view that gets observed, and then the same page kept its row.
+    private static let toolsWithFixedRow: Set<ToolsTab> = [.mergeTags, .mergeStudios, .mergePerformers]
 
     /// nil is the grid.
     private func select(_ tool: ToolsTab?) {
