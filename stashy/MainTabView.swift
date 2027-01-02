@@ -342,6 +342,7 @@ struct ToolsView: View {
         case filters = "Filters"
         case mergeTags = "Merge Tags"
         case mergeStudios = "Merge Studios"
+        case mergePerformers = "Merge Performers"
         case hotOrNot = "Match"
         case rateMe = "RateMe"
 
@@ -355,6 +356,7 @@ struct ToolsView: View {
             case .filters: return tr("filters")
             case .mergeTags: return tr("action_merge_tags")
             case .mergeStudios: return tr("action_merge_studios")
+            case .mergePerformers: return tr("action_merge_performers")
             case .hotOrNot: return tr("match")
             case .rateMe: return "RateMe"
             }
@@ -369,6 +371,7 @@ struct ToolsView: View {
             case .filters: return "line.3.horizontal.decrease.circle"
             case .mergeTags: return "arrow.triangle.merge"
             case .mergeStudios: return "building.2"
+            case .mergePerformers: return "person.2"
             case .hotOrNot: return "flame.fill"
             case .rateMe: return "star.fill"
             }
@@ -381,19 +384,21 @@ struct ToolsView: View {
     static var toolGroups: [(title: String, tools: [ToolsTab])] {
 [
         // Downloads and the watchlist are not tools any more: the Dashboard row opens them.
-        (tr("library"), [.filters, .mergeTags, .mergeStudios]),
+        (tr("library"), [.filters, .mergeTags, .mergeStudios, .mergePerformers]),
         (tr("insights"), [.overview, .topLists, .oCount, .timeline]),
         (tr("discover"), [.hotOrNot, .rateMe])
     ]
     }
 
     /// Tools that only write to the server; an account that may not edit does not see them.
-    private static let editingTools: Set<ToolsTab> = [.filters, .mergeTags, .mergeStudios, .hotOrNot]
+    private static let editingTools: Set<ToolsTab> = [.filters, .mergeTags, .mergeStudios, .mergePerformers, .hotOrNot]
 
     private var visibleToolGroups: [(title: String, tools: [ToolsTab])] {
-        guard !accessStore.access.canEdit else { return Self.toolGroups }
+        var hidden: Set<ToolsTab> = accessStore.access.canEdit ? [] : Self.editingTools
+        // `performerMerge` came with Stash 0.31.
+        if !StashServerCapabilities.supports031 { hidden.insert(.mergePerformers) }
         return Self.toolGroups
-            .map { (title: $0.title, tools: $0.tools.filter { !Self.editingTools.contains($0) }) }
+            .map { (title: $0.title, tools: $0.tools.filter { !hidden.contains($0) }) }
             .filter { !$0.tools.isEmpty }
     }
 
@@ -452,7 +457,7 @@ struct ToolsView: View {
         if let tool = (showsLanding ? nil : effectiveTab) ?? lastTool {
             toolContent(tool)
                 // Scrolling a tool hides the Tools row like in Home (reaches the tool's scroll view).
-                .collapsesCatalogChrome()
+                .collapsesCatalogChrome(enabled: !Self.toolsWithFixedRow.contains(tool))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // Pushed pages don't inherit the grid's background.
                 .applyAppBackground()
@@ -487,6 +492,8 @@ struct ToolsView: View {
             TagMergeToolsView()
         case .mergeStudios:
             StudioMergeToolsView()
+        case .mergePerformers:
+            PerformerMergeToolsView()
         case .hotOrNot:
             HotOrNotToolsView()
         case .rateMe:
@@ -497,6 +504,11 @@ struct ToolsView: View {
     /// Tools that put their own controls (sort / filter menu) at the right of the Tools row:
     /// they draw the row themselves from `toolsBreadcrumb`.
     static let toolsWithOwnControls: Set<ToolsTab> = [.topLists, .rateMe, .timeline, .hotOrNot]
+
+    /// The merge pages pin target, templates and heading above their list, so the Tools row stays
+    /// with them. Hiding it also depended on saved templates: their horizontal row can be the
+    /// scroll view that gets observed, and then the same page kept its row.
+    private static let toolsWithFixedRow: Set<ToolsTab> = [.mergeTags, .mergeStudios, .mergePerformers]
 
     /// nil is the grid.
     private func select(_ tool: ToolsTab?) {
